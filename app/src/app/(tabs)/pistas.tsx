@@ -12,7 +12,6 @@ import { Star } from '../../components/Star'
 import { FlowReading } from '../../components/FlowReading'
 import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
-import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
 import { Fold } from '../../components/Fold'
@@ -20,6 +19,7 @@ import { ageDaysOf } from '../../components/TokenPeriod'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
+import { Converter } from '../../components/Converter'
 import { Quote } from '../../components/Quote'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
@@ -132,9 +132,9 @@ function TokenMode({ initial }: { initial?: string }) {
           {/* 3. O preço e os números. */}
           <Anchor id="price" label={t('Preço')} />
           <Quote r={r} token={token} />
+          <Anchor id="conv" label={t('Conversor')} />
+          <Converter symbol={r.info?.symbol ?? ''} price={r.market?.price || r.coin?.price || 0} reserveUsd={Math.max(0, ...r.pools.map((p) => p.reserveUsd))} />
           {/* 4. A comunidade fica aberta: é onde cada pessoa ajuda a próxima. */}
-          <Anchor id="community" label={t('Comunidade')} />
-          <CommunityTags target={token} kind="token" />
           {/* 5. O resto, recolhido. */}
           <Fold anchor={t('Projeto')} title={t('Projeto e contrato')} hint={t('SITE, WHITEPAPER, REDES · QUEM PODE CRIAR OU CONGELAR · OFERTA')}>
             <Project r={r} />
@@ -367,7 +367,6 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: S.xs }}>
             <NoteLink address={res.wallet} />
           </View>
-          <CommunityTags target={res.wallet} kind="wallet" compact />
         </Card>
       ) : null}
     </View>
@@ -522,7 +521,6 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
         {net === 'solana' ? <NoteLink address={address} /> : null}
       </View>
       <NoteText address={address} />
-      {net === 'solana' ? <CommunityTags target={address} kind="wallet" compact /> : null}
       <Fine>
         {at ? t('atualizado às {h} · próxima em {s} s', { h: at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }), s: REFRESH_S }) : t('lendo…')}
       </Fine>

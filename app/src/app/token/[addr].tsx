@@ -3,7 +3,6 @@ import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
 import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
-import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
 import { Fold } from '../../components/Fold'
@@ -11,6 +10,7 @@ import { ageDaysOf } from '../../components/TokenPeriod'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
+import { Converter } from '../../components/Converter'
 import { Quote } from '../../components/Quote'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -137,8 +137,8 @@ export default function Ficha() {
             {r ? <Sheet><Chronicle r={r} token={addr} /></Sheet> : null}
             <Anchor id="price" label={t('Preço')} />
             {r ? <Quote r={r} token={addr} /> : null}
-            <Anchor id="community" label={t('Comunidade')} />
-            {r ? <CommunityTags target={addr} kind="token" /> : null}
+            <Anchor id="conv" label={t('Conversor')} />
+            {r ? <Converter symbol={r.info?.symbol ?? ''} price={r.market?.price || r.coin?.price || 0} reserveUsd={Math.max(0, ...r.pools.map((p) => p.reserveUsd))} /> : null}
             {r ? (
               <Fold anchor={t('Projeto')} title={t('Projeto e contrato')} hint={t('SITE, WHITEPAPER, REDES · QUEM PODE CRIAR OU CONGELAR · OFERTA')}>
                 <Project r={r} />

@@ -40,7 +40,18 @@
           "microphonePermission": false
         }
       ],
-      "./plugins/withShareQueries"
+      "./plugins/withShareQueries",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "O Paper Trail guarda na galeria os prints dos gráficos que você rabiscar.",
+          "savePhotosPermission": "O Paper Trail guarda na galeria os prints dos gráficos que você rabiscar.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
     ],
     "icon": "./assets/icon.png"
   }

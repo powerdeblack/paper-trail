@@ -71,7 +71,6 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
     { id: 'star', name: t('Arquivista'), what: t('casos salvos'), n: stars.length, steps: [1, 10, 30], shape: 'square', color: BLUE },
     { id: 'note', name: t('Escrivão'), what: t('anotações e carteiras apontadas'), n: notes, steps: [1, 10, 30], shape: 'triangle', color: YELLOW },
     { id: 'follow', name: t('Sombra'), what: t('carteiras seguidas'), n: profile.follows.length, steps: [1, 5, 15], shape: 'half', color: BLUE },
-    { id: 'vote', name: t('Voz da comunidade'), what: t('marcações na comunidade'), n: votes, steps: [1, 10, 50], shape: 'diamond', color: RED },
     { id: 'share', name: t('Megafone'), what: t('trilhas compartilhadas no X'), n: stats.shares, steps: [1, 5, 20], shape: 'ring', color: YELLOW },
   ]
   const lvl = (b: B) => b.steps.filter((s) => b.n >= s).length
@@ -82,7 +81,6 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
   ]
   const levels = list.reduce((s, b) => s + lvl(b), 0)
   const parts = [
-    { k: t('marcações na comunidade'), v: votes * XP.vote },
     { k: t('marcações que viraram a opinião da maioria'), v: agreed * XP.agreed },
     { k: t('anotações e carteiras apontadas'), v: notes * XP.note },
     { k: t('trilhas compartilhadas no X'), v: stats.shares * XP.share },
@@ -131,7 +129,7 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
           </View>
         ))}
       </View>
-      <Fine>{t('EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.')}</Fine>
+      <Fine>{t('EXP: ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.')}</Fine>
     </View>
   )
 }

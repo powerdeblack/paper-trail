@@ -38,13 +38,15 @@ type Rule = { re: RegExp; params: Record<string, RegExp>; ttl: number }
 const CURSOR = /^[A-Za-z0-9_\-=+/.]{1,1000}$/
 const RULES: Rule[] = [
   { re: /^\/search$/, params: { query: /^[^\u0000-\u001f]{1,64}$/ }, ttl: 300 },
-  { re: /^\/simple\/price$/, params: { ids: /^[a-z0-9-]{1,60}$/, vs_currencies: /^usd$/, include_market_cap: /^true$/, include_24hr_change: /^true$/ }, ttl: 60 },
+  { re: /^\/simple\/price$/, params: { ids: /^[a-z0-9-]{1,60}$/, vs_currencies: /^usd(,(brl|eur|gbp|jpy|ars|mxn|cop|clp|pen|inr|cny|krw|try|ngn|cad|aud|chf|btc|eth|sol)){0,20}$/, include_market_cap: /^true$/, include_24hr_change: /^true$/ }, ttl: 60 },
   { re: new RegExp(`^/onchain/networks/${NET}/tokens/multi/${ADDR}(?:,${ADDR}){0,29}$`), params: {}, ttl: 600 },
   { re: new RegExp(`^/onchain/networks/${NET}/wallets/${ADDR}/trades$`), params: { cursor: CURSOR }, ttl: 20 },
   { re: new RegExp(`^/onchain/wallets/${ADDR}/(?:balances|pnl)$`), params: { networks: /^(?:solana|ronin)$/ }, ttl: 60 },
   { re: new RegExp(`^/onchain/networks/solana/tokens/${SOL}/(?:info|top_holders|pools|trades)$`), params: { holders: /^\d{1,3}$/, page: /^\d{1,2}$/, cursor: CURSOR }, ttl: 60 },
   { re: new RegExp(`^/onchain/networks/${NET}/pools/${ADDR}/trades$`), params: { cursor: CURSOR }, ttl: 60 },
-  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour|minute)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|15)$/ }, ttl: 600 },
+  // Velas de minuto (scalper): cache curto para o gráfico andar junto com o mercado.
+  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/minute$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|5|15)$/ }, ttl: 30 },
+  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|15)$/ }, ttl: 600 },
   { re: /^\/derivatives$/, params: { include_tickers: /^unexpired$/ }, ttl: 600 },
   { re: /^\/derivatives\/exchanges\/(?:hyperliquid|binance_futures|bybit)$/, params: { include_tickers: /^(?:all|unexpired)$/ }, ttl: 900 },
   { re: /^\/coins\/[a-z0-9-]{1,80}\/market_chart$/, params: { vs_currency: /^usd$/, days: /^(?:30|90|180)$/, interval: /^daily$/ }, ttl: 3600 },

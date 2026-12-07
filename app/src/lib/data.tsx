@@ -31,7 +31,7 @@ function assertAddress(...a: string[]) {
   if (!a.every((x) => typeof x === 'string' && isAddress(x))) throw new Error(t('Endereço inválido.'))
 }
 
-async function cg<T>(path: string): Promise<T> {
+export async function cg<T>(path: string): Promise<T> {
   if (path.includes('..') || path.includes('#')) throw new Error(t('Endereço inválido.'))
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 12000)
@@ -308,7 +308,7 @@ async function loadTokenLive(address: string): Promise<TokenReport> {
     candles,
     hourly: hourly.length ? hourly : undefined,
     market,
-    mainPool: main ? { name: main.name, dex: main.dex } : null,
+    mainPool: main ? { name: main.name, dex: main.dex, address: main.address } : null,
     coin: coinFacts,
     leverage: lev && typeof lev.oi === 'number' ? lev : null,
   }

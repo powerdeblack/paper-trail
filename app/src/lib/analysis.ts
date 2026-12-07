@@ -25,6 +25,8 @@ export type Position = {
   h24: number
   isPump: boolean
   img?: string
+  price: number
+  amount: number
 }
 
 export function toPosition(b: Balance): Position {
@@ -42,6 +44,8 @@ export function toPosition(b: Balance): Position {
     h24: num(b.h24_price_change_percentage),
     isPump: b.address.endsWith('pump'),
     img: b.img,
+    price: num(b.price_usd),
+    amount: num(b.balance),
   }
 }
 

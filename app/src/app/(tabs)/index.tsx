@@ -147,6 +147,7 @@ export default function Carteira() {
 /** Uma carteira: mesmas seções em qualquer rede (Agora → Rastro → Operações). */
 function OneView({ address }: { address: string }) {
   const router = useRouter()
+  const [allPos, setAllPos] = useState(false)
   const w = useAsync(() => loadWallet(address), [address])
   const net = w.data?.network ?? networkOf(address)
   const hasBalances = !!w.data && w.data.balances.length > 0
@@ -176,13 +177,18 @@ function OneView({ address }: { address: string }) {
           )}
           <Sheet style={{ marginTop: S.m }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
-              <Mono size={TS.label}>{t('POSIÇÃO')}</Mono>
-              <Mono size={TS.label}>{t('MOSTRA → RECEBE')}</Mono>
+              <Mono size={TS.label}>{t('TOKEN · PREÇO · 24 H')}</Mono>
+              <Mono size={TS.label}>{CALC} {t('VOCÊ RECEBE')}</Mono>
             </View>
             {sum.positions.length === 0 ? <Body color={C.mute} style={{ marginTop: S.s }}>{t('Nenhuma posição com valor.')}</Body> : null}
-            {sum.positions.slice(0, 12).map((p) => (
+            {sum.positions.slice(0, allPos ? 40 : 6).map((p) => (
               <Row key={p.address} p={p} onPress={() => router.push({ pathname: '/token/[addr]', params: { addr: p.address } })} />
             ))}
+            {sum.positions.length > 6 ? (
+              <Pressable onPress={() => setAllPos(!allPos)} accessibilityRole="button" style={{ paddingTop: S.s }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{allPos ? t('Mostrar menos') : t('Ver todas as {n} posições', { n: sum.positions.length })}</Text>
+              </Pressable>
+            ) : null}
             {sum.hidden.length > 0 ? (
               <Body size={TS.small} color={C.mute} style={{ marginTop: S.s }}>
                 {tp(sum.hidden.length, '{n} token sem valor de venda fica oculto.', '{n} tokens sem valor de venda ficam ocultos.')}
@@ -468,32 +474,40 @@ function Legend({ color, text }: { color: string; text: string }) {
   )
 }
 
+/** Uma posição, no jeito das carteiras: ícone, símbolo, preço e variação; à direita, o que você recebe e quanto tem. */
 function Row({ p, onPress }: { p: Position; onPress: () => void }) {
   const lost = p.impact > 0.02
+  const ch = Math.round(p.h24 * 100) / 100
+  const qty = p.amount >= 1000 ? p.amount.toLocaleString(loc(), { maximumFractionDigits: 0 }) : p.amount >= 0.0001 ? p.amount.toLocaleString(loc(), { maximumFractionDigits: 4 }) : '< ' + (0.0001).toLocaleString(loc())
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-      <View style={{ flex: 1 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }}>
+      <TokenIcon uri={p.img} label={p.symbol} size={38} />
+      <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-          <TokenIcon uri={p.img} label={p.symbol} size={22} />
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{p.symbol}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 16, color: C.ink }} numberOfLines={1}>{p.symbol}</Text>
           {p.isPump ? <Tag text="PUMP.FUN" color={C.purple} /> : null}
         </View>
-        <Body size={11.5} color={C.mute}>
-          {p.reserveUsd > 0 ? t('liquidez {v}', { v: usdShort(p.reserveUsd) }) : t('sem liquidez encontrada')}
-          {p.h24 && Math.round(p.h24) !== 0 ? ' · ' + t('{p} em 24h', { p: `${p.h24 > 0 ? '+' : '−'}${Math.abs(p.h24).toFixed(0)}%` }) : ''}
-        </Body>
+        <Text style={{ fontFamily: F.mono, fontSize: 12.5, color: C.body, marginTop: 1 }} numberOfLines={1}>
+          {p.price > 0 ? priceTxt(p.price) : '—'}
+          {ch ? <Text style={{ color: ch > 0 ? C.green : C.red }}>{`  ${ch > 0 ? '▲' : '▼'} ${Math.abs(ch).toLocaleString(loc(), { maximumFractionDigits: 2 })}%`}</Text> : null}
+        </Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        {lost ? <Text style={{ fontFamily: F.mono, fontSize: 11, color: C.mute, textDecorationLine: 'line-through', textDecorationColor: C.red }}>{usd(p.shownUsd, p.shownUsd < 100 ? 2 : 0)}</Text> : null}
-        <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: C.ink }}>{usd(p.exitUsd, p.exitUsd < 100 ? 2 : 0)}</Text>
-        <Text style={{ fontFamily: F.mono, fontSize: 10, color: lost ? C.red : C.green }}>{t('sair custa {p}', { p: p.impact < 0.001 ? '<0,1%' : pct(p.impact, p.impact < 0.1 ? 1 : 0) })}</Text>
-      </View>
-      <View style={{ alignSelf: 'center' }}>
-        <Chevron />
+        <Text style={{ fontFamily: F.monoBold, fontSize: 15.5, color: C.ink }}>{usd(p.exitUsd, p.exitUsd < 100 ? 2 : 0)}</Text>
+        {lost ? (
+          <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: C.red, marginTop: 1 }}>
+            <Text style={{ textDecorationLine: 'line-through' }}>{usd(p.shownUsd, p.shownUsd < 100 ? 2 : 0)}</Text> −{pct(p.impact, p.impact < 0.1 ? 1 : 0)}
+          </Text>
+        ) : (
+          <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: C.mute, marginTop: 1 }} numberOfLines={1}>{qty}</Text>
+        )}
       </View>
     </Pressable>
   )
 }
+
+/** Preço com 4 dígitos que contam: US$ 0,003418, US$ 1.457,24. */
+const priceTxt = (v: number) => (v >= 1 ? usd(v, 2) : usd(1, 0).replace(/[\d.,]+/, v.toLocaleString(loc(), { maximumSignificantDigits: 4 })))
 
 function Ledger({ label, v, color, border }: { label: string; v: string; color?: string; border?: boolean }) {
   return (

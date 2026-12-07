@@ -76,7 +76,7 @@ export type TokenReport = {
   candles?: Candle[]
   /** Velas horárias, quando a pool tem poucos dias. */
   hourly?: Candle[]
-  mainPool?: { name: string; dex: string } | null
+  mainPool?: { name: string; dex: string; address?: string } | null
   /** Mercado do token agora (CoinGecko): preço, oferta, valor de mercado e quem negociou em 24h. */
   market?: TokenMarket | null
   /** Retrato das pools da Solana agora (do radar), para comparar. */
