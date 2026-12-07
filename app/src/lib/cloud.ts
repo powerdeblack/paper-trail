@@ -88,7 +88,7 @@ export async function erase() {
   await setToken(null)
 }
 
-export type CommunityCount = { tags: Record<string, number>; watch: number }
+export type CommunityCount = { tags: Record<string, number>; seeker?: Record<string, number>; watch: number }
 
 /** Contagens públicas da comunidade (etiquetas e quantos estão de olho), até 30 endereços. */
 export async function communityCounts(targets: string[]): Promise<Record<string, CommunityCount>> {

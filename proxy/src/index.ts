@@ -15,6 +15,7 @@ import { challenge, clean, readBody, session, verify, type CloudProfile, type Pr
 import { leverage } from './leverage'
 import { category, narratives, refreshNarratives } from './categories'
 import { counts, eraseVotes, member, myVotes, syncWatch, vote } from './community'
+import { seekerOf } from './seeker'
 
 export interface Env extends ProfileEnv, KindsEnv {
   COINGECKO_API_KEY: string
@@ -92,7 +93,7 @@ export default {
     }
     if (env.LIMITER_ALL && !(await env.LIMITER_ALL.limit({ key: 'all' })).success) return json(req, 429, { error: 'busy, try again soon' })
 
-    if (isAccount) return account(req, env, url.pathname)
+    if (isAccount) return account(req, env, url.pathname, ctx)
     if (url.pathname === '/radar') {
       const r = ((await env.PROFILES.get('radar:latest', 'json')) as Radar | null) ?? (await runRadar(env))
       return new Response(JSON.stringify({ ...r, all: undefined }), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=30', 'x-data-source': 'CoinGecko API', ...cors(req) } })
@@ -163,7 +164,7 @@ export default {
 }
 
 /** Wallet sign-in and the profile linked to it. */
-async function account(req: Request, env: Env, path: string): Promise<Response> {
+async function account(req: Request, env: Env, path: string, ctx: ExecutionContext): Promise<Response> {
   try {
     if (path === '/auth/challenge' && req.method === 'POST') return json(req, 200, await challenge(env))
     if (path === '/auth/verify' && req.method === 'POST') {
@@ -179,8 +180,10 @@ async function account(req: Request, env: Env, path: string): Promise<Response> 
       const b = (await readBody(req)) as Record<string, unknown>
       const tag = b.tag === null ? null : typeof b.tag === 'string' ? b.tag : undefined
       if (typeof b.target !== 'string' || tag === undefined) return json(req, 400, { error: 'bad request' })
-      const c = await vote(env, who, b.target, tag)
-      return c ? json(req, 200, { counts: c, mine: tag }) : json(req, 400, { error: 'vote not accepted' })
+      // Seeker weight only when the server itself finds the Genesis Token (if no node answers, the vote counts as a normal one).
+      const sgt = tag ? await seekerOf(env, ctx, who).catch(() => null) : null
+      const c = await vote(env, who, b.target, tag, !!sgt)
+      return c ? json(req, 200, { counts: c, mine: tag, seeker: sgt ?? null }) : json(req, 400, { error: 'vote not accepted' })
     }
     if (path === '/profile') {
       const who = await session(env, req)

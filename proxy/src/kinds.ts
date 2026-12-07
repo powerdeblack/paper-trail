@@ -10,7 +10,7 @@ export interface KindsEnv {
 export type Kind = 'wallet' | 'pool' | 'curve' | 'stake' | 'lock' | 'multisig' | 'program' | 'vault' | 'empty'
 
 // Free public nodes, tried in order (the official one refuses requests from Cloudflare).
-const RPCS = [
+export const RPCS = [
   'https://solana-rpc.publicnode.com',
   'https://solana.api.onfinality.io/public',
   'https://endpoints.omniatech.io/v1/sol/mainnet/public',

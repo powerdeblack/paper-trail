@@ -12,7 +12,7 @@ import * as cloud from '../../lib/cloud'
 import { useProfile } from '../../lib/profile'
 import { Badges } from '../../components/Badges'
 import { Notebook } from '../../components/Notebook'
-import { IDENTITY, transact, useMobileWallet } from '../../lib/wallet'
+import { useMobileWallet } from '../../lib/wallet'
 import { useMember } from '../../lib/community'
 import { useSeeker } from '../../lib/seeker'
 import { C, F, S, TS } from '../../theme'
@@ -43,7 +43,7 @@ function localFields(): cloud.SignInFields {
  * Devolve endereço, assinatura (base58) e se a nuvem aceitou.
  */
 export function useWalletSignIn() {
-  const { signIn, chain } = useMobileWallet() as any
+  const { signIn, connect, signMessages } = useMobileWallet() as any
   return async () => {
     let fields: cloud.SignInFields | null = null
     if (cloud.cloudOn) fields = await cloud.challenge().catch(() => null)
@@ -58,18 +58,16 @@ export function useWalletSignIn() {
       sig = r.signature
     } catch (e: any) {
       if (/declin|cancel|reject|denied/i.test(String(e?.message))) throw e
-      const out = await transact(async (wallet: any) => {
-        const auth = await wallet.authorize({ chain: chain ?? 'solana:mainnet', identity: IDENTITY })
-        const b64: string = auth.accounts[0].address
-        const addr = getBase58Decoder().decode(getBase64Encoder().encode(b64))
-        const msg = new TextEncoder().encode(siwsText(f, addr))
-        const [signed] = await wallet.signMessages({ addresses: [b64], payloads: [msg] })
-        const raw: Uint8Array = typeof signed === 'string' ? getBase64Encoder().encode(signed) as Uint8Array : signed
-        return { addr, msg, s: raw.slice(-64) }
-      })
-      address = out.addr
-      bytes = out.msg
-      sig = out.s
+      // Carteira sem "Entrar com Solana": conecta pela biblioteca (que guarda a autorização e a reaproveita
+      // nas próximas vezes, sem pedir de novo) e assina a mesma frase como mensagem.
+      const acc = await connect()
+      const addr = String(acc.address)
+      const msg = new TextEncoder().encode(siwsText(f, addr))
+      const [signed] = await signMessages([msg])
+      const raw: Uint8Array = typeof signed === 'string' ? (getBase64Encoder().encode(signed) as Uint8Array) : signed
+      address = addr
+      bytes = msg
+      sig = raw.slice(-64)
     }
     const signature = getBase58Decoder().decode(sig)
     let synced = false
@@ -95,6 +93,7 @@ async function smallPhoto(uri: string) {
 export default function Perfil() {
   const insets = useSafeAreaInsets()
   const { profile, update, addWallet, removeWallet, signIn, signOut, eraseCloud, cloudState } = useProfile()
+  const mw = useMobileWallet() as any
   const walletSignIn = useWalletSignIn()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -195,7 +194,11 @@ export default function Perfil() {
                   <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Entrar de novo')} ›</Text>
                 </Tap>
               ) : null}
-              <Tap onPress={signOut}>
+              <Tap onPress={() => {
+                // Sair também apaga a autorização guardada da carteira: a próxima conexão pede aprovação de novo.
+                mw.disconnect?.().catch(() => {})
+                signOut()
+              }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Sair')} ›</Text>
               </Tap>
               {cloudState !== 'off' ? (

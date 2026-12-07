@@ -6,7 +6,10 @@
 // - "Watching" = the token is starred in a signed-in profile (updated when the profile is saved).
 // - Member number: the order in which a wallet first signed in.
 //
-// KV keys: cc:{target} = {tags:{tag:n}, watch:n} · cm:{voter} = {target: tag} · m:{voter} = member number · members = counter.
+// - Seeker weight: a vote from a wallet holding a Seeker Genesis Token (checked on the server) is also
+//   counted in `seeker`; the app weighs those more. The voter's record marks it with a trailing '*'.
+//
+// KV keys: cc:{target} = {tags:{tag:n}, seeker:{tag:n}, watch:n} · cm:{voter} = {target: tag or tag*} · m:{voter} = member number · members = counter.
 
 import type { CloudProfile, ProfileEnv } from './profile'
 
@@ -16,7 +19,7 @@ export const WALLET_TAGS = ['dumper', 'volbot', 'flipper', 'whale', 'scammer'] a
 const ALL = new Set<string>([...TOKEN_TAGS, ...WALLET_TAGS])
 const MAX_VOTES = 300
 
-type Count = { tags: Record<string, number>; watch: number }
+type Count = { tags: Record<string, number>; seeker?: Record<string, number>; watch: number }
 const empty = (): Count => ({ tags: {}, watch: 0 })
 
 async function getCount(env: ProfileEnv, target: string): Promise<Count> {
@@ -24,6 +27,10 @@ async function getCount(env: ProfileEnv, target: string): Promise<Count> {
 }
 async function putCount(env: ProfileEnv, target: string, c: Count) {
   for (const [k, v] of Object.entries(c.tags)) if (v <= 0) delete c.tags[k]
+  if (c.seeker) {
+    for (const [k, v] of Object.entries(c.seeker)) if (v <= 0) delete c.seeker[k]
+    if (!Object.keys(c.seeker).length) delete c.seeker
+  }
   c.watch = Math.max(0, c.watch)
   if (!Object.keys(c.tags).length && !c.watch) await env.PROFILES.delete(`cc:${target}`)
   else await env.PROFILES.put(`cc:${target}`, JSON.stringify(c))
@@ -37,23 +44,36 @@ export async function counts(env: ProfileEnv, list: string[]) {
   return out
 }
 
-export async function myVotes(env: ProfileEnv, voter: string): Promise<Record<string, string>> {
+async function rawVotes(env: ProfileEnv, voter: string): Promise<Record<string, string>> {
   return ((await env.PROFILES.get(`cm:${voter}`, 'json')) as Record<string, string> | null) ?? {}
+}
+/** The voter's tags (without the Seeker mark). */
+export async function myVotes(env: ProfileEnv, voter: string): Promise<Record<string, string>> {
+  return Object.fromEntries(Object.entries(await rawVotes(env, voter)).map(([k, v]) => [k, v.replace(/\*$/, '')]))
+}
+const bump = (c: Count, raw: string, d: number) => {
+  const tag = raw.replace(/\*$/, '')
+  c.tags[tag] = (c.tags[tag] ?? 0) + d
+  if (raw.endsWith('*')) {
+    c.seeker = c.seeker ?? {}
+    c.seeker[tag] = (c.seeker[tag] ?? 0) + d
+  }
 }
 
 /** Sets (or clears, with tag null) the voter's tag on a target. Returns the new counts. */
-export async function vote(env: ProfileEnv, voter: string, target: string, tag: string | null) {
+export async function vote(env: ProfileEnv, voter: string, target: string, tag: string | null, seeker = false) {
   if (!SOL.test(target) || target === voter) return null
   if (tag !== null && !ALL.has(tag)) return null
-  const mine = await myVotes(env, voter)
+  const mine = await rawVotes(env, voter)
   const prev = mine[target] ?? null
-  if (prev === tag) return getCount(env, target)
+  const next = tag ? tag + (seeker ? '*' : '') : null
+  if (prev === next) return getCount(env, target)
   if (tag && !prev && Object.keys(mine).length >= MAX_VOTES) return null
   const c = await getCount(env, target)
-  if (prev) c.tags[prev] = (c.tags[prev] ?? 0) - 1
-  if (tag) c.tags[tag] = (c.tags[tag] ?? 0) + 1
+  if (prev) bump(c, prev, -1)
+  if (next) bump(c, next, 1)
   await putCount(env, target, c)
-  if (tag) mine[target] = tag
+  if (next) mine[target] = next
   else delete mine[target]
   await env.PROFILES.put(`cm:${voter}`, JSON.stringify(mine))
   return c
@@ -73,10 +93,10 @@ export async function syncWatch(env: ProfileEnv, before: CloudProfile | null, af
 
 /** Erases every vote of a wallet (when the user deletes their profile). */
 export async function eraseVotes(env: ProfileEnv, voter: string) {
-  const mine = await myVotes(env, voter)
-  for (const [target, tag] of Object.entries(mine)) {
+  const mine = await rawVotes(env, voter)
+  for (const [target, raw] of Object.entries(mine)) {
     const c = await getCount(env, target)
-    c.tags[tag] = (c.tags[tag] ?? 0) - 1
+    bump(c, raw, -1)
     await putCount(env, target, c)
   }
   await env.PROFILES.delete(`cm:${voter}`)

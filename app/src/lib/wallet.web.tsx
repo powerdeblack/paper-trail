@@ -11,6 +11,10 @@ export function useMobileWallet() {
     signIn: async (_p: unknown): Promise<{ account: { address: string }; signedMessage: Uint8Array; signature: Uint8Array }> => {
       throw new Error('Assinatura só no Android')
     },
+    signMessages: async (_m: Uint8Array[]): Promise<Uint8Array[]> => {
+      throw new Error('Assinatura só no Android')
+    },
+    disconnect: async () => undefined,
     signMessage: async (_m: Uint8Array): Promise<Uint8Array> => {
       throw new Error('Assinatura só no Android')
     },

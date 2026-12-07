@@ -76,7 +76,7 @@ export function useCommunity(targets: string[]) {
       const prev = mine[x] ?? null
       const next = prev === tag ? null : tag
       const old = counts.get(x)?.c ?? { tags: {}, watch: 0 }
-      const c: Count = { watch: old.watch, tags: { ...old.tags } }
+      const c: Count = { watch: old.watch, tags: { ...old.tags }, ...(old.seeker ? { seeker: { ...old.seeker } } : {}) }
       if (prev) c.tags[prev] = Math.max(0, (c.tags[prev] ?? 0) - 1)
       if (next) c.tags[next] = (c.tags[next] ?? 0) + 1
       counts.set(x, { at: Date.now(), c })

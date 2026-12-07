@@ -39,6 +39,14 @@ export function communityScore(tags: Record<string, number> | undefined) {
   return { votes, score: Math.round((100 * (pos + 1)) / (pos + neg + 2)) }
 }
 
+/** Voto de quem tem Seeker (conferido pelo servidor) vale 3: um aparelho é bem mais difícil de multiplicar que uma carteira. */
+export const SEEKER_WEIGHT = 3
+export function weighted(c: { tags: Record<string, number>; seeker?: Record<string, number> } | null | undefined): Record<string, number> {
+  const out: Record<string, number> = { ...(c?.tags ?? {}) }
+  for (const [k, v] of Object.entries(c?.seeker ?? {})) out[k] = (out[k] ?? 0) + v * (SEEKER_WEIGHT - 1)
+  return out
+}
+
 export function CommunityTags({ target, kind, compact }: { target: string; kind: 'token' | 'wallet'; compact?: boolean }) {
   const router = useRouter()
   const cm = useCommunity([target])
@@ -48,8 +56,10 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
   const c = cm.count(target)
   const my = cm.mine(target)
   const tags = kind === 'token' ? TOKEN_TAGS() : WALLET_TAGS()
+  const w = weighted(c)
   const total = c ? Object.values(c.tags).reduce((a, b) => a + b, 0) : 0
-  const top = c ? tags.map((x) => ({ ...x, n: c.tags[x.id] ?? 0 })).sort((a, b) => b.n - a.n)[0] : null
+  const seekers = c?.seeker ? Object.values(c.seeker).reduce((a, b) => a + b, 0) : 0
+  const top = c ? tags.map((x) => ({ ...x, n: w[x.id] ?? 0 })).sort((a, b) => b.n - a.n)[0] : null
 
   const press = async (id: string) => {
     if (busy) return
@@ -66,7 +76,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
         {kind === 'token' && c && c.watch >= 2 ? <Mono size={TS.label} color={C.ink}>👁 {t('{n} DE OLHO', { n: c.watch })}</Mono> : null}
       </View>
       {kind === 'token' && !compact ? (() => {
-        const sc = communityScore(c?.tags)
+        const sc = communityScore(w)
         const col = sc.score >= 60 ? C.green : sc.score >= 40 ? C.gold : C.red
         return sc.votes >= 3 ? (
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: 4 }}>
@@ -80,7 +90,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
       {!compact ? (
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
           {total >= 2 && top && top.n > 0
-            ? tp(total, '{n} investigador marcou', '{n} investigadores marcaram') + ' · ' + t('mais votado: {l} ({k})', { l: top.label, k: top.n })
+            ? tp(total, '{n} investigador marcou', '{n} investigadores marcaram') + (seekers ? ' · ' + tp(seekers, '✓ {n} com aparelho Seeker', '✓ {n} com aparelho Seeker') : '') + ' · ' + t('mais votado: {l} ({k})', { l: top.label, k: top.n })
             : kind === 'token'
               ? t('Poucas marcações ainda. A sua marcação ajuda o próximo investigador a não cair.')
               : t('Poucas marcações ainda. Se você sabe quem é, marque.')}
@@ -91,11 +101,12 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
         {tags.map((x) => {
           const on = my === x.id
           const n = c?.tags[x.id] ?? 0
+          const sk = c?.seeker?.[x.id] ?? 0
           return (
             <Tap key={x.id} onPress={() => press(x.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.label}${n ? `, ${n}` : ''}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: compact ? 4 : 6, borderRadius: 14, borderWidth: 1.5, borderColor: x.color, backgroundColor: on ? x.color : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: compact ? 11.5 : 12.5, color: on ? C.paper : x.color }}>{x.label}</Text>
-              {n ? <Text style={{ fontFamily: F.monoBold, fontSize: compact ? 11 : 12, color: on ? C.paper : x.color }}>{n}</Text> : null}
+              {n ? <Text style={{ fontFamily: F.monoBold, fontSize: compact ? 11 : 12, color: on ? C.paper : x.color }}>{n}{sk ? ` · ✓${sk}` : ''}</Text> : null}
             </Tap>
           )
         })}
@@ -107,7 +118,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
           </Text>
         </Tap>
       ) : !compact ? (
-        <Mono size={9.5} style={{ marginTop: 6 }}>{t('UMA CARTEIRA, UM VOTO · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR')}</Mono>
+        <Mono size={9.5} style={{ marginTop: 6 }}>{t('UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR')}</Mono>
       ) : null}
     </View>
   )
