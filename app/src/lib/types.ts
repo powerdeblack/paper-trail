@@ -77,7 +77,7 @@ export type TokenReport = {
   coin?: CoinFacts | null
 }
 export type Candle = [number, number, number, number, number, number]
-export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null }
+export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null; maxInfinite?: boolean; circAgo?: { d30: number; d90: number | null; days: number } | null }
 export type Snapshot = {
   capturedAt: string
   fx: { solana: { brl: number; usd: number } }

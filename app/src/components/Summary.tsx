@@ -9,7 +9,8 @@ import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '
 import { loc, t } from '../lib/i18n'
 import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { power, supplyOf } from './Anatomy'
+import { issuanceLines, power, supplyOf } from './Anatomy'
+import { useKinds } from '../lib/kinds'
 import { Explain, type Term } from './Explain'
 import { flowOf } from './FlowReading'
 import { lineOf, times, turnoverOf } from './TokenPeriod'
@@ -17,11 +18,13 @@ import { tokenUrl, xLength } from '../lib/links'
 import { ShareCase } from './ShareCase'
 import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
 
-type Ev = { pts: number; color: string; title: string; fact: string; term?: Term; next?: { label: string; wallets: string[]; title: string } }
+type Ev = { pts: number; color: string; title: string; fact: string; term?: Term; rows?: { address: string; v: string; share: string }[]; bars?: { label: string; p: number; color: string }[]; next?: { label: string; wallets: string[]; title: string } }
 
 export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null; token: string; onInvestigate?: (wallets: string[], title: string) => void }) {
   const ev: Ev[] = []
   const [sharing, setSharing] = useState(false)
+  const h = (r.holders ?? []).slice(0, 10)
+  const kinds = useKinds(h.map((x) => x.address), Object.fromEntries(h.map((x) => [x.address, x.label])))
   const dev = r.info?.developer_address ?? null
 
   // Criador
@@ -46,7 +49,21 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   if (power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
   if (power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
   const sup = supplyOf(r)
-  if (sup && sup.share < 0.5) ev.push({ pts: 1, color: C.gold, title: t('A maior parte ainda não circula'), fact: t('Só {p} da oferta circula; o resto pode entrar no mercado depois.', { p: pct(sup.share, 0) }) })
+  const is = issuanceLines(r)
+  if (sup && sup.share < 0.5)
+    ev.push({
+      pts: 1,
+      color: C.gold,
+      term: 'fdv',
+      title: t('A maior parte ainda não circula'),
+      fact:
+        t('Só {p} da oferta circula.', { p: pct(sup.share, 0) }) +
+        ' ' + is.capLine +
+        (is.rateLine ? ' ' + is.rateLine + (is.flat ? ' ' + t('O resto está travado e pode ser liberado depois.') : '') : ' ' + t('O resto pode entrar no mercado depois.')),
+    })
+  if (is.rate30 != null && is.rate30 >= 0.05)
+    ev.push({ pts: 1, color: C.red, title: t('Emissão acelerada'), fact: is.rateLine ?? '' })
+  else if (is.cap === 'infinite' && !(sup && sup.share < 0.5)) ev.push({ pts: 0, color: C.gold, title: t('Emissão sem teto'), fact: is.capLine + (is.rateLine ? ' ' + is.rateLine : '') })
 
   // Bloco 0
   const b0 = block0(r.curveTrades ?? [], dev)
@@ -63,13 +80,40 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const f = trades.length >= 8 ? flowOf(trades, liq) : null
   const when = spanH ? t('nas últimas {h} h', { h: spanH }) : t('no período')
   if (f && f.concentrated)
-    ev.push({ pts: 1, color: C.red, title: t('Poucas mãos vendendo'), fact: t('{p}% das vendas {w} vieram de {n} carteiras.', { p: f.pct(f.conc), w: when, n: f.topSell.length }), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
+    ev.push({ pts: 1, color: C.red, title: t('Poucas mãos vendendo'), fact: t('{p}% das vendas {w} vieram de {n} carteiras.', { p: f.pct(f.conc), w: when, n: f.topSell.length }), rows: f.topSell.map((x) => ({ address: x.address, v: '−' + usdShort(x.sell), share: f.pct(x.sell / (f.sells || 1)) + '%' })), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
   if (f && f.net < 0 && liq && -f.net / liq >= 0.05) ev.push({ pts: 1, color: C.red, title: t('Pressão de venda'), fact: t('Saiu {v} a mais do que entrou {w}: {p}% da pool.', { v: usdShort(-f.net), w: when, p: f.pct(-f.net / liq) }) })
 
-  // Donos
-  const h = (r.holders ?? []).slice(0, 10)
+  // Donos: as 10 maiores, separadas pelo tipo de conta (pool, cofre, corretora, criador, carteira comum)
   const top10 = h.reduce((s, x) => s + parseFloat(x.percentage || '0'), 0)
-  if (top10 >= 50) ev.push({ pts: 1, color: C.gold, title: t('Poucas carteiras têm muito'), fact: t('As 10 maiores têm {p}% (pools incluídas).', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar as 10 maiores'), wallets: h.map((x) => x.address), title: t('As 10 maiores carteiras') } })
+  const known = h.some((x) => kinds[x.address])
+  const part = { pool: 0, locked: 0, exchange: 0, dev: 0, people: 0 }
+  for (const x of h) {
+    const p = parseFloat(x.percentage || '0')
+    const k = kinds[x.address]?.kind
+    if (x.address === dev) part.dev += p
+    else if (k === 'pool' || k === 'curve') part.pool += p
+    else if (k === 'lock' || k === 'stake' || k === 'vault' || k === 'multisig' || k === 'program') part.locked += p
+    else if (k === 'exchange') part.exchange += p
+    else part.people += p
+  }
+  const n1 = (v: number) => v.toLocaleString(loc(), { maximumFractionDigits: 1 }) + '%'
+  if (top10 >= 50) {
+    const bars = known
+      ? [
+          { label: t('pools'), p: part.pool, color: '#3C6E9F' },
+          { label: t('cofres e bloqueios'), p: part.locked, color: C.purple },
+          { label: t('corretoras'), p: part.exchange, color: C.gold },
+          { label: t('criador'), p: part.dev, color: C.red },
+          { label: t('carteiras comuns'), p: part.people, color: C.ink },
+        ].filter((b) => b.p > 0.05)
+      : undefined
+    const holders = part.people + part.dev
+    const next = { label: t('Investigar as 10 maiores'), wallets: h.map((x) => x.address), title: t('As 10 maiores carteiras') }
+    if (known && holders < 25)
+      ev.push({ pts: 0, color: C.green, title: t('As 10 maiores são quase todas pools e cofres'), fact: t('As 10 maiores têm {p}, mas só {q} está com pessoas (carteiras comuns e criador). O resto não é de ninguém vender de uma vez.', { p: n1(top10), q: n1(holders) }), bars, next })
+    else
+      ev.push({ pts: 1, color: C.gold, title: t('Poucas carteiras têm muito'), fact: known ? t('As 10 maiores têm {p}; {q} disso está com pessoas (carteiras comuns e criador), que podem vender a qualquer hora.', { p: n1(top10), q: n1(holders) }) : t('As 10 maiores têm {p}% (pools incluídas).', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), bars, next })
+  }
 
   // Preço
   const { ch } = lineOf(r, days)
@@ -78,6 +122,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const score = ev.reduce((s, x) => s + x.pts, 0)
   const level = score >= 4 ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
   ev.sort((a, b) => b.pts - a.pts)
+  const nEv = ev.filter((e) => e.pts > 0).length
 
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
@@ -85,7 +130,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         <View style={{ flex: 1 }}>
           <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')} · {short(token).toUpperCase()}</Mono>
           <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 2 }}>
-            {ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}
+            {nEv ? (nEv === 1 ? t('1 evidência') : t('{n} evidências', { n: nEv })) : t('Nada fora do comum')}
           </Text>
           <Mono size={9.5}>{CALC} {t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
         </View>
@@ -96,7 +141,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         <View key={e.title} style={{ flexDirection: 'row', gap: S.s, marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
           <View style={{ width: 26, alignItems: 'center' }}>
             <Text style={{ fontFamily: F.serif, fontSize: 18, color: e.color }}>{i + 1}</Text>
-            <Mono size={9.5} color={e.color} bold>+{e.pts}</Mono>
+            {e.pts ? <Mono size={9.5} color={e.color} bold>+{e.pts}</Mono> : null}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{e.title}</Text>
@@ -104,6 +149,35 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
               <Text style={{ color: C.green }}>{FATO} </Text>
               {e.fact}
             </Text>
+            {e.bars?.length ? (
+              <View style={{ marginTop: 6 }}>
+                <View style={{ flexDirection: 'row', height: 10, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+                  {e.bars.map((b) => <View key={b.label} style={{ flex: b.p, backgroundColor: b.color }} />)}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.s, rowGap: 2, marginTop: 4 }}>
+                  {e.bars.map((b) => (
+                    <View key={b.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: b.color }} />
+                      <Mono size={10}>{b.label} {b.p.toLocaleString(loc(), { maximumFractionDigits: 1 })}%</Mono>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            {e.rows?.length ? (
+              <View style={{ marginTop: 6 }}>
+                {e.rows.map((x, j) => (
+                  <Tap key={x.address} onPress={() => onInvestigate?.([x.address], t('Quem mais vendeu'))} accessibilityRole="button"
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 5, borderBottomWidth: j < e.rows!.length - 1 ? 1 : 0, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+                    <Mono size={11} color={C.ink} bold style={{ width: 16 }}>{j + 1}º</Mono>
+                    <Text style={{ flex: 1, fontFamily: F.monoBold, fontSize: 12.5, color: C.ink }}>{short(x.address)}</Text>
+                    <Text style={{ fontFamily: F.monoBold, fontSize: 12.5, color: C.red }}>{x.v}</Text>
+                    <Mono size={10.5} style={{ width: 40, textAlign: 'right' }}>{x.share}</Mono>
+                    <Text style={{ fontSize: 15, color: C.mute }}>›</Text>
+                  </Tap>
+                ))}
+              </View>
+            ) : null}
             {e.term ? <Explain term={e.term} /> : null}
             {e.next && onInvestigate ? <Link label={e.next.label} onPress={() => onInvestigate(e.next!.wallets, e.next!.title)} style={{ marginTop: 2 }} /> : null}
           </View>
@@ -149,6 +223,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
  * Cabe em 280 caracteres: corta evidências do fim (e, se precisar, encurta a primeira).
  */
 function postOf(symbol: string, level: string, ev: Ev[], token: string) {
+  ev = ev.filter((e) => e.pts > 0)
   const head = t('🔎 Trilha do papel de ${s}', { s: symbol.toUpperCase() }) + '\n' + `${level} · ${ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}`
   const url = tokenUrl(token)
   const foot = t('Dados: @coingecko_api · leitura: Paper Trail') + (url ? '\n' + url : '')

@@ -185,9 +185,9 @@ export async function loadToken(address: string): Promise<TokenReport> {
   const dev = attrs.developer_address as string | undefined
   // Velas diárias da maior pool (30 dias) e, se a moeda estiver listada, a ficha dela na CoinGecko.
   const main = [...poolRows].sort((a: any, b: any) => b.reserveUsd - a.reserveUsd)[0]
-  const coinId = COIN_OF[address]
+  const coinId: string | undefined = COIN_OF[address] ?? (typeof attrs.coingecko_coin_id === 'string' && /^[a-z0-9-]{1,80}$/.test(attrs.coingecko_coin_id) ? attrs.coingecko_coin_id : undefined)
   const young = main && Date.now() - Date.parse(main.createdAt) < 4 * 86400_000
-  const [ohlcv, coin, hourRaw, multi] = await Promise.all([
+  const [ohlcv, coin, hourRaw, multi, chart] = await Promise.all([
     main ? cg<any>(`/onchain/networks/solana/pools/${main.address}/ohlcv/day?limit=31&currency=usd`).catch(() => null) : Promise.resolve(null),
     coinId ? cg<any>(`/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`).catch(() => null) : Promise.resolve(null),
     // Pool com poucos dias: uma vela por dia não mostra nada, então lê velas de 15 min (até 2 dias) ou de 1 hora.
@@ -199,6 +199,8 @@ export async function loadToken(address: string): Promise<TokenReport> {
         ).catch(() => null)
       : Promise.resolve(null),
     cg<any>(`/onchain/networks/solana/tokens/multi/${address}`).catch(() => null),
+    // Histórico de valor de mercado ÷ preço = tokens em circulação dia a dia (ritmo de emissão).
+    coinId ? cg<any>(`/coins/${coinId}/market_chart?vs_currency=usd&days=90&interval=daily`).catch(() => null) : Promise.resolve(null),
   ])
   const toCandles = (x: any): Candle[] => (x?.data?.attributes?.ohlcv_list ?? []).map((c: number[]) => [c[0], c[1], c[2], c[3], c[4], c[5]] as Candle).sort((a: Candle, b: Candle) => a[0] - b[0])
   const ma = multi?.data?.[0]?.attributes
@@ -210,8 +212,16 @@ export async function loadToken(address: string): Promise<TokenReport> {
   const candles = toCandles(ohlcv)
   const hourly = toCandles(hourRaw)
   const md = coin?.market_data
+  /** Tokens em circulação há 30 e 90 dias (valor de mercado ÷ preço do dia). */
+  const circAgo = (c: any) => {
+    const p: number[][] = c?.prices ?? []
+    const m: number[][] = c?.market_caps ?? []
+    const circ = p.map((x, i) => (x?.[1] && m[i]?.[1] ? m[i][1] / x[1] : 0)).filter((x) => x > 0)
+    if (circ.length < 31) return null
+    return { d30: circ[circ.length - 31], d90: circ.length >= 85 ? circ[0] : null, days: circ.length - 1 }
+  }
   const coinFacts: CoinFacts | null = coin
-    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null }
+    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null, maxInfinite: md?.max_supply_infinite === true, circAgo: circAgo(chart) }
     : null
   const [curveTrades, recent, devRaw] = await Promise.all([
     curve ? pagedTrades(`/onchain/networks/solana/pools/${curve.address}/trades`, 20) : Promise.resolve([] as Trade[] & { complete?: boolean }),

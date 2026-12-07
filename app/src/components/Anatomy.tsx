@@ -37,6 +37,48 @@ export function supplyOf(r: TokenReport) {
   return null
 }
 
+/** Teto de emissão e ritmo: quantos tokens podem existir e quantos entraram em circulação nos últimos 30/90 dias. */
+export function issuance(r: TokenReport) {
+  const co = r.coin
+  const m = r.market
+  const mint = power(r.info?.mint_authority)
+  let cap: 'fixed' | 'infinite' | 'mintable' | 'unknown' = 'unknown'
+  let capAmount: number | null = null
+  if (co?.max) (cap = 'fixed'), (capAmount = co.max)
+  else if (co?.maxInfinite) cap = 'infinite'
+  else if (mint === 'no') (cap = 'fixed'), (capAmount = co?.total || m?.supply || null)
+  else if (mint === 'yes') cap = 'mintable'
+  const now = co?.circ ?? null
+  const ago = co?.circAgo
+  const rate30 = now && ago?.d30 ? now / ago.d30 - 1 : null
+  const rate90 = now && ago?.d90 ? now / ago.d90 - 1 : null
+  const perDay = now && ago?.d30 ? (now - ago.d30) / 30 : null
+  return { cap, capAmount, rate30, rate90, perDay }
+}
+
+/** As frases do teto e do ritmo (usadas na Anatomia e no quadro do caso). */
+export function issuanceLines(r: TokenReport) {
+  const x = issuance(r)
+  const capLine =
+    x.cap === 'fixed' && x.capAmount
+      ? t('Teto: {n} tokens, fixo.', { n: amount(x.capAmount) })
+      : x.cap === 'infinite'
+        ? t('Sem teto: a emissão não tem limite.')
+        : x.cap === 'mintable'
+          ? t('Sem teto garantido: o criador ainda pode emitir mais.')
+          : t('Teto de emissão não informado.')
+  const flat = x.rate30 != null && Math.abs(x.rate30) < 0.005 && (x.rate90 == null || Math.abs(x.rate90) < 0.01)
+  const rateLine =
+    x.rate30 == null
+      ? null
+      : flat
+        ? t('Ritmo: nenhum token novo entrou em circulação nos últimos {d} dias.', { d: x.rate90 != null ? 90 : 30 })
+        : x.rate30 > 0
+          ? t('Ritmo: +{p} em circulação nos últimos 30 dias (≈ {n} tokens por dia).', { p: pct(x.rate30, x.rate30 < 0.1 ? 1 : 0), n: amount(Math.max(0, x.perDay ?? 0)) })
+          : t('Ritmo: −{p} em circulação nos últimos 30 dias (queima ou recompra).', { p: pct(-x.rate30, 1) })
+  return { ...x, capLine, rateLine, flat }
+}
+
 export function Anatomy({ r }: { r: TokenReport }) {
   const i = r.info
   if (!i) return null
@@ -128,6 +170,20 @@ export function Anatomy({ r }: { r: TokenReport }) {
       ) : (
         <Body size={13} color={C.mute} style={{ marginTop: 2 }}>{t('A CoinGecko não informa a oferta deste token.')}</Body>
       )}
+      {(() => {
+        const is = issuanceLines(r)
+        return (
+          <View style={{ marginTop: 6, gap: 2 }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: is.cap === 'fixed' ? C.ink : C.red }}>{is.capLine}</Text>
+            {is.rateLine ? (
+              <Text style={{ fontFamily: F.sans, fontSize: 13, color: is.rate30 != null && is.rate30 >= 0.05 ? C.red : C.body }}>
+                {CALC} {is.rateLine}
+                {is.flat && sup && sup.share < 0.98 ? ' ' + t('O resto está travado e pode ser liberado depois.') : ''}
+              </Text>
+            ) : null}
+          </View>
+        )
+      })()}
       <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('Calendário de desbloqueio e fatias de time e investidores: não informados pela CoinGecko.')}</Body>
 
       {score != null ? (

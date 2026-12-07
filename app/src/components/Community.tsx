@@ -26,6 +26,19 @@ export const WALLET_TAGS = () => [
   { id: 'whale', label: t('Baleia'), color: C.ink },
 ]
 
+/**
+ * Nota da comunidade (0–100) a partir das etiquetas: positivas (comunidade real, projeto ativo) contra
+ * negativas (golpe, volume falso, criador sumiu). Suavizada (+1/+2) para poucos votos não darem 0 ou 100.
+ * Só aparece com 3 votos ou mais.
+ */
+export function communityScore(tags: Record<string, number> | undefined) {
+  const g = (k: string) => tags?.[k] ?? 0
+  const pos = g('real') + g('active')
+  const neg = g('scam') * 1.5 + g('fakevol') + g('devgone')
+  const votes = pos + g('scam') + g('fakevol') + g('devgone')
+  return { votes, score: Math.round((100 * (pos + 1)) / (pos + neg + 2)) }
+}
+
 export function CommunityTags({ target, kind, compact }: { target: string; kind: 'token' | 'wallet'; compact?: boolean }) {
   const router = useRouter()
   const cm = useCommunity([target])
@@ -52,6 +65,18 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
         <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{compact ? t('COMUNIDADE') : t('O QUE A COMUNIDADE DIZ')}</Mono>
         {kind === 'token' && c && c.watch >= 2 ? <Mono size={TS.label} color={C.ink}>👁 {t('{n} DE OLHO', { n: c.watch })}</Mono> : null}
       </View>
+      {kind === 'token' && !compact ? (() => {
+        const sc = communityScore(c?.tags)
+        const col = sc.score >= 60 ? C.green : sc.score >= 40 ? C.gold : C.red
+        return sc.votes >= 3 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: 4 }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 32, color: col }}>{sc.score}</Text>
+            <Mono size={10.5}>/ 100 · {t('NOTA DA COMUNIDADE')} · {tp(sc.votes, '{n} VOTO', '{n} VOTOS')}</Mono>
+          </View>
+        ) : (
+          <Mono size={10.5} style={{ marginTop: 4 }}>{t('NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)', { n: sc.votes })}</Mono>
+        )
+      })() : null}
       {!compact ? (
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
           {total >= 2 && top && top.n > 0

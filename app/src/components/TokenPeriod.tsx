@@ -127,7 +127,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('QUEM FEZ ESSE GIRO')}</Mono>
       <Fact k={`${FATO} ${t('Carteiras diferentes')}`} v={m.traders24.toLocaleString(loc())} />
       <Fact k={`${FATO} ${t('Negócios')}`} v={`${m.trades24.toLocaleString(loc())} · ${t('{k} por carteira', { k: tradesPer.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}`} hot={tradesPer >= 20} />
-      <Fact k={`${CALC} ${t('Média por carteira')}`} v={`${usdShort(perTrader)} · ${t('{p} do token', { p: pct(walletShare, walletShare < 0.1 ? 1 : 0) })}`} hot={walletShare >= 0.01} />
+      <Fact k={`${CALC} ${t('Média por carteira')}`} v={`${usdShort(perTrader)} · ${t('{p} do token', { p: walletShare < 0.001 ? '<0,1%'.replace(',', (0.5).toLocaleString(loc()).charAt(1)) : pct(walletShare, walletShare < 0.1 ? 1 : 0) })}`} hot={walletShare >= 0.01} />
 
       {rows.length > 1 ? (
         <>

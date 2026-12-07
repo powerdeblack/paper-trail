@@ -85,7 +85,8 @@ export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible:
 }
 
 /** A imagem: o quadro do caso em formato de ficha, para caber bem na linha do tempo (4:5). */
-function Card({ c }: { c: CaseCard }) {
+function Card({ c: c0 }: { c: CaseCard }) {
+  const c = { ...c0, ev: c0.ev.filter((e) => e.pts > 0) }
   const [w, setW] = useState(0)
   const tight = c.ev.length >= 5
   const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
