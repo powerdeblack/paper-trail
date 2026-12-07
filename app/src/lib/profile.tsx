@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as cloud from './cloud'
+import { resetMe } from './community'
 import { View } from 'react-native'
 import { networkOf } from './data'
 import { setLangNow, t, type Lang } from './i18n'
@@ -151,6 +152,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           const w: DossieWallet = { address, network: networkOf(address), label: has?.label || t('Principal'), signed }
           return { ...p, owner: address, wallets: has ? p.wallets.map((x) => (x.address === address ? w : x)) : [w, ...p.wallets] }
         }
+        resetMe()
         if (!synced) return save(withOwner)
         setCloudState('saving')
         let remote: cloud.CloudProfile | null = null
@@ -182,12 +184,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       signOut: () => {
         if (timer.current) clearTimeout(timer.current)
         cloud.forgetSession()
+        resetMe()
         setCloudState('off')
         save((p) => ({ ...p, owner: undefined }))
       },
       eraseCloud: async () => {
         if (timer.current) clearTimeout(timer.current)
         await cloud.erase()
+        resetMe()
         setCloudState('off')
         save((p) => ({ ...p, owner: undefined }))
       },

@@ -45,7 +45,14 @@ export type TokenReport = {
     developer_address?: string | null
     developer_holding_percentage?: string | null
     launchpad_details?: { graduation_percentage: number; completed: boolean; completed_at?: string; migrated_destination_pool_address?: string } | null
-    holders?: { count: number; distribution_percentage?: { top_10: string } }
+    holders?: { count: number; distribution_percentage?: { top_10?: string; '11_20'?: string; '21_40'?: string; rest?: string } }
+    /** Quem ainda pode criar tokens novos ou congelar carteiras ("no" quando ninguém pode). */
+    mint_authority?: string | null
+    freeze_authority?: string | null
+    is_honeypot?: string | null
+    gt_score?: number | null
+    gt_score_details?: Record<string, number> | null
+    gt_verified?: boolean
   } | null
   holders: HolderRow[]
   pools: PoolRow[]
@@ -70,7 +77,7 @@ export type TokenReport = {
   coin?: CoinFacts | null
 }
 export type Candle = [number, number, number, number, number, number]
-export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[] }
+export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null }
 export type Snapshot = {
   capturedAt: string
   fx: { solana: { brl: number; usd: number } }

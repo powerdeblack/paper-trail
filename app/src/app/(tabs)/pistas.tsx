@@ -8,6 +8,8 @@ import { Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable 
 import { MyLabel, NoteLink, NoteText } from '../../components/WalletTags'
 import { Star } from '../../components/Star'
 import { FlowReading } from '../../components/FlowReading'
+import { Anatomy } from '../../components/Anatomy'
+import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
@@ -110,6 +112,7 @@ function TokenMode({ initial }: { initial?: string }) {
         <>
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
+          <CommunityTags target={token} kind="token" />
           <PeriodCard r={r} days={days} />
           <FlowReading
             trades={inWindow}
@@ -173,6 +176,7 @@ function TokenMode({ initial }: { initial?: string }) {
             </View>
           ) : null}
 
+          <Anatomy r={r} />
           <Holders r={r} dev={dev} onPick={(w) => router.push({ pathname: '/investigar', params: { token, title: t('Carteira entre as maiores'), wallets: w } })} />
           {r.holders.length > 1 ? (
             <Pressable onPress={() => router.push({ pathname: '/investigar', params: { token, title: t('As 10 maiores carteiras'), wallets: r.holders.slice(0, 10).map((h) => h.address).join(',') } })} style={{ marginTop: S.s, alignSelf: 'flex-start' }}>
@@ -318,6 +322,7 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: S.xs }}>
             <NoteLink address={res.wallet} />
           </View>
+          <CommunityTags target={res.wallet} kind="wallet" compact />
         </Card>
       ) : null}
     </View>
@@ -472,6 +477,7 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
         {net === 'solana' ? <NoteLink address={address} /> : null}
       </View>
       <NoteText address={address} />
+      {net === 'solana' ? <CommunityTags target={address} kind="wallet" compact /> : null}
       <Mono size={9.5} style={{ marginTop: 2 }}>
         {at ? t('atualizado às {h} · próxima em {s} s', { h: at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }), s: REFRESH_S }) : t('lendo…')}
       </Mono>

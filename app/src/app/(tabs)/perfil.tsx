@@ -12,6 +12,7 @@ import * as cloud from '../../lib/cloud'
 import { useProfile } from '../../lib/profile'
 import { Notebook } from '../../components/Notebook'
 import { IDENTITY, transact, useMobileWallet } from '../../lib/wallet'
+import { useMember } from '../../lib/community'
 import { C, F, S, TS } from '../../theme'
 
 const RULES = [
@@ -98,6 +99,7 @@ export default function Perfil() {
   const [addr, setAddr] = useState('')
   const [label, setLabel] = useState('')
   const owner = profile.wallets.find((w) => w.address === profile.owner)
+  const member = useMember()
 
   async function enter() {
     setBusy(true)
@@ -158,6 +160,11 @@ export default function Perfil() {
             <Stamp text={t('ASSINADO PELA CARTEIRA')} color={C.green} rotate={-2} />
             <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, marginTop: S.s }}>{owner.label} · {short(owner.address)}</Text>
             <Mono size={TS.label}>{t('assinatura')} {owner.signed?.slice(0, 8)}…{owner.signed?.slice(-6)}</Mono>
+            {member ? (
+              <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink, marginTop: S.s }}>
+                {t('Investigador nº {n}', { n: member })} <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute }}>{t('da comunidade Paper Trail')}</Text>
+              </Text>
+            ) : null}
             <View style={{ marginTop: S.s, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
               <Mono size={TS.label} color={cloudState === 'error' ? C.red : cloudState === 'off' ? C.mute : C.green}>
                 {cloudState === 'saved'

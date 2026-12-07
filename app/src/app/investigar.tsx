@@ -13,6 +13,7 @@ import { loc, t, tp } from '../lib/i18n'
 import { safeOpen, walletUrl } from '../lib/links'
 import { useProfile } from '../lib/profile'
 import { useKinds, type KindRow } from '../lib/kinds'
+import { CommunityTags } from '../components/Community'
 import { KindTag, MyLabel, NoteLink, NoteText, notPerson } from '../components/WalletTags'
 import { C, F, S, TS } from '../theme'
 
@@ -179,6 +180,7 @@ function WalletCard({ w, i, row, dev, b0, k }: { w: string; i: number; row?: Wal
         <Link label="Solscan" onPress={() => safeOpen(walletUrl('solana', w))} />
         <NoteLink address={w} />
       </View>
+      {!notPerson(k) ? <CommunityTags target={w} kind="wallet" compact /> : null}
     </Card>
   )
 }

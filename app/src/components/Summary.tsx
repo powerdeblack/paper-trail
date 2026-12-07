@@ -8,6 +8,7 @@ import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '
 import { loc, t } from '../lib/i18n'
 import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
+import { power, supplyOf } from './Anatomy'
 import { flowOf } from './FlowReading'
 import { lineOf, times, turnoverOf } from './TokenPeriod'
 import { shareOnX, tokenUrl, xLength } from '../lib/links'
@@ -35,6 +36,13 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
     ev.push({ pts: 1, color: C.gold, title: t('O criador vendeu parte'), fact: t('Vendas do criador vistas: {v}.', { v: usdShort(devSold) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
   const dh = parseFloat(r.info?.developer_holding_percentage ?? '')
   if (dev && dh >= 5) ev.push({ pts: 1, color: C.gold, title: t('O criador ainda tem muito'), fact: t('{p}% do total está com o criador: se ele vender, o preço sente.', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+
+  // Poderes do criador e oferta (tokenomics da CoinGecko)
+  if (power(r.info?.is_honeypot) === 'yes') ev.push({ pts: 3, color: C.red, title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
+  if (power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
+  if (power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
+  const sup = supplyOf(r)
+  if (sup && sup.share < 0.5) ev.push({ pts: 1, color: C.gold, title: t('A maior parte ainda não circula'), fact: t('Só {p} da oferta circula; o resto pode entrar no mercado depois.', { p: pct(sup.share, 0) }) })
 
   // Bloco 0
   const b0 = block0(r.curveTrades ?? [], dev)

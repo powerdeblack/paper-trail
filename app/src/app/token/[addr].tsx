@@ -1,4 +1,6 @@
 import { Star } from '../../components/Star'
+import { Anatomy } from '../../components/Anatomy'
+import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -114,6 +116,7 @@ export default function Ficha() {
 
             <Periods days={days} onPick={setDays} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
+            {r ? <CommunityTags target={addr} kind="token" /> : null}
             {r ? <PeriodCard r={r} days={days} /> : null}
 
             <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />
@@ -141,6 +144,7 @@ export default function Ficha() {
               </View>
             ))}
 
+            {r ? <Anatomy r={r} /> : null}
             {r ? <Holders r={r} dev={info.developer_address} onPick={(w) => investigate(t('Carteira entre as maiores'), [w])} /> : null}
             {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem o pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem o pool'), realTop)} /> : null}
 

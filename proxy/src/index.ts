@@ -11,7 +11,8 @@
 import { ICON_PNG_B64 } from './icon'
 import { kinds, type KindsEnv } from './kinds'
 import { runRadar, type Radar } from './radar'
-import { challenge, clean, readBody, session, verify, type ProfileEnv } from './profile'
+import { challenge, clean, readBody, session, verify, type CloudProfile, type ProfileEnv } from './profile'
+import { counts, eraseVotes, member, myVotes, syncWatch, vote } from './community'
 
 export interface Env extends ProfileEnv, KindsEnv {
   COINGECKO_API_KEY: string
@@ -72,9 +73,9 @@ export default {
     if (url.pathname === '/health') return json(req, 200, { ok: true })
     if (url.pathname === '/icon.png' && req.method === 'GET')
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
-    const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile'
+    const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
-    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/kinds' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/kinds' && url.pathname !== '/community' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
     if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
 
     if (env.LIMITER) {
@@ -88,6 +89,11 @@ export default {
     if (url.pathname === '/radar') {
       const r = ((await env.PROFILES.get('radar:latest', 'json')) as Radar | null) ?? (await runRadar(env))
       return new Response(JSON.stringify({ ...r, all: undefined }), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=30', 'x-data-source': 'CoinGecko API', ...cors(req) } })
+    }
+
+    if (url.pathname === '/community') {
+      const list = (url.searchParams.get('t') ?? '').split(',').slice(0, 30)
+      return new Response(JSON.stringify(await counts(env, list)), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=20', 'x-data-source': 'Paper Trail community', ...cors(req) } })
     }
 
     if (url.pathname === '/kinds') {
@@ -142,7 +148,17 @@ async function account(req: Request, env: Env, path: string): Promise<Response> 
       const b = (await readBody(req)) as Record<string, unknown>
       if (typeof b.address !== 'string' || typeof b.message !== 'string' || typeof b.signature !== 'string') return json(req, 400, { error: 'bad request' })
       const r = await verify(env, b.address, b.message, b.signature)
-      return r ? json(req, 200, r) : json(req, 401, { error: 'signature not accepted' })
+      if (!r) return json(req, 401, { error: 'signature not accepted' })
+      return json(req, 200, { ...r, member: await member(env, b.address, true) })
+    }
+    if (path === '/community/vote' && req.method === 'POST') {
+      const who = await session(env, req)
+      if (!who) return json(req, 401, { error: 'sign in again' })
+      const b = (await readBody(req)) as Record<string, unknown>
+      const tag = b.tag === null ? null : typeof b.tag === 'string' ? b.tag : undefined
+      if (typeof b.target !== 'string' || tag === undefined) return json(req, 400, { error: 'bad request' })
+      const c = await vote(env, who, b.target, tag)
+      return c ? json(req, 200, { counts: c, mine: tag }) : json(req, 400, { error: 'vote not accepted' })
     }
     if (path === '/profile') {
       const who = await session(env, req)
@@ -150,16 +166,21 @@ async function account(req: Request, env: Env, path: string): Promise<Response> 
       const key = `p:${who}`
       if (req.method === 'GET') {
         const p = await env.PROFILES.get(key, 'json')
-        return json(req, 200, { profile: p ?? null })
+        return json(req, 200, { profile: p ?? null, member: await member(env, who, true), votes: await myVotes(env, who) })
       }
       if (req.method === 'PUT') {
         const p = clean(await readBody(req))
         if (!p) return json(req, 400, { error: 'bad profile' })
+        const before = (await env.PROFILES.get(key, 'json')) as CloudProfile | null
         await env.PROFILES.put(key, JSON.stringify(p))
+        await syncWatch(env, before, p)
         return json(req, 200, { ok: true, updatedAt: p.updatedAt })
       }
       if (req.method === 'DELETE') {
+        await syncWatch(env, (await env.PROFILES.get(key, 'json')) as CloudProfile | null, null)
+        await eraseVotes(env, who)
         await env.PROFILES.delete(key)
+        await env.PROFILES.delete(`m:${who}`)
         return json(req, 200, { ok: true })
       }
     }

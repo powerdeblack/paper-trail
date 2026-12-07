@@ -1,0 +1,172 @@
+/**
+ * Anatomia do token: a tokenomics que a CoinGecko informa, em quatro perguntas.
+ * Quem manda no token, como ele está dividido, quanto ainda pode chegar ao mercado e a nota de confiança.
+ * Tudo é dado da CoinGecko; o Paper Trail só faz as contas de proporção (marcadas com ≈).
+ * O que a CoinGecko não informa (calendário de desbloqueio, fatias de time e investidores) aparece como não informado.
+ */
+import { Text, View } from 'react-native'
+import { amountShort, pct, usdShort } from '../lib/analysis'
+import { getLang, loc, t } from '../lib/i18n'
+import type { TokenReport } from '../lib/types'
+import { C, F, S, TS } from '../theme'
+import { Body, CALC, FATO, Mono, SectionHead } from './ui'
+
+const ORANGE = '#B5651D'
+const num = (x: any) => {
+  const v = parseFloat(x)
+  return Number.isFinite(v) ? v : null
+}
+const amount = (v: number) => (v >= 1e9 ? (v / 1e9).toLocaleString(loc(), { maximumFractionDigits: 2 }) + (getLang() === 'en' ? 'B' : getLang() === 'pt' ? ' bi' : ' mil M') : amountShort(v))
+
+/** "yes" | "no" | desconhecido, para mint/freeze/honeypot. */
+export function power(v: string | null | undefined): 'yes' | 'no' | null {
+  if (v == null || v === '' || v === 'unknown') return null
+  return v === 'no' ? 'no' : 'yes'
+}
+
+/** Quanto da oferta já circula (0–1) e de onde veio a conta. */
+export function supplyOf(r: TokenReport) {
+  const co = r.coin
+  const m = r.market
+  if (co?.circ && (co.max || co.total)) {
+    const cap = co.max || co.total!
+    return { share: Math.min(1, co.circ / cap), circ: co.circ, cap, hasMax: !!co.max, from: 'coin' as const }
+  }
+  if (m?.mcap && m.fdv && m.fdv > 0) return { share: Math.min(1, m.mcap / m.fdv), circ: null, cap: m.supply || null, hasMax: false, from: 'cap' as const }
+  return null
+}
+
+export function Anatomy({ r }: { r: TokenReport }) {
+  const i = r.info
+  if (!i) return null
+  const mint = power(i.mint_authority)
+  const freeze = power(i.freeze_authority)
+  const honey = power(i.is_honeypot)
+  const dev = num(i.developer_holding_percentage)
+  const d = i.holders?.distribution_percentage
+  const bands = d
+    ? [
+        { k: t('10 maiores'), v: num(d.top_10) ?? 0, c: C.red },
+        { k: t('11ª–20ª'), v: num(d['11_20']) ?? 0, c: ORANGE },
+        { k: t('21ª–40ª'), v: num(d['21_40']) ?? 0, c: C.gold },
+        { k: t('todo o resto'), v: num(d.rest) ?? 0, c: C.green },
+      ]
+    : null
+  const sup = supplyOf(r)
+  const m = r.market
+  const score = i.gt_score ?? null
+  const parts = i.gt_score_details ?? null
+  const PART: Record<string, string> = { pool: t('Pool'), transaction: t('Negócios'), creation: t('Criação'), info: t('Informações'), holders: t('Detentores') }
+
+  return (
+    <>
+      <SectionHead title={t('ANATOMIA DO TOKEN')} right={`${FATO} COINGECKO`} />
+
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xs }}>1 · {t('QUEM MANDA NO TOKEN')}</Mono>
+      <Power q={t('O criador pode fabricar mais tokens?')} a={mint} bad={t('Sim: pode aumentar a oferta e diluir quem tem.')} good={t('Não: ninguém pode criar mais.')} />
+      <Power q={t('Alguém pode congelar a sua carteira?')} a={freeze} bad={t('Sim: o token pode ser travado na sua carteira.')} good={t('Não.')} />
+      <Power q={t('Dá para vender depois de comprar?')} a={honey == null ? null : honey === 'yes' ? 'yes' : 'no'} bad={t('A CoinGecko marcou como honeypot: compra, mas não vende.')} good={t('Sim, não foi marcado como honeypot.')} />
+      {dev != null ? (
+        <Row k={t('Com o criador agora')} v={`${dev.toLocaleString(loc(), { maximumFractionDigits: 2 })}%`} color={dev >= 5 ? C.red : C.ink} />
+      ) : null}
+
+      {bands ? (
+        <>
+          <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>2 · {t('COMO ESTÁ DIVIDIDO')}</Mono>
+          <Body size={13} style={{ marginTop: 2 }}>
+            {i.holders?.count ? t('{n} carteiras têm o token.', { n: i.holders.count.toLocaleString(loc()) }) + ' ' : ''}
+            {t('As 10 maiores têm {p}%; todo o resto junto, {q}%.', { p: bands[0].v.toLocaleString(loc(), { maximumFractionDigits: 1 }), q: bands[3].v.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}
+          </Body>
+          <View style={{ flexDirection: 'row', height: 14, marginTop: S.s, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }} accessibilityLabel={t('Divisão do token entre as carteiras')}>
+            {bands.map((b) => (b.v > 0 ? <View key={b.k} style={{ flex: b.v, backgroundColor: b.c }} /> : null))}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m, rowGap: 2, marginTop: 6 }}>
+            {bands.map((b) => (
+              <View key={b.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: b.c }} />
+                <Mono size={10}>{b.k} {b.v.toLocaleString(loc(), { maximumFractionDigits: 1 })}%</Mono>
+              </View>
+            ))}
+          </View>
+          <Mono size={9.5} style={{ marginTop: 4 }}>{t('INCLUI POOLS E COFRES: VEJA QUEM É QUEM NAS MAIORES CARTEIRAS ABAIXO')}</Mono>
+        </>
+      ) : null}
+
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>3 · {t('QUANTO AINDA PODE CHEGAR AO MERCADO')}</Mono>
+      {sup ? (
+        <>
+          <View style={{ height: 10, marginTop: S.s, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.max(1, sup.share * 100)}%`, height: 10, backgroundColor: C.ink }} />
+          </View>
+          <Body size={13} style={{ marginTop: 4 }}>
+            {CALC}{' '}
+            {sup.share >= 0.98
+              ? t('Praticamente tudo já circula: não há uma fila de tokens para entrar depois.')
+              : t('{p} já circula. Os outros {q} ainda podem entrar no mercado e diluir quem tem.', { p: pct(sup.share, 0), q: pct(1 - sup.share, 0) })}
+          </Body>
+          {sup.from === 'coin' ? (
+            <Mono size={10} style={{ marginTop: 2 }}>
+              {t('em circulação {a} · {l} {b}', { a: amount(sup.circ!), l: sup.hasMax ? t('máximo') : t('total'), b: amount(sup.cap) })}
+              {sup.hasMax ? '' : ' · ' + t('sem teto máximo informado')}
+            </Mono>
+          ) : m ? (
+            <Mono size={10} style={{ marginTop: 2 }}>{t('valor de mercado {a} · FDV {b} (se todos os tokens circulassem)', { a: usdShort(m.mcap ?? 0), b: usdShort(m.fdv ?? 0) })}</Mono>
+          ) : null}
+        </>
+      ) : m?.supply ? (
+        <Body size={13} style={{ marginTop: 2 }}>
+          {mint === 'no'
+            ? t('Oferta fixa: {n} tokens, e ninguém pode criar mais.', { n: amount(m.supply) })
+            : t('Oferta atual: {n} tokens. A CoinGecko não informa quanto está travado.', { n: amount(m.supply) })}
+        </Body>
+      ) : (
+        <Body size={13} color={C.mute} style={{ marginTop: 2 }}>{t('A CoinGecko não informa a oferta deste token.')}</Body>
+      )}
+      <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('Calendário de desbloqueio e fatias de time e investidores: não informados pela CoinGecko.')}</Body>
+
+      {score != null ? (
+        <>
+          <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>4 · {t('NOTA DE CONFIANÇA')}</Mono>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: 2 }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 30, color: score >= 70 ? C.green : score >= 40 ? C.gold : C.red }}>{Math.round(score)}</Text>
+            <Mono size={TS.label}>/ 100 · GECKOTERMINAL{i.gt_verified ? ' · ' + t('VERIFICADO') : ''}</Mono>
+          </View>
+          {parts
+            ? Object.entries(parts).map(([k, v]) => (
+                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, marginTop: 4 }}>
+                  <Text style={{ width: 96, fontFamily: F.sans, fontSize: 12.5, color: C.body }}>{PART[k] ?? k}</Text>
+                  <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.max(2, v)}%`, height: 6, backgroundColor: v >= 70 ? C.green : v >= 40 ? C.gold : C.red }} />
+                  </View>
+                  <Mono size={10.5} color={v < 40 ? C.red : C.ink} bold style={{ width: 28, textAlign: 'right' }}>{Math.round(v)}</Mono>
+                </View>
+              ))
+            : null}
+          <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('Nota da GeckoTerminal (CoinGecko) a partir da pool, dos negócios, da criação, das informações do projeto e dos detentores.')}</Body>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+function Power({ q, a, bad, good }: { q: string; a: 'yes' | 'no' | null; bad: string; good: string }) {
+  const color = a === 'yes' ? C.red : a === 'no' ? C.green : C.mute
+  return (
+    <View style={{ flexDirection: 'row', gap: S.s, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+      <Text style={{ width: 18, fontFamily: F.monoBold, fontSize: 14, color }}>{a === 'yes' ? '!' : a === 'no' ? '✓' : '?'}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink }}>{q}</Text>
+        <Text style={{ fontFamily: F.sans, fontSize: 13, color: a === 'yes' ? C.red : C.body }}>{a === 'yes' ? bad : a === 'no' ? good : t('A CoinGecko não informa.')}</Text>
+      </View>
+    </View>
+  )
+}
+
+function Row({ k, v, color = C.ink }: { k: string; v: string; color?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+      <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink }}>{k}</Text>
+      <Text style={{ fontFamily: F.monoBold, fontSize: 13, color }}>{v}</Text>
+    </View>
+  )
+}

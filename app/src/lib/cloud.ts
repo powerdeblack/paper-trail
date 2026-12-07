@@ -86,3 +86,28 @@ export async function erase() {
   if (token) await call('/profile', { method: 'DELETE', token })
   await setToken(null)
 }
+
+export type CommunityCount = { tags: Record<string, number>; watch: number }
+
+/** Contagens públicas da comunidade (etiquetas e quantos estão de olho), até 30 endereços. */
+export async function communityCounts(targets: string[]): Promise<Record<string, CommunityCount>> {
+  if (!PROXY || !targets.length) return {}
+  const r = await fetch(`${PROXY}/community?t=${targets.slice(0, 30).join(',')}`)
+  if (!r.ok) throw new Error(String(r.status))
+  return r.json()
+}
+
+/** Meu número de investigador e minhas etiquetas (precisa estar com a sessão). */
+export async function me(): Promise<{ member: number | null; votes: Record<string, string> } | null> {
+  const token = await getToken()
+  if (!token) return null
+  const r = await call<{ member?: number | null; votes?: Record<string, string> }>('/profile', { token })
+  return { member: r.member ?? null, votes: r.votes ?? {} }
+}
+
+/** Marca (ou desmarca, com null) uma etiqueta num token ou carteira. */
+export async function voteOn(target: string, tag: string | null) {
+  const token = await getToken()
+  if (!token) throw new Error('signin')
+  return call<{ counts: CommunityCount; mine: string | null }>('/community/vote', { method: 'POST', token, body: JSON.stringify({ target, tag }) })
+}

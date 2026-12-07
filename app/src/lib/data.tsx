@@ -211,7 +211,7 @@ export async function loadToken(address: string): Promise<TokenReport> {
   const hourly = toCandles(hourRaw)
   const md = coin?.market_data
   const coinFacts: CoinFacts | null = coin
-    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3) }
+    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null }
     : null
   const [curveTrades, recent, devRaw] = await Promise.all([
     curve ? pagedTrades(`/onchain/networks/solana/pools/${curve.address}/trades`, 20) : Promise.resolve([] as Trade[] & { complete?: boolean }),
