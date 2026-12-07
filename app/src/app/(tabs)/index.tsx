@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { Logo } from '../../components/Logo'
+import { Lockup } from '../../components/Logo'
 import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
@@ -66,10 +66,7 @@ export default function Carteira() {
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 40 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Logo size={30} />
-            <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, letterSpacing: -0.5 }}>Paper Trail</Text>
-          </View>
+          <Lockup size={30} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
             <Pressable onPress={() => setPicker(true)} accessibilityRole="button" accessibilityLabel={t('Trocar de carteira')} style={{ borderWidth: 1, borderColor: C.ink, borderRadius: 999, paddingHorizontal: S.m, paddingVertical: 6 }}>
               <Mono size={11} color={C.ink}>{t('Carteiras')} ▾</Mono>
