@@ -4,7 +4,6 @@
  * O nível é a soma dos pontos, à vista: não é acusação nem recomendação.
  */
 import { useState } from 'react'
-import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg'
 import { Text, View } from 'react-native'
 import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
@@ -220,16 +219,14 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, paddingRight: S.xs }}>
+        <View style={{ flex: 1 }}>
           <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')}</Mono>
-          <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
-            <Stamp text={level.text} color={level.color} rotate={-3} />
-          </View>
-          <Text style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 26, color: C.ink, marginTop: 8 }}>{headline}</Text>
-          <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
+          <Text style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 26, color: C.ink, marginTop: 6 }}>{headline}</Text>
         </View>
-        <Vector v={vec} color={level.color} />
+        <Stamp text={level.text} color={level.color} rotate={-4} />
       </View>
+      <Vector v={vec} color={level.color} />
+      <Mono size={9.5} style={{ marginTop: 4 }}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
 
       <PeriodStrip r={r} days={days} trades={trades} spanH={spanH} />
       {ev.map((e, i) => (
@@ -441,43 +438,22 @@ function headlineOf(level: string, v: Record<Axis, number>) {
   return top.length > 1 && v[top[1]] >= 2 ? t('{l}: {a} e {b}.', { l: lead, a: say[top[0]], b: say[top[1]] }) : t('{l}: {a}.', { l: lead, a: say[top[0]] })
 }
 
-/** Radar de seis eixos: de onde vem o risco. Cada anel é 1 ponto (máximo 3 por eixo). */
+/** O vetor investigativo: seis eixos, cada um com até 3 pontos. Mostra de onde vem o risco de uma olhada. */
 function Vector({ v, color }: { v: Record<Axis, number>; color: string }) {
-  const W = 150
-  const c = W / 2
-  const R = 34
-  const pt = (i: number, k: number) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length
-    return [c + Math.cos(a) * R * k, c + Math.sin(a) * R * k] as const
-  }
-  const ring = (k: number) => AXES.map((_, i) => pt(i, k).join(',')).join(' ')
-  const shape = AXES.map((a, i) => pt(i, Math.max(0.08, v[a] / 3)).join(',')).join(' ')
   const L = AXIS_LABEL()
-  const any = AXES.some((a) => v[a] > 0)
   return (
-    <View accessibilityLabel={t('Vetor investigativo') + ': ' + AXES.map((a) => `${L[a]} ${v[a]}`).join(', ')} style={{ width: W, alignItems: 'center' }}>
-      <Svg width={W} height={W}>
-        {[1, 2, 3].map((k) => <Polygon key={k} points={ring(k / 3)} fill="none" stroke={C.line} strokeWidth={1} />)}
-        {AXES.map((_, i) => {
-          const [x, y] = pt(i, 1)
-          return <Line key={i} x1={c} y1={c} x2={x} y2={y} stroke={C.line} strokeWidth={1} />
-        })}
-        {any ? <Polygon points={shape} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={2} /> : null}
-        {AXES.map((a, i) => {
-          if (!v[a]) return null
-          const [x, y] = pt(i, v[a] / 3)
-          return <Circle key={a} cx={x} cy={y} r={2.8} fill={color} />
-        })}
-        {AXES.map((a, i) => {
-          const [x, y] = pt(i, 1.3)
-          return (
-            <SvgText key={a} x={x} y={y + 3} fontSize={7} fontWeight={v[a] ? '700' : '400'} fill={v[a] ? C.ink : C.mute} textAnchor="middle" fontFamily={F.mono}>
-              {L[a]}
-            </SvgText>
-          )
-        })}
-      </Svg>
-      <Mono size={8.5}>{t('VETOR INVESTIGATIVO')}</Mono>
+    <View accessibilityLabel={t('Vetor investigativo') + ': ' + AXES.map((a) => `${L[a]} ${v[a]}`).join(', ')} style={{ marginTop: S.s }}>
+      <Mono size={9.5} color={C.ink} bold>{t('VETOR INVESTIGATIVO')}</Mono>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, rowGap: 6 }}>
+        {AXES.map((a) => (
+          <View key={a} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: S.s }}>
+            <View style={{ flexDirection: 'row', gap: 2 }}>
+              {[1, 2, 3].map((k) => <View key={k} style={{ width: 12, height: 8, borderRadius: 2, backgroundColor: k <= v[a] ? color : C.line }} />)}
+            </View>
+            <Mono size={10} color={v[a] ? C.ink : C.mute} bold={!!v[a]}>{L[a]}</Mono>
+          </View>
+        ))}
+      </View>
     </View>
   )
 }
