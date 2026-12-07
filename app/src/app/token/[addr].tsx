@@ -140,8 +140,13 @@ export default function Ficha() {
             <Anchor id="community" label={t('Comunidade')} />
             {r ? <CommunityTags target={addr} kind="token" /> : null}
             {r ? (
-              <Fold anchor={t('Projeto')} title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+              <Fold anchor={t('Projeto')} title={t('Projeto e contrato')} hint={t('SITE, WHITEPAPER, REDES · QUEM PODE CRIAR OU CONGELAR · OFERTA')}>
                 <Project r={r} />
+                <Anatomy r={r} />
+              </Fold>
+            ) : null}
+            {r ? (
+              <Fold anchor={t('Notícias')} title={t('Notícias')} hint={t('O QUE SAIU NO PERÍODO E COMO O PREÇO REAGIU')}>
                 <News r={r} days={days} />
               </Fold>
             ) : null}
@@ -151,7 +156,7 @@ export default function Ficha() {
               </Fold>
             ) : null}
 
-            <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={clues.length ? tp(clues.length, '{n} PISTA', '{n} PISTAS') + ' · ' + t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS') : t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')} open={clues.length > 0}>
+            <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={clues.length ? tp(clues.length, '{n} PISTA', '{n} PISTAS') + ' · ' + t('BLOCO 0, MAIORES CARTEIRAS') : t('BLOCO 0, MAIORES CARTEIRAS')} open={clues.length > 0}>
               <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />
               {clues.length === 0 ? <Body color={C.mute}>
                   {isPump
@@ -177,7 +182,6 @@ export default function Ficha() {
                 </View>
               ))}
 
-              {r ? <Anatomy r={r} /> : null}
               {r ? <Holders r={r} dev={info.developer_address} onPick={(w) => investigate(t('Carteira entre as maiores'), [w])} /> : null}
               {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem a pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem a pool'), realTop)} /> : null}
             </Fold>

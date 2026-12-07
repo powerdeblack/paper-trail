@@ -6,10 +6,7 @@ import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CreatorWatch } from '../../components/CreatorWatch'
-import { ClueRow } from '../../components/RadarList'
 import { Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
-import { fetchRadar } from '../../lib/radar'
 import { amountShort, pct, short, summarizeWallet, usd, usdShort, type Position } from '../../lib/analysis'
 import { ALL, NETWORK_NAME, isLive, loadWallet, networkOf, snapshot, useAsync, useWalletAddress } from '../../lib/data'
 import { loc, t, tp } from '../../lib/i18n'
@@ -60,7 +57,6 @@ export default function Carteira() {
   const { profile } = useProfile()
   const { wallets, isDemo } = useDossie()
   const [picker, setPicker] = useState(false)
-  const radar = useAsync(() => fetchRadar(), [])
   const inDossie = address === ALL || wallets.some((w) => w.address === address)
   const nameOf = (a: string) => (a === ALL ? t('Todas') : wallets.find((w) => w.address === a)?.label ?? short(a))
   const owner = profile.wallets.find((w) => w.address === profile.owner)
@@ -98,8 +94,6 @@ export default function Carteira() {
           </TapCard>
         )}
 
-        <Anchor id="top" label={t('Início')} />
-        <CreatorWatch />
 
         {/* Dossiê: as carteiras do usuário, ligadas */}
         {inDossie ? (
@@ -131,24 +125,6 @@ export default function Carteira() {
 
         {address === ALL ? <AllView wallets={wallets} onOpen={setAddress} /> : <OneView address={address} />}
 
-        {radar.data?.clues.length ? (
-          <View style={{ marginTop: S.l + 4 }}>
-            <Anchor id="radar" label={t('Radar')} />
-            <View style={{ position: 'absolute', right: 10, top: -14, zIndex: 2, backgroundColor: C.paper, paddingHorizontal: 4 }}>
-              <Stamp text={t('PISTAS QUENTES')} rotate={3} />
-            </View>
-            <View style={{ borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, backgroundColor: C.card, paddingHorizontal: S.m, paddingTop: S.m }}>
-              <Mono size={TS.label} color={C.ink} style={{ letterSpacing: 1 }}>● {t('RADAR · ATUALIZA A CADA 5 MIN')}</Mono>
-              {radar.data.clues.slice(0, 3).map((c, i) => (
-                <ClueRow key={c.id} c={c} rank={i + 1} />
-              ))}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.l }}>
-                <Link label={t('Ver o ranking completo')} onPress={() => router.push('/radar')} style={{ marginVertical: S.xs }} />
-                <Link label={t('Tokens quentes do dia')} onPress={() => router.push({ pathname: '/radar', params: { tab: 'hot' } })} style={{ marginVertical: S.xs }} />
-              </View>
-            </View>
-          </View>
-        ) : null}
         <Foot>{t('PREÇOS, LIQUIDEZ E NEGOCIAÇÕES: COINGECKO · VALOR DE SAÍDA E RASTRO: CALCULADOS PELO PAPER TRAIL · NÃO É RECOMENDAÇÃO')}</Foot>
       </SectionScroll>
       <Picker

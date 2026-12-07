@@ -11,6 +11,8 @@ import { short, usdShort } from '../lib/analysis'
 import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
 import { loc, t, tp } from '../lib/i18n'
 import { C, F, S } from '../theme'
+import { Lockup } from './Logo'
+import { ShareCase } from './ShareCase'
 import { CALC, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -41,7 +43,7 @@ const solTxt = (v: number) => `${v.toLocaleString(loc(), { maximumFractionDigits
 export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number) => number, kept = 0) {
   const list: Ch[] = []
   const evs = [...ev].sort((a, b) => a[0] - b[0])
-  if (!evs.length) return { list, verdict: null as null | { text: string; color: string } }
+  if (!evs.length) return { list, verdict: null as null | { text: string; color: string }, stats: null }
   const first = evs[0][0] * 1000
   const lastAt = evs[evs.length - 1][0] * 1000
   const days = Math.max(1, Math.round((lastAt - first) / 86400_000))
@@ -194,6 +196,14 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
 
   list.sort((a, b) => a.at - b.at)
   const total = results.reduce((s, p) => s + p.r, 0)
+  const stats = {
+    total,
+    days,
+    n: results.length,
+    wins: results.filter((p) => p.r > 0).length,
+    losses: results.filter((p) => p.r < 0).length,
+    best: best && best.r > 0 ? { sym: symbolOf('solana', best.mint), r: best.r, mult: best.cost > 0 ? best.got / best.cost : 0 } : null,
+  }
   const verdict = results.length
     ? {
         text:
@@ -203,12 +213,13 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
         color: total >= 0 ? C.green : C.red,
       }
     : { text: swaps ? t('Ainda não vendeu nada com dinheiro do outro lado nestes {d} dias.', { d: days }) : t('Nenhuma troca nestes {d} dias.', { d: days }), color: C.ink }
-  return { list, verdict }
+  return { list, verdict, stats }
 }
 
 export function WalletBook({ address }: { address: string }) {
   const router = useRouter()
   const [all, setAll] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const b = useAsync(() => loadBook(address), [address])
   if (b.loading)
     return (
@@ -224,7 +235,7 @@ export function WalletBook({ address }: { address: string }) {
     for (const [d, p] of daily) if (d <= ms) best = p
     return best
   }
-  const { list, verdict } = bookChapters(b.data.events, b.data.more, solAt, b.data.kept)
+  const { list, verdict, stats } = bookChapters(b.data.events, b.data.more, solAt, b.data.kept)
   if (!list.length || !verdict) return null
   const shown = all ? list : list.slice(0, 4)
   return (
@@ -233,7 +244,13 @@ export function WalletBook({ address }: { address: string }) {
       <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
         <Mono size={10} color={verdict.color} bold>{CALC} {t('RESUMO DO LIVRO')}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
+        {stats && stats.n ? (
+          <Tap onPress={() => setSharing(true)} accessibilityRole="button" hitSlop={8} style={{ marginTop: 4, alignSelf: 'flex-start' }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>𝕏 {stats.total >= 0 ? t('Postar meu ganho') : t('Postar meu resultado')} ↗</Text>
+          </Tap>
+        ) : null}
       </View>
+      {sharing && stats ? <ShareCase visible onClose={() => setSharing(false)} custom={{ node: <GainCard s={stats} />, post: gainPost(stats) }} /> : null}
       {shown.map((c, i) => (
         <Tap key={c.title + i} disabled={!c.token} onPress={() => c.token && router.push({ pathname: '/token/[addr]', params: { addr: c.token } })} style={{ flexDirection: 'row', gap: S.s }}>
           <View style={{ width: 54, alignItems: 'flex-end', paddingTop: 2 }}>
@@ -264,6 +281,67 @@ export function WalletBook({ address }: { address: string }) {
         {b.data.keptSince ? ' ' + t('GUARDANDO DESDE {d}.', { d: dateOf(b.data.keptSince) }) : ''}
         {'\n\n' + t('✓ FATO DA BLOCKCHAIN (LIDO PELA HELIUS) · ≈ CONTA DO PAPER TRAIL EM DÓLAR, COM O PREÇO DO SOL DE CADA DIA (COINGECKO). GANHO PELO CUSTO MÉDIO DA PARTE VENDIDA.')}
       </Fine>
+    </View>
+  )
+}
+
+type GainStats = { total: number; days: number; n: number; wins: number; losses: number; best: { sym: string; r: number; mult: number } | null }
+const signedUsd = (v: number) => (v >= 0 ? '+' : '−') + usdShort(Math.abs(v))
+
+/** O texto do post: o resultado, a melhor tacada e o placar. Sem endereço da carteira. */
+function gainPost(s: GainStats) {
+  const lines = [
+    t('📈 {v} nas vendas dos últimos {d} dias na Solana', { v: signedUsd(s.total), d: s.days }),
+    s.best ? t('Melhor tacada: {v} em ${s}{m}', { v: signedUsd(s.best.r), s: s.best.sym.toUpperCase(), m: s.best.mult >= 1.5 ? ` (${s.best.mult.toLocaleString(loc(), { maximumFractionDigits: 1 })}×)` : '' }) : '',
+    t('{w} acertos · {l} erros', { w: s.wins, l: s.losses }),
+    '',
+    t('Lido pelo Paper Trail · dados: @coingecko_api'),
+  ]
+  return lines.filter((x, i) => x || i === 3).join('\n')
+}
+
+/** A imagem do ganho: número grande, melhor tacada e placar. Formato 4:5. */
+function GainCard({ s }: { s: GainStats }) {
+  const [w, setW] = useState(0)
+  const up = s.total >= 0
+  const col = up ? C.green : C.red
+  const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: C.paper, padding: 20, minHeight: w ? w * 1.25 : undefined, borderRadius: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Lockup size={22} />
+        <Mono size={8.5} color={C.ink} bold style={{ letterSpacing: 1 }}>{today.toUpperCase()}</Mono>
+      </View>
+      <View style={{ height: 2, backgroundColor: C.ink, marginTop: 6 }} />
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Mono size={10} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{t('NAS VENDAS DOS ÚLTIMOS {d} DIAS', { d: s.days })}</Mono>
+        <Text style={{ fontFamily: F.serif, fontSize: 64, lineHeight: 72, color: col, letterSpacing: -2 }} numberOfLines={1} adjustsFontSizeToFit>{signedUsd(s.total)}</Text>
+        {s.best ? (
+          <View style={{ marginTop: 14, borderLeftWidth: 4, borderLeftColor: C.green, paddingLeft: 10 }}>
+            <Mono size={9} bold>{t('MELHOR TACADA')}</Mono>
+            <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink }} numberOfLines={1} adjustsFontSizeToFit>
+              {signedUsd(s.best.r)} <Text style={{ fontFamily: F.sansSemi, fontSize: 18 }}>{t('em')} ${s.best.sym.toUpperCase()}</Text>
+              {s.best.mult >= 1.5 ? <Text style={{ fontFamily: F.monoBold, fontSize: 16, color: C.green }}>  {s.best.mult.toLocaleString(loc(), { maximumFractionDigits: 1 })}×</Text> : null}
+            </Text>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: 18, marginTop: 16 }}>
+          <View>
+            <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.green }}>{s.wins}</Text>
+            <Mono size={8.5}>{t('ACERTOS')}</Mono>
+          </View>
+          <View>
+            <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.red }}>{s.losses}</Text>
+            <Mono size={8.5}>{t('ERROS')}</Mono>
+          </View>
+          <View>
+            <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.ink }}>{s.n}</Text>
+            <Mono size={8.5}>{t('TOKENS VENDIDOS')}</Mono>
+          </View>
+        </View>
+      </View>
+      <View style={{ height: 1, backgroundColor: C.ink, marginTop: 8 }} />
+      <Mono size={7.5} style={{ marginTop: 4 }}>✓ {t('BLOCKCHAIN SOLANA')} · ≈ {t('CONTA DO PAPER TRAIL, PREÇOS: COINGECKO API')}</Mono>
     </View>
   )
 }

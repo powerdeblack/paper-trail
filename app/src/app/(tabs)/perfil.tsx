@@ -291,7 +291,7 @@ export default function Perfil() {
         {/* Idioma */}
         <Anchor id="badges" label={t('Insígnias')} />
         <Badges member={member} seeker={seeker} signed={!!owner} />
-        <Anchor id="notebook" label={t('Caderno')} />
+        <Anchor id="notebook" label={t('Carteiras apontadas')} />
         <Notebook />
 
         <Anchor id="settings" label={t('Ajustes')} />

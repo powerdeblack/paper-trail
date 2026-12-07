@@ -225,7 +225,6 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         </View>
         <Stamp text={level.text} color={level.color} rotate={-4} />
       </View>
-      <Vector v={vec} color={level.color} />
 
       <PeriodStrip r={r} days={days} trades={trades} spanH={spanH} />
       {ev.map((e, i) => (
@@ -284,10 +283,8 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           {t('O criador não vendeu, o giro está dentro do comum, as vendas recentes não vêm de poucas mãos e nenhuma carteira domina. Os detalhes estão abaixo.')}
         </Text>
       ) : null}
-      <Tap onPress={() => setSharing(true)} accessibilityRole="button" accessibilityLabel={t('Compartilhar a trilha no X')}
-        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.s, paddingVertical: 11, borderRadius: 8, backgroundColor: C.ink }}>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.paper }}>𝕏</Text>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Compartilhar a trilha no X')}</Text>
+      <Tap onPress={() => setSharing(true)} accessibilityRole="button" accessibilityLabel={t('Postar o caso no X')} hitSlop={8} style={{ marginTop: S.m, alignSelf: 'flex-end' }}>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>𝕏 {t('Postar o caso')} ↗</Text>
       </Tap>
       {sharing ? (
         <ShareCase
@@ -397,7 +394,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
   )
 }
 
-/** Os seis eixos do vetor investigativo: cada evidência soma pontos no eixo de onde vem o risco. */
+/** De onde vem o risco: cada evidência soma pontos num eixo; os eixos mais fortes escrevem o título do quadro. */
 const AXES = ['dev', 'launch', 'conc', 'flow', 'market', 'contract'] as const
 type Axis = (typeof AXES)[number]
 const AXIS_OF: Record<string, Axis> = {
@@ -408,7 +405,6 @@ const AXIS_OF: Record<string, Axis> = {
   turnover: 'market', lev: 'market', price: 'market', peg: 'market', pegwobble: 'market',
   honeypot: 'contract', mint: 'contract', freeze: 'contract', issue: 'contract', nocap: 'contract', kind: 'contract',
 }
-const AXIS_LABEL = (): Record<Axis, string> => ({ dev: t('CRIADOR'), launch: t('LANÇAMENTO'), conc: t('CONCENTRAÇÃO'), flow: t('FLUXO'), market: t('MERCADO'), contract: t('CONTRATO') })
 /** O que o eixo quer dizer, numa frase curta, para o título do quadro. */
 const AXIS_SAYS = (): Record<Axis, string> => ({
   dev: t('o criador já tirou dinheiro'),
@@ -434,26 +430,6 @@ function headlineOf(level: string, v: Record<Axis, number>) {
   const say = AXIS_SAYS()
   const lead = level.charAt(0) + level.slice(1).toLocaleLowerCase()
   return top.length > 1 && v[top[1]] >= 2 ? t('{l}: {a} e {b}.', { l: lead, a: say[top[0]], b: say[top[1]] }) : t('{l}: {a}.', { l: lead, a: say[top[0]] })
-}
-
-/** O vetor investigativo: seis eixos, cada um com até 3 pontos. Mostra de onde vem o risco de uma olhada. */
-function Vector({ v, color }: { v: Record<Axis, number>; color: string }) {
-  const L = AXIS_LABEL()
-  return (
-    <View accessibilityLabel={t('Vetor investigativo') + ': ' + AXES.map((a) => `${L[a]} ${v[a]}`).join(', ')} style={{ marginTop: S.s }}>
-      <Mono size={9.5} color={C.ink} bold>{t('VETOR INVESTIGATIVO')}</Mono>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, rowGap: 6 }}>
-        {AXES.map((a) => (
-          <View key={a} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: S.s }}>
-            <View style={{ flexDirection: 'row', gap: 2 }}>
-              {[1, 2, 3].map((k) => <View key={k} style={{ width: 12, height: 8, borderRadius: 2, backgroundColor: k <= v[a] ? color : C.line }} />)}
-            </View>
-            <Mono size={10} color={v[a] ? C.ink : C.mute} bold={!!v[a]}>{L[a]}</Mono>
-          </View>
-        ))}
-      </View>
-    </View>
-  )
 }
 
 /** Volume em velas de queda × de alta no período (velas de 1 h quando cobrem o período, senão diárias). */

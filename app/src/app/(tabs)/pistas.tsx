@@ -136,8 +136,11 @@ function TokenMode({ initial }: { initial?: string }) {
           <Anchor id="community" label={t('Comunidade')} />
           <CommunityTags target={token} kind="token" />
           {/* 5. O resto, recolhido. */}
-          <Fold anchor={t('Projeto')} title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+          <Fold anchor={t('Projeto')} title={t('Projeto e contrato')} hint={t('SITE, WHITEPAPER, REDES · QUEM PODE CRIAR OU CONGELAR · OFERTA')}>
             <Project r={r} />
+            <Anatomy r={r} />
+          </Fold>
+          <Fold anchor={t('Notícias')} title={t('Notícias')} hint={t('O QUE SAIU NO PERÍODO E COMO O PREÇO REAGIU')}>
             <News r={r} days={days} />
           </Fold>
           <Fold anchor={t('Dinheiro')} title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
@@ -158,7 +161,7 @@ function TokenMode({ initial }: { initial?: string }) {
             ) : null}
 
           </Fold>
-          <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={t('CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')}>
+          <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={t('CRIADOR, BLOCO 0, MAIORES CARTEIRAS')}>
             <SectionHead title={t('QUEM É QUEM')} />
             {dev ? (
               <Who
@@ -212,7 +215,6 @@ function TokenMode({ initial }: { initial?: string }) {
               </View>
             ) : null}
 
-            <Anatomy r={r} />
             <Holders r={r} dev={dev} onPick={(w) => router.push({ pathname: '/investigar', params: { token, title: t('Carteira entre as maiores'), wallets: w } })} />
             {r.holders.length > 1 ? (
               <Pressable onPress={() => router.push({ pathname: '/investigar', params: { token, title: t('As 10 maiores carteiras'), wallets: r.holders.slice(0, 10).map((h) => h.address).join(',') } })} style={{ marginTop: S.s, alignSelf: 'flex-start' }}>

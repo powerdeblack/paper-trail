@@ -8,6 +8,8 @@ import { useProfile } from '../../lib/profile'
 import { Star } from '../../components/Star'
 import { TokenSearch } from '../../components/TokenSearch'
 import { Categories } from '../../components/Categories'
+import { CreatorWatch } from '../../components/CreatorWatch'
+import { RadarCard } from '../../components/RadarCard'
 import { C, F, S, TS } from '../../theme'
 import { t } from '../../lib/i18n'
 
@@ -29,9 +31,9 @@ export default function RaioX() {
         <View style={{ marginTop: S.m }}>
           <TokenSearch onPick={open}>
           <>
-            <Categories onPick={open} />
-            <Anchor id="saved" label={t('Salvos')} />
-            <SectionHead title={t('SEUS TOKENS SALVOS')} right={stars.length ? `★ ${stars.length}` : undefined} />
+            <Categories onPick={open} middle={<RadarCard />} />
+            <Anchor id="saved" label={t('Meus tokens')} />
+            <SectionHead title={t('MEUS TOKENS')} right={stars.length ? `★ ${stars.length}` : undefined} />
             {stars.length ? (
               stars.map((tk) => (
                 <TapCard key={tk.address} onPress={() => open(tk.address)} style={{ marginBottom: S.s, flexDirection: 'row', alignItems: 'center', gap: S.s }}>
@@ -42,6 +44,7 @@ export default function RaioX() {
                       {tk.address.endsWith('pump') ? <Tag text="PUMP.FUN" color={C.purple} /> : null}
                     </View>
                     <Mono size={TS.label}>{short(tk.address)}{tk.name ? ` · ${tk.name}` : ''}</Mono>
+                    {tk.note ? <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: C.body, fontStyle: 'italic', marginTop: 2 }} numberOfLines={2}>“{tk.note}”</Text> : null}
                   </View>
                   <Chevron />
                 </TapCard>
@@ -52,6 +55,7 @@ export default function RaioX() {
                 <Body size={TS.small} style={{ marginTop: 4 }}>{t('Busque um token acima, confira o retrato dele e toque na estrela para guardá-lo aqui.')}</Body>
               </Card>
             )}
+            <CreatorWatch />
           </>
           </TokenSearch>
         </View>

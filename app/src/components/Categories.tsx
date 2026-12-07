@@ -38,7 +38,7 @@ const CATS = () =>
 
 const cache = new Map<string, CatToken[]>()
 
-export function Categories({ onPick }: { onPick: (address: string) => void }) {
+export function Categories({ onPick, middle }: { onPick: (address: string) => void; middle?: React.ReactNode }) {
   const [cat, setCat] = useState<string | null>(null)
   const [list, setList] = useState<CatToken[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -84,6 +84,7 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
           jump('cats')
         }}
       />
+      {middle}
       <Anchor id="cats" label={t('Categorias')} />
       <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`${FATO} COINGECKO`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>

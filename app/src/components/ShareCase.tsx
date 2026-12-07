@@ -1,3 +1,4 @@
+import type React from 'react'
 /**
  * Compartilhar o caso: uma imagem do quadro do caso (feita no aparelho) e o texto do post.
  * No Android vai direto para o app do X com imagem e texto; sem o X, abre o compartilhamento do sistema.
@@ -24,7 +25,8 @@ export type CaseCard = {
   post: string
 }
 
-export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible: boolean; onClose: () => void }) {
+export function ShareCase({ card, custom, visible, onClose }: { card?: CaseCard; custom?: { node: React.ReactNode; post: string }; visible: boolean; onClose: () => void }) {
+  const post = custom?.post ?? card?.post ?? ''
   const ref = useRef<any>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -39,7 +41,7 @@ export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible:
       const Share = require('react-native-share').default
       const uri: string = await captureRef(ref, { format: 'png', quality: 1, width: 1080, result: 'tmpfile' })
       const url = uri.startsWith('file://') ? uri : `file://${uri}`
-      const opts = { url, type: 'image/png', message: card.post, failOnCancel: false }
+      const opts = { url, type: 'image/png', message: post, failOnCancel: false }
       if (toX) {
         try {
           await Share.shareSingle({ ...opts, social: Share.Social.TWITTER })
@@ -60,7 +62,7 @@ export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible:
       <ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: S.l, paddingTop: S.xl }}>
         <Mono size={11} color={C.paper} bold style={{ letterSpacing: 1.2, marginBottom: S.s }}>{t('PRÉVIA DA IMAGEM')}</Mono>
         <View ref={ref} collapsable={false}>
-          <Card c={card} />
+          {custom ? custom.node : card ? <Card c={card} /> : null}
         </View>
         {err ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: '#F3B0A9', marginTop: S.s }}>{err}</Text> : null}
         <View style={{ gap: S.s, marginTop: S.l }}>
@@ -76,7 +78,7 @@ export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible:
           ) : null}
           <Tap onPress={() => {
             noteShare()
-            shareOnX(card.post)
+            shareOnX(post)
           }} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 10 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.paper, textDecorationLine: 'underline' }}>{t('Só o texto no X')}</Text>
           </Tap>
