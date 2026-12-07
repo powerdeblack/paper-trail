@@ -5,11 +5,12 @@
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { loadNews, type News as N } from '../lib/data'
+import { pct, reactionAfter } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
 import { openProject, projectHost } from '../lib/links'
 import type { TokenReport } from '../lib/types'
 import { C, F, S } from '../theme'
-import { FATO, Mono, SectionHead, Tag, Tap } from './ui'
+import { CALC, FATO, Mono, SectionHead, Tag, Tap } from './ui'
 
 export function News({ r, days }: { r: TokenReport; days: number }) {
   const id = r.coin?.id
@@ -40,6 +41,7 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
       ) : null}
       {shown.map((x) => {
         const sideNote = x.ad ? t('PUBLIEDITORIAL') : x.related > 3 ? t('SÓ CITA') : null
+        const d = reactionAfter(x.at, r.hourly, r.candles)
         return (
           <Tap key={x.url} onPress={() => openProject(x.url)} accessibilityRole="link" accessibilityLabel={x.title}
             style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
@@ -49,6 +51,11 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
               {sideNote ? <Tag text={sideNote} color={x.ad ? C.red : C.mute} /> : null}
             </View>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: x.ad || x.related > 3 ? C.body : C.ink, marginTop: 2 }}>{x.title} ↗</Text>
+            {d != null ? (
+              <Mono size={10} color={Math.abs(d) < 0.05 ? C.mute : d > 0 ? C.green : C.red} bold style={{ marginTop: 2 }}>
+                {CALC} {t('PREÇO NAS 24 H SEGUINTES')}: {d >= 0 ? '▲' : '▼'} {pct(Math.abs(d), Math.abs(d) < 0.1 ? 1 : 0)}{Math.abs(d) < 0.05 ? ' · ' + t('NÃO MEXEU') : ''}
+              </Mono>
+            ) : null}
           </Tap>
         )
       })}

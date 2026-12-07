@@ -275,3 +275,22 @@ export function amountShort(v: number) {
   if (a >= 1e3) return (a / 1e3).toLocaleString(loc(), { maximumFractionDigits: 1 }) + K()
   return a.toLocaleString(loc(), { maximumFractionDigits: a < 10 ? 2 : 0 })
 }
+
+/**
+ * Reação do preço depois de um momento (uma notícia): fechamento da vela que contém o momento
+ * contra o de 24 h depois. Usa as velas horárias quando cobrem, senão as diárias. null sem dados.
+ */
+export function reactionAfter(at: number, hourly: [number, number, number, number, number, number][] | undefined, daily: [number, number, number, number, number, number][] | undefined, hours = 24): number | null {
+  const end = at + hours * 3600_000
+  if (end > Date.now()) return null
+  const pick = (cs: [number, number, number, number, number, number][] | undefined, ms: number) => {
+    if (!cs?.length || cs[0][0] * 1000 > ms) return null
+    let c = null as null | number
+    for (const x of cs) if (x[0] * 1000 <= ms) c = x[4]
+    return c
+  }
+  const useH = !!hourly?.length && hourly[0][0] * 1000 <= at
+  const a = pick(useH ? hourly : daily, at)
+  const b = pick(useH ? hourly : daily, end)
+  return a && b ? b / a - 1 : null
+}

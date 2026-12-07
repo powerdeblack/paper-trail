@@ -13,6 +13,7 @@ import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
+import { Chronicle } from '../../components/Chronicle'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
@@ -118,6 +119,7 @@ function TokenMode({ initial }: { initial?: string }) {
       {f && r ? (
         <>
           <Quote r={r} token={token} />
+          <Chronicle r={r} token={token} />
           <Project r={r} />
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
