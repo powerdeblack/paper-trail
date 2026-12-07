@@ -7,6 +7,7 @@ import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
 import { Fold } from '../../components/Fold'
+import { ageDaysOf } from '../../components/TokenPeriod'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
@@ -129,7 +130,7 @@ export default function Ficha() {
 
             {/* 1. O veredito do período. 2. A história. 3. Preço. 4. Comunidade. O resto recolhido. */}
             <Anchor id="verdict" label={t('Veredito')} />
-            <Periods days={days} onPick={setDays} />
+            <Periods days={days} onPick={setDays} age={r ? ageDaysOf(r) : null} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
             {r ? <View style={{ marginTop: S.l }} /> : null}
             <Anchor id="story" label={t('História')} />

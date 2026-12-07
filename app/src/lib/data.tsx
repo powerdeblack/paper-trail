@@ -197,8 +197,20 @@ function linksOf(l: any): CoinLinks {
 
 export async function loadToken(address: string): Promise<TokenReport> {
   assertAddress(address)
-  if (snapshot.tokens[address]) return snapshot.tokens[address]
-  if (!isLive) throw new Error(t('Modo demonstração: só os tokens de exemplo estão disponíveis.'))
+  // Sempre ao vivo; a foto guardada no app só serve sem servidor ou quando a leitura falha.
+  if (!isLive) {
+    if (snapshot.tokens[address]) return snapshot.tokens[address]
+    throw new Error(t('Modo demonstração: só os tokens de exemplo estão disponíveis.'))
+  }
+  try {
+    return await loadTokenLive(address)
+  } catch (e) {
+    if (snapshot.tokens[address]) return snapshot.tokens[address]
+    throw e
+  }
+}
+
+async function loadTokenLive(address: string): Promise<TokenReport> {
   const base = `/onchain/networks/solana/tokens/${address}`
   const [info, holders, pools] = await Promise.all([
     cg<any>(base + '/info'),

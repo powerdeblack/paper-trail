@@ -8,7 +8,7 @@ import { price, usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
 import { C, F, S, TS } from '../theme'
 import { Narratives } from './Narratives'
-import { Anchor } from './Sections'
+import { Anchor, useJump } from './Sections'
 import { TokenIcon } from './TokenIcon'
 import { dexName } from './TokenPeriod'
 import { FATO, Mono, SectionHead, Tag, Tap } from './ui'
@@ -43,6 +43,7 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
   const [list, setList] = useState<CatToken[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('vol')
+  const jump = useJump()
 
   useEffect(() => {
     if (!cat) return
@@ -77,7 +78,12 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
 
   return (
     <View style={{ marginBottom: S.l }}>
-      <Narratives onPick={setCat} />
+      <Narratives
+        onPick={(id) => {
+          setCat(id)
+          jump('cats')
+        }}
+      />
       <Anchor id="cats" label={t('Categorias')} />
       <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`${FATO} COINGECKO`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>

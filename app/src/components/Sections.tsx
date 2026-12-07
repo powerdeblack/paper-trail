@@ -11,7 +11,7 @@ import { C, F, S } from '../theme'
 import { Tap } from './ui'
 
 type Entry = { id: string; label: string; y: number; node: any; onJump?: () => void }
-type Api = { set: (e: Entry) => void; drop: (id: string) => void; content: React.RefObject<any>; tick: number }
+type Api = { set: (e: Entry) => void; drop: (id: string) => void; content: React.RefObject<any>; tick: number; jump: (id: string) => void }
 const Ctx = createContext<Api | null>(null)
 
 export function SectionScroll({ children, contentContainerStyle, keyboardShouldPersistTaps }: { children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle>; keyboardShouldPersistTaps?: 'always' | 'never' | 'handled' }) {
@@ -32,7 +32,6 @@ export function SectionScroll({ children, contentContainerStyle, keyboardShouldP
     })
   }, [])
   const drop = useCallback((id: string) => setList((l) => l.filter((x) => x.id !== id)), [])
-  const api = useMemo(() => ({ set, drop, content, tick }), [set, drop, tick])
 
   const go = (e: Entry) => {
     setActive(e.id)
@@ -42,6 +41,20 @@ export function SectionScroll({ children, contentContainerStyle, keyboardShouldP
     if (e.node && content.current) (e.node as any).measureLayout(content.current, (_x: number, y: number) => to(y), () => to(e.y))
     else to(e.y)
   }
+  const listRef = useRef(list)
+  const jump = useCallback((id: string) => {
+    // Espera o conteúdo novo aparecer antes de rolar.
+    setTimeout(() => {
+      const e = listRef.current.find((x) => x.id === id)
+      if (e) goRef.current(e)
+    }, 250)
+  }, [])
+  const goRef = useRef(go)
+  useEffect(() => {
+    listRef.current = list
+    goRef.current = go
+  })
+  const api = useMemo(() => ({ set, drop, content, tick, jump }), [set, drop, tick, jump])
   const onScroll = (ev: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (Date.now() < lock.current) return
     const y = ev.nativeEvent.contentOffset.y + 80
@@ -100,4 +113,9 @@ export function Anchor({ id, label, onJump }: { id: string; label: string; onJum
   }, [api?.tick, label])
   if (!api) return null
   return <View ref={ref} collapsable={false} onLayout={measure} style={{ height: 0 }} />
+}
+
+/** Leva a tela até uma seção do submenu (por exemplo, depois de abrir uma lista). */
+export function useJump() {
+  return useContext(Ctx)?.jump ?? (() => {})
 }

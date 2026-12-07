@@ -16,6 +16,7 @@ import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
 import { Fold } from '../../components/Fold'
+import { ageDaysOf } from '../../components/TokenPeriod'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
@@ -122,7 +123,7 @@ function TokenMode({ initial }: { initial?: string }) {
         <>
           {/* 1. O veredito: o quadro do caso no período escolhido. */}
           <Anchor id="verdict" label={t('Veredito')} />
-          <Periods days={days} onPick={setDays} />
+          <Periods days={days} onPick={setDays} age={r ? ageDaysOf(r) : null} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
           {/* 2. A história, com prova. */}
           <View style={{ marginTop: S.l }} />

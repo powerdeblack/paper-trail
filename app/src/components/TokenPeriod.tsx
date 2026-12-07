@@ -2,7 +2,7 @@
  * Partes da Pista de um token: períodos (3, 7, 16, 30 dias), maiores carteiras e história.
  * Tudo vem da CoinGecko (velas diárias da maior pool, maiores detentores, ficha da moeda).
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import Svg, { Line, Path } from 'react-native-svg'
 import { pct, short, usd, usdShort } from '../lib/analysis'
@@ -21,27 +21,56 @@ const hour = (sec: number) => new Date(sec * 1000).toLocaleString(loc(), { day: 
 const date = (iso: string) => new Date(iso).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
 const price = (v: number) => usd(v, v < 0.01 ? 6 : v < 1 ? 4 : 2)
 
-export function Periods({ days, onPick }: { days: number; onPick: (d: number) => void }) {
+/** Idade do token em dias, pela pool mais antiga (ou a curva da pump.fun). */
+export function ageDaysOf(r: TokenReport): number | null {
+  const ts = [...(r.pools ?? []).map((p) => Date.parse(p.createdAt)), ...(r.curveTrades ?? []).map((x) => Date.parse(x[1]))].filter((x) => Number.isFinite(x))
+  return ts.length ? (Date.now() - Math.min(...ts)) / 86400_000 : null
+}
+/** O menor período que já cobre a vida toda do token: os maiores mostram a mesma coisa. */
+export function maxPeriod(age: number | null) {
+  if (age == null) return PERIODS[PERIODS.length - 1]
+  return PERIODS.find((d) => d >= age) ?? PERIODS[PERIODS.length - 1]
+}
+
+export function Periods({ days, onPick, age }: { days: number; onPick: (d: number) => void; age?: number | null }) {
+  const top = maxPeriod(age ?? null)
+  // Período maior que a vida do token: pula para o que já mostra a vida inteira.
+  useEffect(() => {
+    if (days > top) onPick(top)
+  }, [days, top, onPick])
   return (
-    <View style={{ flexDirection: 'row', gap: S.s, marginTop: S.l }} accessibilityRole="tablist">
-      {PERIODS.map((d) => {
-        const on = d === days
-        return (
-          <Tap key={d} onPress={() => onPick(d)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
-            <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: on ? C.paper : C.ink }}>{t('{d} DIAS', { d })}</Text>
-          </Tap>
-        )
-      })}
+    <View style={{ marginTop: S.l }}>
+      <View style={{ flexDirection: 'row', gap: S.s }} accessibilityRole="tablist">
+        {PERIODS.map((d) => {
+          const on = d === days
+          const off = d > top
+          return (
+            <Tap key={d} disabled={off} onPress={() => onPick(d)} accessibilityRole="tab" accessibilityState={{ selected: on, disabled: off }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: off ? C.line : C.ink, borderStyle: off ? 'dashed' : 'solid', backgroundColor: on ? C.ink : 'transparent' }}>
+              <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: on ? C.paper : off ? C.line : C.ink }}>{t('{d} DIAS', { d })}</Text>
+            </Tap>
+          )
+        })}
+      </View>
+      {age != null && top < PERIODS[PERIODS.length - 1] ? (
+        <Mono size={10} color={C.ink} style={{ marginTop: 4 }}>
+          {age < 1 ? t('O TOKEN NASCEU HÁ {h} H: NÃO EXISTE HISTÓRIA MAIS ANTIGA PARA COMPARAR.', { h: Math.max(1, Math.round(age * 24)) }) : t('O TOKEN TEM {n} DIAS: {d} DIAS JÁ MOSTRAM A VIDA INTEIRA DELE.', { n: age.toLocaleString(loc(), { maximumFractionDigits: 1 }), d: top })}
+        </Mono>
+      ) : null}
     </View>
   )
 }
 
-/** Velas do período: diárias, ou curtas (15 min ou 1 h) quando a pool é nova e um dia vira um ponto só. */
+/** Velas do período: diárias, ou de 1 hora (ou 15 min) quando cobrem o período ou a vida toda do token. */
 export function lineOf(r: TokenReport, days: number) {
   const daily = (r.candles ?? []).slice(-days)
-  const useHourly = daily.length < 3 && (r.hourly?.length ?? 0) > 1
-  const line: Candle[] = useHourly ? r.hourly!.filter((x) => x[0] * 1000 >= Date.now() - days * 86400_000) : daily
+  const h = r.hourly ?? []
+  const from = Date.now() / 1000 - days * 86400
+  const covers = h.length > 1 && h[0][0] <= from + 3600
+  // Token mais novo que o período: se as velas de 1 h alcançam o primeiro dia dele, mostram a vida toda com mais detalhe.
+  const coversLife = daily.length < days && daily.length > 0 && h.length > 1 && h[0][0] <= daily[0][0] + 86400
+  const useHourly = h.length > 1 && (daily.length < 3 || covers || coversLife)
+  const line: Candle[] = useHourly ? h.filter((x) => x[0] >= from) : daily
   const ch = line.length && line[0][1] ? line[line.length - 1][4] / line[0][1] - 1 : null
   return { daily, useHourly, line, ch }
 }

@@ -13,7 +13,7 @@ import { issuanceLines, kindNote, kindOf, leverageOf, pegOf, power, supplyOf } f
 import { useKinds } from '../lib/kinds'
 import { Explain, type Term } from './Explain'
 import { flowOf } from './FlowReading'
-import { lineOf, times, turnoverOf } from './TokenPeriod'
+import { ageDaysOf, lineOf, times, turnoverOf } from './TokenPeriod'
 import { tokenUrl, xLength } from '../lib/links'
 import { ShareCase } from './ShareCase'
 import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
@@ -207,7 +207,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   // mesmo quando as negociações individuais só alcançam as últimas horas.
   const pr = pressureOf(r, days)
   if (pr && pr.down >= 0.62 && !kind)
-    ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Somando as velas {u} da maior pool: {a} negociados enquanto o preço caía, {b} enquanto subia.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
+    ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: (ageDaysOf(r) ?? 99) < days ? t('{p} do volume da vida do token foi em queda', { p: pct(pr.down, 0) }) : t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Somando as velas {u} da maior pool: {a} negociados enquanto o preço caía, {b} enquanto subia.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
 
   const score = ev.reduce((s, x) => s + x.pts, 0)
   // Uma evidência de peso 3 (honeypot, criador que saiu com muito, stablecoin fora da paridade…) basta para ALTA.
@@ -349,6 +349,7 @@ function postOf(symbol: string, level: string, ev: Ev[], token: string) {
  * para a pessoa saber que as pistas de venda olham essa janela e o resto vem das velas diárias.
  */
 function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null }) {
+  const age = ageDaysOf(r)
   const { line, ch } = lineOf(r, days)
   const vol = line.reduce((s, c) => s + (c[5] || 0), 0)
   const hi = line.length ? Math.max(...line.map((c) => c[2])) : 0
@@ -365,7 +366,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
   if (!cells.length && !bs) return null
   return (
     <View style={{ marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
-      <Mono size={10} color={C.ink} bold>{t('NOS ÚLTIMOS {d} DIAS', { d: days })}</Mono>
+      <Mono size={10} color={C.ink} bold>{age != null && age < days ? t('A VIDA INTEIRA DO TOKEN ({n})', { n: age < 1 ? t('{n} h', { n: Math.max(1, Math.round(age * 24)) }) : t('{n} dias', { n: age.toLocaleString(loc(), { maximumFractionDigits: 1 }) }) }) : t('NOS ÚLTIMOS {d} DIAS', { d: days })}</Mono>
       <View style={{ flexDirection: 'row', marginTop: 4 }}>
         {cells.map((x) => (
           <View key={x.k} style={{ flex: 1 }}>
@@ -380,7 +381,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
             <View style={{ flex: pr.upVol, backgroundColor: C.green }} />
             <View style={{ flex: pr.downVol, backgroundColor: C.red }} />
           </View>
-          <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME DOS {d} DIAS: EM ALTA {a} · EM QUEDA {b}', { d: days, a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
+          <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}', { a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
           {bs ? <Mono size={9.5}>{t('COMPRAS × VENDAS SÓ DA ÚLTIMA JANELA DE {h} H QUE A COINGECKO ENTREGA: {b} · {s}', { h: spanH, b: usdShort(buy), s: usdShort(sell) })}</Mono> : null}
         </View>
       ) : bs ? (
@@ -460,15 +461,12 @@ function Vector({ v, color }: { v: Record<Axis, number>; color: string }) {
 
 /** Volume em velas de queda × de alta no período (velas de 1 h quando cobrem o período, senão diárias). */
 function pressureOf(r: TokenReport, days: number) {
-  const from = Date.now() / 1000 - days * 86400
-  const h = r.hourly ?? []
-  const hourly = h.length > 6 && h[0][0] <= from + 3600
-  const line = hourly ? h.filter((x) => x[0] >= from) : (r.candles ?? []).slice(-days)
+  const { line, useHourly } = lineOf(r, days)
   if (line.length < 3) return null
   let upVol = 0
   let downVol = 0
   for (const x of line) (x[4] >= x[1] ? (upVol += x[5] || 0) : (downVol += x[5] || 0))
   const tot = upVol + downVol
   if (tot <= 0) return null
-  return { down: downVol / tot, upVol, downVol, hourly }
+  return { down: downVol / tot, upVol, downVol, hourly: useHourly }
 }
