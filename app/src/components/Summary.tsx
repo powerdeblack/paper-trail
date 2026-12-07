@@ -4,6 +4,7 @@
  * O nível é a soma dos pontos, à vista: não é acusação nem recomendação.
  */
 import { useState } from 'react'
+import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg'
 import { Text, View } from 'react-native'
 import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
@@ -203,24 +204,31 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const { ch } = lineOf(r, days)
   if (ch != null && ch <= -0.5) ev.push({ id: 'price', pts: ch <= -0.8 ? 2 : 1, color: C.red, title: t('O preço caiu {c} em {d} dias', { c: pct(Math.abs(ch), 0), d: days }), fact: ch <= -0.8 ? t('Quem comprou no começo do período perdeu mais de 80%.') : t('Quem comprou no começo do período perdeu mais da metade.') })
 
+  // Pressão do período, pelas velas: quanto do volume foi em velas de queda. Cobre o período todo,
+  // mesmo quando as negociações individuais só alcançam as últimas horas.
+  const pr = pressureOf(r, days)
+  if (pr && pr.down >= 0.62 && !kind)
+    ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Somando as velas {u} da maior pool: {a} negociados enquanto o preço caía, {b} enquanto subia.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
+
   const score = ev.reduce((s, x) => s + x.pts, 0)
   // Uma evidência de peso 3 (honeypot, criador que saiu com muito, stablecoin fora da paridade…) basta para ALTA.
   const level = score >= 4 || ev.some((e) => e.pts >= 3) ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
   ev.sort((a, b) => b.pts - a.pts)
-  const nEv = ev.filter((e) => e.pts > 0).length
+  const vec = vectorOf(ev)
+  const headline = headlineOf(level.text, vec)
 
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, paddingRight: S.xs }}>
           <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')}</Mono>
-          <Mono size={TS.label} style={{ letterSpacing: 0 }}>{short(token)}</Mono>
-          <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 2 }}>
-            {nEv ? (nEv === 1 ? t('1 evidência') : t('{n} evidências', { n: nEv })) : t('Nada fora do comum')}
-          </Text>
-          <Mono size={9.5}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
+          <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+            <Stamp text={level.text} color={level.color} rotate={-3} />
+          </View>
+          <Text style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 26, color: C.ink, marginTop: 8 }}>{headline}</Text>
+          <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
         </View>
-        <Stamp text={level.text} color={level.color} rotate={-4} />
+        <Vector v={vec} color={level.color} />
       </View>
 
       <PeriodStrip r={r} days={days} trades={trades} spanH={spanH} />
@@ -301,7 +309,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
               ...(top10 ? [{ k: t('10 MAIORES TÊM'), v: `${top10.toLocaleString(loc(), { maximumFractionDigits: 1 })}%`, color: top10 >= 50 ? C.red : C.ink }] : []),
               ...(ch != null ? [{ k: t('PREÇO EM {d} DIAS', { d: days }), v: `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 0)}`, color: ch >= 0 ? C.green : C.red }] : []),
             ],
-            post: postOf(r.info?.symbol ?? short(token), level.text, ev, token),
+            post: postOf(r.info?.symbol ?? short(token), headline, ev, token),
           }}
         />
       ) : null}
@@ -316,7 +324,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
  */
 function postOf(symbol: string, level: string, ev: Ev[], token: string) {
   ev = ev.filter((e) => e.pts > 0)
-  const head = t('🔎 Trilha do papel de ${s}', { s: symbol.toUpperCase() }) + '\n' + `${level} · ${ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}`
+  const head = t('🔎 Trilha do papel de ${s}', { s: symbol.toUpperCase() }) + '\n' + level
   const url = tokenUrl(token)
   const foot = t('Dados: @coingecko_api · leitura: Paper Trail') + (url ? '\n' + url : '')
   const full = ev.map((e) => `• ${e.title}: ${e.fact.replace(/\.$/, '')}`)
@@ -351,9 +359,10 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
   const buy = trades.filter((x) => x[2] === 'buy').reduce((s, x) => s + x[3], 0)
   const sell = trades.filter((x) => x[2] === 'sell').reduce((s, x) => s + x[3], 0)
   const bs = buy + sell
+  const pr = pressureOf(r, days)
   const cells = [
     ch != null ? { k: t('PREÇO'), v: `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), Math.abs(ch) < 0.1 ? 1 : 0)}`, c: ch >= 0 ? C.green : C.red } : null,
-    vol ? { k: t('NA MAIOR POOL'), v: usdShort(vol), c: C.ink } : null,
+    vol ? { k: t('VOLUME NA MAIOR POOL'), v: usdShort(vol), c: C.ink } : null,
     hi && lo ? { k: t('MÁX ÷ MÍN'), v: times(hi / lo), c: hi / lo >= 2 ? C.red : C.ink } : null,
   ].filter(Boolean) as { k: string; v: string; c: string }[]
   if (!cells.length && !bs) return null
@@ -368,7 +377,16 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
           </View>
         ))}
       </View>
-      {bs ? (
+      {spanH && pr ? (
+        <View style={{ marginTop: S.s }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+            <View style={{ flex: pr.upVol, backgroundColor: C.green }} />
+            <View style={{ flex: pr.downVol, backgroundColor: C.red }} />
+          </View>
+          <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME DOS {d} DIAS: EM ALTA {a} · EM QUEDA {b}', { d: days, a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
+          {bs ? <Mono size={9.5}>{t('COMPRAS × VENDAS SÓ DA ÚLTIMA JANELA DE {h} H QUE A COINGECKO ENTREGA: {b} · {s}', { h: spanH, b: usdShort(buy), s: usdShort(sell) })}</Mono> : null}
+        </View>
+      ) : bs ? (
         <View style={{ marginTop: S.s }}>
           <View style={{ flexDirection: 'row', height: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
             <View style={{ flex: buy, backgroundColor: C.green }} />
@@ -382,4 +400,99 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
       ) : null}
     </View>
   )
+}
+
+/** Os seis eixos do vetor investigativo: cada evidência soma pontos no eixo de onde vem o risco. */
+const AXES = ['dev', 'launch', 'conc', 'flow', 'market', 'contract'] as const
+type Axis = (typeof AXES)[number]
+const AXIS_OF: Record<string, Axis> = {
+  devgrad: 'dev', devexit: 'dev', devsold: 'dev', devhold: 'dev',
+  block0: 'launch', exit: 'launch',
+  top10: 'conc', supply: 'conc',
+  fewsell: 'flow', outflow: 'flow', pressure: 'flow',
+  turnover: 'market', lev: 'market', price: 'market', peg: 'market', pegwobble: 'market',
+  honeypot: 'contract', mint: 'contract', freeze: 'contract', issue: 'contract', nocap: 'contract', kind: 'contract',
+}
+const AXIS_LABEL = (): Record<Axis, string> => ({ dev: t('CRIADOR'), launch: t('LANÇAMENTO'), conc: t('CONCENTRAÇÃO'), flow: t('FLUXO'), market: t('MERCADO'), contract: t('CONTRATO') })
+/** O que o eixo quer dizer, numa frase curta, para o título do quadro. */
+const AXIS_SAYS = (): Record<Axis, string> => ({
+  dev: t('o criador já tirou dinheiro'),
+  launch: t('quem entrou primeiro está saindo'),
+  conc: t('poucas carteiras mandam no token'),
+  flow: t('tem mais gente vendendo do que comprando'),
+  market: t('o mercado está distorcido'),
+  contract: t('o contrato dá poder demais ao criador'),
+})
+
+export function vectorOf(ev: { id: string; pts: number }[]): Record<Axis, number> {
+  const v = Object.fromEntries(AXES.map((a) => [a, 0])) as Record<Axis, number>
+  for (const e of ev) {
+    const a = AXIS_OF[e.id]
+    if (a) v[a] = Math.min(3, v[a] + e.pts)
+  }
+  return v
+}
+
+function headlineOf(level: string, v: Record<Axis, number>) {
+  const top = AXES.filter((a) => v[a] > 0).sort((a, b) => v[b] - v[a])
+  if (!top.length) return t('Nada fora do comum neste período.')
+  const say = AXIS_SAYS()
+  const lead = level.charAt(0) + level.slice(1).toLocaleLowerCase()
+  return top.length > 1 && v[top[1]] >= 2 ? t('{l}: {a} e {b}.', { l: lead, a: say[top[0]], b: say[top[1]] }) : t('{l}: {a}.', { l: lead, a: say[top[0]] })
+}
+
+/** Radar de seis eixos: de onde vem o risco. Cada anel é 1 ponto (máximo 3 por eixo). */
+function Vector({ v, color }: { v: Record<Axis, number>; color: string }) {
+  const W = 150
+  const c = W / 2
+  const R = 34
+  const pt = (i: number, k: number) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / AXES.length
+    return [c + Math.cos(a) * R * k, c + Math.sin(a) * R * k] as const
+  }
+  const ring = (k: number) => AXES.map((_, i) => pt(i, k).join(',')).join(' ')
+  const shape = AXES.map((a, i) => pt(i, Math.max(0.08, v[a] / 3)).join(',')).join(' ')
+  const L = AXIS_LABEL()
+  const any = AXES.some((a) => v[a] > 0)
+  return (
+    <View accessibilityLabel={t('Vetor investigativo') + ': ' + AXES.map((a) => `${L[a]} ${v[a]}`).join(', ')} style={{ width: W, alignItems: 'center' }}>
+      <Svg width={W} height={W}>
+        {[1, 2, 3].map((k) => <Polygon key={k} points={ring(k / 3)} fill="none" stroke={C.line} strokeWidth={1} />)}
+        {AXES.map((_, i) => {
+          const [x, y] = pt(i, 1)
+          return <Line key={i} x1={c} y1={c} x2={x} y2={y} stroke={C.line} strokeWidth={1} />
+        })}
+        {any ? <Polygon points={shape} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={2} /> : null}
+        {AXES.map((a, i) => {
+          if (!v[a]) return null
+          const [x, y] = pt(i, v[a] / 3)
+          return <Circle key={a} cx={x} cy={y} r={2.8} fill={color} />
+        })}
+        {AXES.map((a, i) => {
+          const [x, y] = pt(i, 1.3)
+          return (
+            <SvgText key={a} x={x} y={y + 3} fontSize={7} fontWeight={v[a] ? '700' : '400'} fill={v[a] ? C.ink : C.mute} textAnchor="middle" fontFamily={F.mono}>
+              {L[a]}
+            </SvgText>
+          )
+        })}
+      </Svg>
+      <Mono size={8.5}>{t('VETOR INVESTIGATIVO')}</Mono>
+    </View>
+  )
+}
+
+/** Volume em velas de queda × de alta no período (velas de 1 h quando cobrem o período, senão diárias). */
+function pressureOf(r: TokenReport, days: number) {
+  const from = Date.now() / 1000 - days * 86400
+  const h = r.hourly ?? []
+  const hourly = h.length > 6 && h[0][0] <= from + 3600
+  const line = hourly ? h.filter((x) => x[0] >= from) : (r.candles ?? []).slice(-days)
+  if (line.length < 3) return null
+  let upVol = 0
+  let downVol = 0
+  for (const x of line) (x[4] >= x[1] ? (upVol += x[5] || 0) : (downVol += x[5] || 0))
+  const tot = upVol + downVol
+  if (tot <= 0) return null
+  return { down: downVol / tot, upVol, downVol, hourly }
 }
