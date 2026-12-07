@@ -4,6 +4,7 @@ import type { Candle, CoinFacts, CoinLinks, PnlStat, Snapshot, TokenMarket, Toke
 import solanaCoins from '../data/solana-coins.json'
 import { t } from './i18n'
 import { devMoves } from './analysis'
+import { noteOpened } from './stats'
 
 export const snapshot = snapshotJson as unknown as Snapshot
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
@@ -274,6 +275,7 @@ export async function loadToken(address: string): Promise<TokenReport> {
   // A lista do token pode repetir negócios da curva: tira os repetidos.
   const tkey = (x: Trade) => `${x[0]}:${x[4]}:${x[2]}:${Math.round(x[3] * 100)}`
   const curveKeys = new Set(curveTrades.map(tkey))
+  noteOpened(address).catch(() => {})
   return {
     info: attrs,
     holders: holders?.data?.attributes?.holders ?? [],
@@ -451,4 +453,15 @@ export function loadNews(coinId: string): Promise<News[]> {
     p.then((x) => !x.length && newsCache.delete(coinId))
   }
   return p
+}
+
+/** O que o criador de um token fez com ele (compras e vendas na carteira de quem criou). */
+export type CreatorNews = { token: string; dev: string; moves: { kind: 'buy' | 'sell'; usd: number; ts: string }[] }
+export async function creatorMoves(token: string): Promise<CreatorNews | null> {
+  if (!isAddress(token) || token.startsWith('0x')) return null
+  const info = await cg<any>(`/onchain/networks/solana/tokens/${token}/info`).catch(() => null)
+  const dev: unknown = info?.data?.attributes?.developer_address
+  if (typeof dev !== 'string' || !isAddress(dev)) return null
+  const raw = await cg<any>(`/onchain/networks/solana/wallets/${dev}/trades`).then((r) => r?.data ?? []).catch(() => [])
+  return { token, dev, moves: devMoves(raw, token).map(({ kind, usd, ts }) => ({ kind, usd, ts })) }
 }

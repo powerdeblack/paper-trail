@@ -7,6 +7,7 @@ import { Lockup } from './Logo'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Platform, ScrollView, Text, View } from 'react-native'
 import { shareOnX } from '../lib/links'
+import { noteShare } from '../lib/stats'
 import { loc, t } from '../lib/i18n'
 import { C, F, S } from '../theme'
 import { Mono, Stamp, Tap } from './ui'
@@ -73,7 +74,10 @@ export function ShareCase({ card, visible, onClose }: { card: CaseCard; visible:
               </Tap>
             </>
           ) : null}
-          <Tap onPress={() => shareOnX(card.post)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Tap onPress={() => {
+            noteShare()
+            shareOnX(card.post)
+          }} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 10 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.paper, textDecorationLine: 'underline' }}>{t('Só o texto no X')}</Text>
           </Tap>
           <Tap onPress={onClose} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: C.mute }}>

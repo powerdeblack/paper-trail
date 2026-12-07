@@ -107,3 +107,12 @@ export function useMember() {
   }, [])
   return member
 }
+
+/** Quantas marcações esta carteira já fez na comunidade. */
+export function useMyVotes() {
+  useTick()
+  useEffect(() => {
+    if (cloud.cloudOn) loadMe()
+  }, [])
+  return Object.keys(mine).length
+}

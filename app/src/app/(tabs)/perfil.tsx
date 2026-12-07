@@ -10,6 +10,7 @@ import { NETWORK_NAME } from '../../lib/data'
 import { LANGS, loc, t } from '../../lib/i18n'
 import * as cloud from '../../lib/cloud'
 import { useProfile } from '../../lib/profile'
+import { Badges } from '../../components/Badges'
 import { Notebook } from '../../components/Notebook'
 import { IDENTITY, transact, useMobileWallet } from '../../lib/wallet'
 import { useMember } from '../../lib/community'
@@ -280,6 +281,7 @@ export default function Perfil() {
         </View>
 
         {/* Idioma */}
+        <Badges member={member} seeker={seeker} signed={!!owner} />
         <Notebook />
 
         <SectionHead title={t('IDIOMA')} />

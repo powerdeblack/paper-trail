@@ -4,6 +4,7 @@ import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { CreatorWatch } from '../../components/CreatorWatch'
 import { ClueRow } from '../../components/RadarList'
 import { Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
 import { fetchRadar } from '../../lib/radar'
@@ -94,6 +95,8 @@ export default function Carteira() {
             <Chevron />
           </TapCard>
         )}
+
+        <CreatorWatch />
 
         {/* Dossiê: as carteiras do usuário, ligadas */}
         {inDossie ? (

@@ -149,6 +149,47 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
       ev.push({ id: 'top10', pts: kind === 'wrapped' ? 0 : top10 >= 80 ? 1 : 0, color: C.gold, title: t('As 10 maiores têm {p}', { p: n1(top10) }), fact: t('Pools incluídas: ainda não deu para separar quem é pool, cofre ou pessoa.'), bars, next })
   }
 
+  // Quem está vendendo pra você: carteiras "de dentro" (maiores, bloco 0, primeiros compradores) vendendo
+  // enquanto gente nova compra. É a saída de liquidez: o dinheiro de quem chega paga quem chegou antes.
+  const exitEv = (() => {
+    if (kind || trades.length < 8 || !liq) return null
+    const NOT_PEOPLE = new Set(['pool', 'curve', 'lock', 'stake', 'vault', 'multisig', 'program', 'exchange'])
+    const role = new Map<string, string>()
+    for (const x of h) if (!NOT_PEOPLE.has(kinds[x.address]?.kind ?? '') && x.address !== dev) role.set(x.address, t('{n}ª maior', { n: x.rank }))
+    for (const a of b0?.buyers ?? []) if (a !== dev && !role.has(a)) role.set(a, t('bloco 0'))
+    const firstBuyers: string[] = []
+    for (const x of [...(r.curveTrades ?? [])].sort((a, b) => a[0] - b[0]))
+      if (x[2] === 'buy' && x[4] !== dev && !firstBuyers.includes(x[4])) {
+        firstBuyers.push(x[4])
+        if (firstBuyers.length >= 20) break
+      }
+    for (const a of firstBuyers) if (!role.has(a)) role.set(a, t('20 primeiros'))
+    if (!role.size) return null
+    const net = new Map<string, number>()
+    let newBuy = 0
+    const newBuyers = new Set<string>()
+    for (const x of trades) {
+      if (role.has(x[4])) net.set(x[4], (net.get(x[4]) ?? 0) + (x[2] === 'sell' ? x[3] : -x[3]))
+      else if (x[2] === 'buy') {
+        newBuy += x[3]
+        newBuyers.add(x[4])
+      }
+    }
+    const sellers = [...net].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+    const out = sellers.reduce((s, [, v]) => s + v, 0)
+    if (out < 100 || out / liq < 0.01 || newBuy < out * 0.5) return null
+    return {
+      id: 'exit',
+      pts: tier(out / liq, 0.02, 0.08, 0.25),
+      color: C.red,
+      title: t('Quem chegou antes vendeu {v} pra quem chegou agora', { v: usdShort(out) }),
+      fact: t('{n} carteiras de dentro venderam {w}, enquanto {m} carteiras de fora compraram {b}.', { n: sellers.length, w: when, m: newBuyers.size, b: usdShort(newBuy) }) + ofPool(out),
+      rows: sellers.slice(0, 5).map(([a, v]) => ({ address: a, v: '−' + usdShort(v), share: role.get(a) ?? '' })),
+      next: { label: t('Investigar quem está saindo'), wallets: sellers.slice(0, 10).map(([a]) => a), title: t('Quem chegou antes e está vendendo') },
+    } as Ev
+  })()
+  if (exitEv && exitEv.pts) ev.push(exitEv)
+
   // Alavancagem
   const lv = leverageOf(r)
   if (lv && lv.share != null && lv.level !== 'low') {
@@ -223,7 +264,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
                     <Mono size={11} color={C.ink} bold style={{ width: 16 }}>{j + 1}º</Mono>
                     <Text style={{ flex: 1, fontFamily: F.monoBold, fontSize: 12.5, color: C.ink }}>{short(x.address)}</Text>
                     <Text style={{ fontFamily: F.monoBold, fontSize: 12.5, color: C.red }}>{x.v}</Text>
-                    <Mono size={10.5} style={{ width: 40, textAlign: 'right' }}>{x.share}</Mono>
+                    <Mono size={10.5} style={{ minWidth: 40, textAlign: 'right' }}>{x.share}</Mono>
                     <Text style={{ fontSize: 15, color: C.mute }}>›</Text>
                   </Tap>
                 ))}
