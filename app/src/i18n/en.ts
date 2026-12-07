@@ -995,6 +995,20 @@ const en: Record<string, string> = {
   "Minhas anotações": "My notes",
   "{n}/500 · ANOTAR SALVA O TOKEN NO CADERNO (PERFIL)": "{n}/500 · A NOTE ALSO SAVES THE TOKEN TO YOUR NOTEBOOK (PROFILE)",
   "SALVAR": "SAVE",
-  "✓ SALVO": "✓ SAVED"
+  "✓ SALVO": "✓ SAVED",
+  "NA MAIOR POOL": "IN THE LARGEST POOL",
+  "MÁX ÷ MÍN": "HIGH ÷ LOW",
+  "NOS ÚLTIMOS {d} DIAS": "IN THE LAST {d} DAYS",
+  "COMPRAS {b} · VENDAS {s}": "BUYS {b} · SELLS {s}",
+  "SÓ AS ÚLTIMAS {h} H DE NEGOCIAÇÕES: O TOKEN NEGOCIA DEMAIS PARA LER O PERÍODO TODO": "ONLY THE LAST {h} H OF TRADES: THE TOKEN TRADES TOO MUCH TO READ THE WHOLE PERIOD",
+  "NOTÍCIAS EM {d} DIAS": "NEWS IN {d} DAYS",
+  "Nenhuma notícia neste período. A mais recente é de {d}.": "No news in this period. The latest is from {d}.",
+  "A CoinGecko não tem notícias sobre este token.": "CoinGecko has no news about this token.",
+  "PUBLIEDITORIAL": "SPONSORED",
+  "SÓ CITA": "JUST A MENTION",
+  "Mostrar só as principais": "Show only the main ones",
+  "Ver todas ({n}), com resumos de mercado e publieditoriais": "See all ({n}), with market roundups and sponsored posts",
+  "NOTÍCIAS DE SITES DO SETOR, REUNIDAS PELA COINGECKO. EM INGLÊS. NOTÍCIA NÃO É PROVA: CONFIRA NO GRÁFICO SE O PREÇO REAGIU.": "NEWS FROM INDUSTRY SITES, GATHERED BY COINGECKO. NEWS IS NOT PROOF: CHECK ON THE CHART WHETHER THE PRICE REACTED.",
+  "A LISTA COMEÇA EM {d}.": "THE LIST STARTS ON {d}."
 }
 export default en

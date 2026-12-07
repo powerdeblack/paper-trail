@@ -422,3 +422,33 @@ export function tradeWindow(r: TokenReport, days: number): { trades: Trade[]; co
   const spanH = !covers && oldest != null ? Math.max(1, Math.round((Date.now() - oldest) / 3600_000)) : null
   return { trades, covers, spanH, oldest }
 }
+
+/** Notícia da CoinGecko sobre uma moeda (agregada de sites de notícia). */
+export type News = { title: string; url: string; source: string; author: string; at: number; related: number; ad: boolean }
+const newsCache = new Map<string, Promise<News[]>>()
+/** Duas páginas (≈ 20 notícias, cerca de 2 meses num token conhecido). */
+export function loadNews(coinId: string): Promise<News[]> {
+  if (!/^[a-z0-9-]{1,80}$/.test(coinId)) return Promise.resolve([])
+  let p = newsCache.get(coinId)
+  if (!p) {
+    const page = (n: number) => cg<any[]>(`/news?coin_id=${coinId}${n > 1 ? `&page=${n}` : ''}`).catch(() => [])
+    p = Promise.all([page(1), page(2)]).then(([a, b]) => {
+      const seen = new Set<string>()
+      return [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]
+        .filter((x) => x && typeof x.title === 'string' && typeof x.url === 'string' && x.url.startsWith('https://') && !seen.has(x.url) && seen.add(x.url))
+        .map((x) => ({
+          title: x.title.slice(0, 200),
+          url: x.url,
+          source: String(x.source_name ?? '').slice(0, 40),
+          author: String(x.author ?? '').slice(0, 40),
+          at: Date.parse(x.posted_at) || 0,
+          related: Array.isArray(x.related_coin_ids) ? x.related_coin_ids.length : 1,
+          ad: /advertorial|sponsored|press release|partner/i.test(`${x.author} ${x.title}`),
+        }))
+        .sort((a, b) => b.at - a.at)
+    })
+    newsCache.set(coinId, p)
+    p.then((x) => !x.length && newsCache.delete(coinId))
+  }
+  return p
+}

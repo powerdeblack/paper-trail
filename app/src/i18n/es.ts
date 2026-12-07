@@ -995,6 +995,20 @@ const es: Record<string, string> = {
   "Minhas anotações": "Mis notas",
   "{n}/500 · ANOTAR SALVA O TOKEN NO CADERNO (PERFIL)": "{n}/500 · ANOTAR GUARDA EL TOKEN EN EL CUADERNO (PERFIL)",
   "SALVAR": "GUARDAR",
-  "✓ SALVO": "✓ GUARDADO"
+  "✓ SALVO": "✓ GUARDADO",
+  "NA MAIOR POOL": "EN EL MAYOR POOL",
+  "MÁX ÷ MÍN": "MÁX ÷ MÍN",
+  "NOS ÚLTIMOS {d} DIAS": "EN LOS ÚLTIMOS {d} DÍAS",
+  "COMPRAS {b} · VENDAS {s}": "COMPRAS {b} · VENTAS {s}",
+  "SÓ AS ÚLTIMAS {h} H DE NEGOCIAÇÕES: O TOKEN NEGOCIA DEMAIS PARA LER O PERÍODO TODO": "SOLO LAS ÚLTIMAS {h} H DE OPERACIONES: EL TOKEN SE NEGOCIA DEMASIADO PARA LEER TODO EL PERÍODO",
+  "NOTÍCIAS EM {d} DIAS": "NOTICIAS EN {d} DÍAS",
+  "Nenhuma notícia neste período. A mais recente é de {d}.": "Ninguna noticia en este período. La más reciente es del {d}.",
+  "A CoinGecko não tem notícias sobre este token.": "CoinGecko no tiene noticias sobre este token.",
+  "PUBLIEDITORIAL": "PUBLIRREPORTAJE",
+  "SÓ CITA": "SOLO LO CITA",
+  "Mostrar só as principais": "Mostrar solo las principales",
+  "Ver todas ({n}), com resumos de mercado e publieditoriais": "Ver todas ({n}), con resúmenes de mercado y publirreportajes",
+  "NOTÍCIAS DE SITES DO SETOR, REUNIDAS PELA COINGECKO. EM INGLÊS. NOTÍCIA NÃO É PROVA: CONFIRA NO GRÁFICO SE O PREÇO REAGIU.": "NOTICIAS DE SITIOS DEL SECTOR, REUNIDAS POR COINGECKO. EN INGLÉS. UNA NOTICIA NO ES PRUEBA: CONFIRMA EN EL GRÁFICO SI EL PRECIO REACCIONÓ.",
+  "A LISTA COMEÇA EM {d}.": "LA LISTA EMPIEZA EL {d}."
 }
 export default es

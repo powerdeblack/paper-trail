@@ -182,6 +182,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         <Stamp text={level.text} color={level.color} rotate={-4} />
       </View>
 
+      <PeriodStrip r={r} days={days} trades={trades} spanH={spanH} />
       {ev.map((e, i) => (
         <View key={e.id} style={{ flexDirection: 'row', gap: S.s, marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
           <View style={{ width: 26, alignItems: 'center' }}>
@@ -294,4 +295,50 @@ function postOf(symbol: string, level: string, ev: Ev[], token: string) {
     ls = [[...ls[0]].slice(0, Math.max(10, room)).join('') + '…']
   }
   return build(ls)
+}
+
+/**
+ * O que aconteceu no período escolhido: preço, dinheiro negociado e quem dominou (compras × vendas).
+ * Em tokens muito negociados, a CoinGecko só entrega as últimas horas de negociações: a faixa avisa isso,
+ * para a pessoa saber que as pistas de venda olham essa janela e o resto vem das velas diárias.
+ */
+function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null }) {
+  const { line, ch } = lineOf(r, days)
+  const vol = line.reduce((s, c) => s + (c[5] || 0), 0)
+  const hi = line.length ? Math.max(...line.map((c) => c[2])) : 0
+  const lo = line.length ? Math.min(...line.map((c) => c[3])) : 0
+  const buy = trades.filter((x) => x[2] === 'buy').reduce((s, x) => s + x[3], 0)
+  const sell = trades.filter((x) => x[2] === 'sell').reduce((s, x) => s + x[3], 0)
+  const bs = buy + sell
+  const cells = [
+    ch != null ? { k: t('PREÇO'), v: `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), Math.abs(ch) < 0.1 ? 1 : 0)}`, c: ch >= 0 ? C.green : C.red } : null,
+    vol ? { k: t('NA MAIOR POOL'), v: usdShort(vol), c: C.ink } : null,
+    hi && lo ? { k: t('MÁX ÷ MÍN'), v: times(hi / lo), c: hi / lo >= 2 ? C.red : C.ink } : null,
+  ].filter(Boolean) as { k: string; v: string; c: string }[]
+  if (!cells.length && !bs) return null
+  return (
+    <View style={{ marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
+      <Mono size={10} color={C.ink} bold>{t('NOS ÚLTIMOS {d} DIAS', { d: days })}</Mono>
+      <View style={{ flexDirection: 'row', marginTop: 4 }}>
+        {cells.map((x) => (
+          <View key={x.k} style={{ flex: 1 }}>
+            <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: x.c }}>{x.v}</Text>
+            <Mono size={9.5}>{x.k}</Mono>
+          </View>
+        ))}
+      </View>
+      {bs ? (
+        <View style={{ marginTop: S.s }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+            <View style={{ flex: buy, backgroundColor: C.green }} />
+            <View style={{ flex: sell, backgroundColor: C.red }} />
+          </View>
+          <Mono size={10} style={{ marginTop: 3 }}>
+            {t('COMPRAS {b} · VENDAS {s}', { b: usdShort(buy), s: usdShort(sell) })}
+            {spanH ? ' · ' + t('SÓ AS ÚLTIMAS {h} H DE NEGOCIAÇÕES: O TOKEN NEGOCIA DEMAIS PARA LER O PERÍODO TODO', { h: spanH }) : ''}
+          </Mono>
+        </View>
+      ) : null}
+    </View>
+  )
 }

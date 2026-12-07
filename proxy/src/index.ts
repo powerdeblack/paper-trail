@@ -46,6 +46,7 @@ const RULES: Rule[] = [
   { re: /^\/derivatives$/, params: { include_tickers: /^unexpired$/ }, ttl: 600 },
   { re: /^\/derivatives\/exchanges\/(?:hyperliquid|binance_futures|bybit)$/, params: { include_tickers: /^(?:all|unexpired)$/ }, ttl: 900 },
   { re: /^\/coins\/[a-z0-9-]{1,80}\/market_chart$/, params: { vs_currency: /^usd$/, days: /^(?:30|90|180)$/, interval: /^daily$/ }, ttl: 3600 },
+  { re: /^\/news$/, params: { coin_id: /^[a-z0-9-]{1,80}$/, page: /^[1-3]$/ }, ttl: 1800 },
   { re: /^\/coins\/[a-z0-9-]{1,80}$/, params: { localization: /^(true|false)$/, tickers: /^(true|false)$/, market_data: /^(true|false)$/, community_data: /^(true|false)$/, developer_data: /^(true|false)$/, sparkline: /^(true|false)$/ }, ttl: 600 },
 ]
 
