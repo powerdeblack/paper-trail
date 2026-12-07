@@ -10,7 +10,14 @@ export interface KindsEnv {
 export type Kind = 'wallet' | 'pool' | 'curve' | 'stake' | 'lock' | 'multisig' | 'program' | 'vault' | 'empty'
 
 // Free public nodes, tried in order (the official one refuses requests from Cloudflare).
-const RPCS = ['https://solana-rpc.publicnode.com', 'https://solana.drpc.org', 'https://api.mainnet-beta.solana.com']
+const RPCS = [
+  'https://solana-rpc.publicnode.com',
+  'https://solana.api.onfinality.io/public',
+  'https://endpoints.omniatech.io/v1/sol/mainnet/public',
+  'https://public.rpc.solanavibestation.com',
+  'https://solana.drpc.org',
+  'https://api.mainnet-beta.solana.com',
+]
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 // Owner program -> kind, with the name the app shows.
@@ -76,7 +83,12 @@ export async function kinds(env: KindsEnv, list: string[]): Promise<Record<strin
       why += `${new URL(url).host} ${(e as Error).message}; `
     }
   }
-  if (!vals) throw new Error(why || 'rpc')
+  // Sem RPC agora: devolve o que já se sabe (lista conhecida e cache) e deixa o resto sem tipo.
+  if (!vals) {
+    console.log('kinds: rpc unavailable', why.slice(0, 300))
+    await env.PROFILES.put('k:lastfail', why.slice(0, 600), { expirationTtl: 86400 })
+    return out
+  }
   await Promise.all(
     todo.map(async (a, i) => {
       const v = vals[i]

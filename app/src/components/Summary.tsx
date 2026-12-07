@@ -40,7 +40,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
     const mins = firstBuy && firstSell ? Math.max(0, Math.round((Date.parse(firstSell.ts) - Date.parse(firstBuy.ts)) / 60000)) : null
     ev.push({ pts: 2, color: C.red, title: t('O criador saiu com muito mais do que pôs'), fact: t('Comprou {a} e vendeu {b}.', { a: usdShort(devBought), b: usdShort(devSold) }) + (mins != null && mins <= 120 ? ' ' + (mins < 1 ? t('A primeira venda veio em menos de 1 minuto.') : t('A primeira venda veio {n} min depois da primeira compra.', { n: mins })) : ''), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
   } else if (dev && devSold > 0)
-    ev.push({ pts: 1, color: C.gold, title: t('O criador vendeu parte'), fact: t('Vendas do criador vistas: {v}.', { v: usdShort(devSold) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+    ev.push({ pts: devSold >= 100 ? 1 : 0, color: C.gold, title: t('O criador vendeu parte'), fact: t('Vendas do criador vistas: {v}.', { v: usdShort(devSold) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
   const dh = parseFloat(r.info?.developer_holding_percentage ?? '')
   if (dev && dh >= 5) ev.push({ pts: 1, color: C.gold, title: t('O criador ainda tem muito'), fact: t('{p}% do total está com o criador: se ele vender, o preço sente.', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
 
@@ -142,6 +142,8 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const { ch } = lineOf(r, days)
   if (ch != null && ch <= -0.5) ev.push({ pts: 1, color: C.red, title: t('Preço desabou'), fact: t('{c} em {d} dias.', { c: '−' + pct(Math.abs(ch), 0), d: days }) })
 
+  // Token embrulhado: quem guarda o lastro e os arbitradores concentram saldo e vendas por natureza. Fica como informação, sem ponto.
+  if (kind === 'wrapped') for (const e of ev) if (e.title === t('Poucas carteiras têm muito') || e.title === t('Poucas mãos vendendo')) e.pts = 0
   const score = ev.reduce((s, x) => s + x.pts, 0)
   const level = score >= 4 ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
   ev.sort((a, b) => b.pts - a.pts)
@@ -151,11 +153,12 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')} · {short(token).toUpperCase()}</Mono>
+          <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')}</Mono>
+          <Mono size={TS.label} style={{ letterSpacing: 0 }}>{short(token)}</Mono>
           <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 2 }}>
             {nEv ? (nEv === 1 ? t('1 evidência') : t('{n} evidências', { n: nEv })) : t('Nada fora do comum')}
           </Text>
-          <Mono size={9.5}>{CALC} {t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
+          <Mono size={9.5}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
         </View>
         <Stamp text={level.text} color={level.color} rotate={-4} />
       </View>

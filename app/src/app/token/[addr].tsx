@@ -60,8 +60,8 @@ export default function Ficha() {
   if (conc && conc.lpCount > 0 && conc.withLp - conc.withoutLp > 5)
     clues.push({
       title: t('"Top 10 com {p}%" engana', { p: conc.withLp.toFixed(0) }),
-      fact: t('Tirando o pool de liquidez, as 10 maiores carteiras têm {p}%.', { p: conc.withoutLp.toLocaleString(loc(), { maximumFractionDigits: 1 }) }),
-      why: conc.withoutLp < 20 ? t('a concentração real é baixa: isso joga a favor.') : t('mesmo sem o pool, a concentração é alta.'),
+      fact: t('Tirando a pool de liquidez, as 10 maiores carteiras têm {p}%.', { p: conc.withoutLp.toLocaleString(loc(), { maximumFractionDigits: 1 }) }),
+      why: conc.withoutLp < 20 ? t('a concentração real é baixa: isso joga a favor.') : t('mesmo sem a pool, a concentração é alta.'),
       wallets: realTop,
     })
 
@@ -150,7 +150,7 @@ export default function Ficha() {
 
             {r ? <Anatomy r={r} /> : null}
             {r ? <Holders r={r} dev={info.developer_address} onPick={(w) => investigate(t('Carteira entre as maiores'), [w])} /> : null}
-            {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem o pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem o pool'), realTop)} /> : null}
+            {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem a pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem a pool'), realTop)} /> : null}
 
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
               <Button flex label={t("Seguir o dinheiro")} onPress={() => router.push({ pathname: '/pistas', params: { token: addr } })} />

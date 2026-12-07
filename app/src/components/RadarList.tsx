@@ -5,6 +5,7 @@ import { describe, tagOf, type Clue, type Hot } from '../lib/radar'
 import { usdShort } from '../lib/analysis'
 import { C, F, S, TS } from '../theme'
 import { Chevron, FATO, CALC, Mono, Tag, Tap } from './ui'
+import { dexName } from './TokenPeriod'
 
 const COLOR = { green: C.green, red: C.red, purple: C.purple, orange: '#B5651D' } as const
 
@@ -33,7 +34,7 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
           {(c.also ?? []).map((k) => (
             <Tag key={k} text={tagOf(k)} color={C.mute} />
           ))}
-          <Mono size={TS.label}>{ago(c.seenAt)} · {c.dex.toUpperCase()}</Mono>
+          <Mono size={TS.label}>{ago(c.seenAt)} · {dexName(c.dex).toUpperCase()}</Mono>
         </View>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, marginTop: 4 }}>{d.title}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
@@ -76,7 +77,7 @@ export function HotRow({ h, rank }: { h: Hot; rank: number }) {
           {FATO} {t('valor {c} · giro 24 h {v} · liquidez {l}', { c: h.cap ? usdShort(h.cap) : '—', v: usdShort(h.vol24), l: usdShort(h.reserveUsd) })}
         </Mono>
         <Mono size={10.5}>
-          {FATO} {t('{b} compradores · {s} vendedores · {d}', { b: h.buyers24.toLocaleString(loc()), s: h.sellers24.toLocaleString(loc()), d: h.dex.toUpperCase() })}
+          {FATO} {t('{b} compradores · {s} vendedores · {d}', { b: h.buyers24.toLocaleString(loc()), s: h.sellers24.toLocaleString(loc()), d: dexName(h.dex).toUpperCase() })}
         </Mono>
         {tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: 4 }}>

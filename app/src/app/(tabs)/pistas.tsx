@@ -20,6 +20,7 @@ import { safeOpen, txUrl } from '../../lib/links'
 import { useProfile } from '../../lib/profile'
 import type { TokenReport } from '../../lib/types'
 import { C, F, S, TS } from '../../theme'
+import { dexName } from '../../components/TokenPeriod'
 
 const isWallet = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v) || /^0x[0-9a-fA-F]{40}$/.test(v)
 const B0 = '#B5651D'
@@ -540,7 +541,7 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
                   <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.ink }}>
                     {qty(i.amountIn)} <Text style={{ fontFamily: F.sansSemi }}>{symbolOf(net, i.tokenIn)}</Text> → {qty(i.amountOut)} <Text style={{ fontFamily: F.sansSemi }}>{symbolOf(net, i.tokenOut)}</Text>
                   </Text>
-                  <Mono size={9.5}>{i.dex.toUpperCase()}</Mono>
+                  <Mono size={9.5}>{dexName(i.dex).toUpperCase()}</Mono>
                 </View>
                 <Text style={{ fontFamily: F.monoBold, fontSize: 12.5, color: C.ink }}>{usd(i.usd, i.usd < 100 ? 2 : 0)}</Text>
                 <Text style={{ fontSize: 16, color: C.mute }}>↗</Text>

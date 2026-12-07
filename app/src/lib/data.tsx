@@ -29,7 +29,14 @@ async function cg<T>(path: string): Promise<T> {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 12000)
   const r = await fetch(`${PROXY}/cg${path}`, { headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {}, signal: ctl.signal }).finally(() => clearTimeout(timer))
-  if (!r.ok) throw new Error(`CoinGecko ${r.status}`)
+  if (!r.ok)
+    throw new Error(
+      r.status === 404
+        ? t('A CoinGecko não encontrou isso na rede. Confira se o endereço está completo e certo.')
+        : r.status === 429
+          ? t('Muita gente consultando agora. Tente de novo em alguns segundos.')
+          : t('A CoinGecko não respondeu ({n}). Tente de novo em instantes.', { n: r.status }),
+    )
   return (await r.json()) as T
 }
 

@@ -427,27 +427,25 @@ function Groups({ groups, solana }: { groups: Group[]; solana: boolean }) {
   )
 }
 
-const SUGGEST = () => [t('Longo prazo'), t('Aposta'), t('Gás da rede'), t('Airdrop'), t('Teste')]
-
-/** Folha para dar nome a uma compra: escolher uma etiqueta que já existe, uma sugestão ou escrever outra. */
+/** Folha para dar nome a uma compra: o campo começa vazio; as únicas opções prontas são as etiquetas que a pessoa já criou. */
 function TagSheet({ stat, current, labels, onClose, onSave }: { stat: PnlStat | null; current?: string; labels: string[]; onClose: () => void; onSave: (label: string | null) => void }) {
   const [text, setText] = useState('')
   const insets = useSafeAreaInsets()
-  const opts = [...new Set([...labels, ...SUGGEST()])].slice(0, 10)
+  const opts = labels.slice(0, 10)
   return (
     <Modal visible={!!stat} transparent animationType="slide" onRequestClose={onClose} onShow={() => setText(current ?? '')}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(27,26,22,0.45)' }} onPress={onClose} />
       <View style={{ backgroundColor: C.paper, padding: S.xl - 4, paddingBottom: insets.bottom + S.l, borderTopLeftRadius: 14, borderTopRightRadius: 14 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink }}>{t('Etiqueta para {s}', { s: stat?.symbol ?? '' })}</Text>
         <Body size={13} style={{ marginTop: 2 }}>{t('Dê um nome a esta compra para medir o grupo separado do resto da carteira.')}</Body>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: S.m }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: opts.length ? S.m : 0 }}>
           {opts.map((o) => (
             <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1.5, borderColor: text === o ? C.purple : C.line, backgroundColor: text === o ? C.purple + '18' : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: text === o ? C.purple : C.ink }}>{o}</Text>
             </Pressable>
           ))}
         </View>
-        <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 24))} placeholder={t('Ou escreva outro nome')} placeholderTextColor={C.mute} maxLength={24}
+        <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 24))} placeholder={opts.length ? t('Ou escreva outro nome') : t('Nome da etiqueta')} placeholderTextColor={C.mute} maxLength={24}
           style={{ marginTop: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.sans, fontSize: 15, color: C.ink, backgroundColor: C.card }} />
         <View style={{ flexDirection: 'row', gap: S.s, marginTop: S.m }}>
           {current ? <View style={{ flex: 1 }}><Button dark={false} label={t('Tirar etiqueta')} onPress={() => onSave(null)} /></View> : null}

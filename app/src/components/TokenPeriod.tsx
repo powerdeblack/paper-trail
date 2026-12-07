@@ -50,7 +50,7 @@ export function lineOf(r: TokenReport, days: number) {
 export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
   const [w, setW] = useState(0)
   const { daily, useHourly, line } = lineOf(r, days)
-  if (line.length < 2 && !daily.length) return <Body color={C.mute} style={{ marginTop: S.m }}>{t('A CoinGecko ainda não tem velas deste token.')}</Body>
+  if (line.length < 2 && !daily.length) return <Body color={C.mute} style={{ marginTop: S.m }}>{t('A CoinGecko ainda não tem o histórico de preço deste token.')}</Body>
   const open = line[0][1]
   const close = line[line.length - 1][4]
   const ch = open ? close / open - 1 : 0
@@ -87,7 +87,7 @@ export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
       </View>
       <Mono size={TS.label} style={{ marginTop: 2 }}>{t('máx.')} {price(hi)} · {t('mín.')} {price(lo)}</Mono>
       <Mono size={9.5} style={{ marginTop: S.xs }}>
-        {(useHourly ? t('VELAS CURTAS DA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: (r.mainPool?.dex ?? '').toUpperCase() }) : t('VELAS DIÁRIAS DA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: (r.mainPool?.dex ?? '').toUpperCase() }))}
+        {(useHourly ? t('PREÇO HORA A HORA NA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() }) : t('PREÇO DIA A DIA NA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() }))}
         {daily.length < days ? ' · ' + tp(Math.max(1, daily.length), 'A POOL TEM {n} DIA', 'A POOL TEM {n} DIAS') : ''}
       </Mono>
       <Turnover r={r} daily={daily} />
@@ -111,11 +111,11 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
     <View style={{ marginTop: S.l, borderTopWidth: 1, borderTopColor: C.line, paddingTop: S.m }}>
       <Mono size={TS.label} color={C.ink} bold>{t('GIRO × TAMANHO DO TOKEN')}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, marginTop: S.s }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 40, color: v.color, letterSpacing: -1 }}>{ratio24 >= 1 ? times(ratio24) : pct(ratio24, ratio24 < 0.01 ? 1 : 0)}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 40, color: v.color, letterSpacing: -1 }}>{ratio24 >= 1 ? times(ratio24) : ratio24 < 0.001 ? '<0,1%'.replace(',', (0.5).toLocaleString(loc()).charAt(1)) : pct(ratio24, ratio24 < 0.01 ? 1 : 0)}</Text>
         <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink, lineHeight: 19 }}>
           {ratio24 >= 1
             ? t('Em 24 h passou pelas pools {k} o valor do token inteiro.', { k: times(ratio24) })
-            : t('Em 24 h passou pelas pools {p} do valor do token.', { p: pct(ratio24, 0) })}
+            : t('Em 24 h passou pelas pools {p} do valor do token.', { p: ratio24 < 0.005 ? t('menos de 1%') : pct(ratio24, 0) })}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
@@ -147,7 +147,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
             {over
               ? tp(over, 'Em {n} de {d} dias o giro passou do valor do token.', 'Em {n} de {d} dias o giro passou do valor do token.', { d: rows.length })
               : t('Em nenhum dia o giro passou do valor do token.')}
-            {vsOwn != null && vsOwn >= 2 ? ' ' + t('Hoje está {k} acima da média dos dias anteriores.', { k: times(vsOwn) }) : ''}
+            {vsOwn != null && vsOwn >= 2 ? ' ' + (vsOwn > 50 ? t('Hoje o giro está muito acima dos dias anteriores, que quase não tiveram negócios.') : t('Hoje o giro é {k} a média dos dias anteriores.', { k: times(vsOwn) })) : ''}
           </Body>
         </>
       ) : null}
@@ -170,10 +170,14 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
  * O rendimento em taxas é esse giro × a taxa da pool; a CoinGecko não informa a taxa, então não supomos nenhuma.
  * Ao lado, a perda impermanente, que é só matemática de pool 50/50: se o token cai 50%, a parte vale √0,5 ≈ 71%.
  */
+const DEX: Record<string, string> = { raydium: 'Raydium', 'raydium-clmm': 'Raydium CLMM', 'raydium-cp': 'Raydium CPMM', orca: 'Orca', meteora: 'Meteora', 'meteora-damm-v2': 'Meteora DAMM', 'pumpswap': 'PumpSwap', 'pump-fun': 'pump.fun', 'daos-fun': 'daos.fun', phoenix: 'Phoenix', 'raydium-launchlab': 'Raydium LaunchLab' }
+export const dexName = (id: string) => DEX[id] ?? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 export function poolYieldOf(r: TokenReport) {
   const p = [...(r.pools ?? [])].filter((x) => x.dex !== 'pump-fun' && x.reserveUsd >= 1000).sort((a, b) => b.reserveUsd - a.reserveUsd)[0]
   if (!p || !p.volume24h) return null
-  return { pool: p, turn: p.volume24h / p.reserveUsd }
+  const turn = p.volume24h / p.reserveUsd
+  if (turn < 0.01) return null
+  return { pool: p, turn }
 }
 
 function PoolYield({ r }: { r: TokenReport }) {
@@ -187,7 +191,7 @@ function PoolYield({ r }: { r: TokenReport }) {
         <Mono size={TS.label} bold>{t('GIRO DA POOL EM 24 H')}</Mono>
       </View>
       <Body size={13} style={{ marginTop: 2 }}>
-        {CALC} {t('Na maior pool ({d}) há {l} de liquidez e giraram {v} em 24 h: cada US$ 1 da pool girou {k}. Quem põe liquidez ganha a taxa da pool sobre esse giro: rendimento do dia = taxa da pool × {n}.', { d: y.pool.dex, l: usdShort(y.pool.reserveUsd), v: usdShort(y.pool.volume24h), k: times(y.turn), n: y.turn.toLocaleString(loc(), { maximumFractionDigits: 2 }) })}
+        {CALC} {t('Na maior pool ({d}) há {l} de liquidez e giraram {v} em 24 h: cada US$ 1 da pool girou {k}. Quem põe liquidez ganha a taxa da pool sobre esse giro: rendimento do dia = taxa da pool × {n}.', { d: dexName(y.pool.dex), l: usdShort(y.pool.reserveUsd), v: usdShort(y.pool.volume24h), k: times(y.turn), n: y.turn.toLocaleString(loc(), { maximumFractionDigits: 2 }) })}
       </Body>
       <Body size={13} color={C.red} style={{ marginTop: 4 }}>
         {t('O outro lado: se o token cair 50%, a sua parte na pool vale ≈ 71% do que você pôs (perda impermanente). As taxas precisam cobrir isso.')}
@@ -311,7 +315,7 @@ export function Holders({ r, dev, onPick }: { r: TokenReport; dev?: string | nul
         </Body>
       ) : null}
       <Body size={12} color={C.mute} style={{ marginTop: S.xs }}>
-        {t('Toque numa carteira para investigar o que ela fez. O tipo de cada conta (pool, staking, bloqueio…) vem da rede Solana: é o programa dono da conta.')}
+        {t('Toque numa carteira para ver o que ela fez. O tipo de cada conta (pool, staking, bloqueio…) vem da própria rede Solana.')}
       </Body>
     </>
   )

@@ -82,7 +82,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
           {total >= 2 && top && top.n > 0
             ? tp(total, '{n} investigador marcou', '{n} investigadores marcaram') + ' · ' + t('mais votado: {l} ({k})', { l: top.label, k: top.n })
             : kind === 'token'
-              ? t('Poucas marcações ainda. A sua ajuda o próximo investigador a não cair.')
+              ? t('Poucas marcações ainda. A sua marcação ajuda o próximo investigador a não cair.')
               : t('Poucas marcações ainda. Se você sabe quem é, marque.')}
         </Text>
       ) : null}

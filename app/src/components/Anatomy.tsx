@@ -17,7 +17,12 @@ const num = (x: any) => {
   const v = parseFloat(x)
   return Number.isFinite(v) ? v : null
 }
-const amount = (v: number) => (v >= 1e9 ? (v / 1e9).toLocaleString(loc(), { maximumFractionDigits: 2 }) + (getLang() === 'en' ? 'B' : getLang() === 'pt' ? ' bi' : ' mil M') : amountShort(v))
+const amount = (v: number) =>
+  v >= 1e12
+    ? (v / 1e12).toLocaleString(loc(), { maximumFractionDigits: 1 }) + (getLang() === 'en' ? 'T' : getLang() === 'pt' ? ' tri' : ' billones')
+    : v >= 1e9
+      ? (v / 1e9).toLocaleString(loc(), { maximumFractionDigits: v >= 1e11 ? 0 : 2 }) + (getLang() === 'en' ? 'B' : getLang() === 'pt' ? ' bi' : ' mil M')
+      : amountShort(v)
 
 /**
  * Tipo do token pelas categorias da CoinGecko. Stablecoins, tokens de staking e tokens embrulhados
@@ -28,7 +33,8 @@ export type TokenKind = 'stable' | 'staked' | 'wrapped' | null
 export function kindOf(r: TokenReport): TokenKind {
   const c = (r.coin?.categories ?? []).map((x) => x.toLowerCase())
   if (c.some((x) => x === 'stablecoins' || x.includes('stablecoin'))) return 'stable'
-  if (c.some((x) => x.includes('liquid staking') || x.includes('liquid staked'))) return 'staked'
+  // "Liquid Staking Governance Tokens" (JTO e afins) é token de governança, não token de staking.
+  if (c.some((x) => x === 'liquid staking tokens' || x.includes('liquid staked'))) return 'staked'
   if (c.some((x) => x.includes('wrapped') || x.includes('bridged') || x.includes('crypto-backed'))) return 'wrapped'
   return null
 }
@@ -109,7 +115,7 @@ export function issuanceLines(r: TokenReport) {
   const x = issuance(r)
   const capLine =
     x.cap === 'fixed' && x.capAmount
-      ? t('Teto: {n} tokens, fixo.', { n: amount(x.capAmount) })
+      ? t('Teto fixo: {n} de tokens.', { n: amount(x.capAmount) })
       : x.cap === 'infinite'
         ? t('Sem teto: a emissão não tem limite.')
         : x.cap === 'mintable'
@@ -122,8 +128,8 @@ export function issuanceLines(r: TokenReport) {
       : flat
         ? t('Ritmo: nenhum token novo entrou em circulação nos últimos {d} dias.', { d: x.rate90 != null ? 90 : 30 })
         : x.rate30 > 0
-          ? t('Ritmo: +{p} em circulação nos últimos 30 dias (≈ {n} tokens por dia).', { p: pct(x.rate30, x.rate30 < 0.1 ? 1 : 0), n: amount(Math.max(0, x.perDay ?? 0)) })
-          : t('Ritmo: −{p} em circulação nos últimos 30 dias (queima ou recompra).', { p: pct(-x.rate30, 1) })
+          ? t('Ritmo: a quantidade em circulação cresceu {p} nos últimos 30 dias (≈ {n} tokens novos por dia).', { p: pct(x.rate30, x.rate30 < 0.1 ? 1 : 0), n: amount(Math.max(0, x.perDay ?? 0)) })
+          : t('Ritmo: a quantidade em circulação caiu {p} nos últimos 30 dias (queima ou recompra).', { p: pct(-x.rate30, 1) })
   return { ...x, capLine, rateLine, flat }
 }
 
@@ -140,7 +146,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
         { k: t('10 maiores'), v: num(d.top_10) ?? 0, c: C.red },
         { k: t('11ª–20ª'), v: num(d['11_20']) ?? 0, c: ORANGE },
         { k: t('21ª–40ª'), v: num(d['21_40']) ?? 0, c: C.gold },
-        { k: t('todo o resto'), v: num(d.rest) ?? 0, c: C.green },
+        { k: t('todo o resto'), v: Math.max(0, num(d.rest) ?? 0), c: C.green },
       ]
     : null
   const sup = supplyOf(r)
@@ -327,7 +333,7 @@ function Leverage({ r, n }: { r: TokenReport; n: number }) {
           </Body>
           {l.sideLine ? <Body size={13} style={{ marginTop: 4 }}>{l.sideLine}</Body> : null}
           {l.venues.map((v) => (
-            <Row key={v.name} k={v.name} v={usdShort(v.oi) + (v.funding != null ? ` · funding ${v.funding > 0 ? '+' : ''}${v.funding.toLocaleString(loc(), { maximumFractionDigits: 4 })}%` : '')} />
+            <Row key={v.name} k={v.name} v={usdShort(v.oi) + (v.funding != null ? ` · funding ${v.funding > 0 ? '+' : v.funding < 0 ? '−' : ''}${Math.abs(v.funding).toLocaleString(loc(), { maximumFractionDigits: 4 })}%` : '')} />
           ))}
           <RiskReward r={r} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
