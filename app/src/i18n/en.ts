@@ -663,6 +663,9 @@ const en: Record<string, string> = {
   "vendeu": "sold",
   "comprou {v} e quase não vendeu": "bought {v} and barely sold",
   "vendeu com {v} de lucro": "sold at a {v} profit",
-  "vendeu com {v} de perda": "sold at a {v} loss"
+  "vendeu com {v} de perda": "sold at a {v} loss",
+  "Compartilhar a trilha no X": "Share the trail on X",
+  "🔎 Trilha do papel de ${s}": "🔎 Paper trail on ${s}",
+  "Dados: @coingecko_api · leitura: Paper Trail": "Data: @coingecko_api · reading: Paper Trail"
 }
 export default en

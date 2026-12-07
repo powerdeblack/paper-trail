@@ -4,7 +4,7 @@
  */
 import { Linking } from 'react-native'
 
-const ALLOWED = new Set(['solscan.io', 'app.roninchain.com', 'jup.ag', 'www.coingecko.com', 'pump.fun'])
+const ALLOWED = new Set(['solscan.io', 'app.roninchain.com', 'jup.ag', 'www.coingecko.com', 'pump.fun', 'x.com', 'www.geckoterminal.com'])
 const SAFE_ID = /^[0-9A-Za-z]{20,100}$/
 
 export function safeOpen(url: string | null) {
@@ -29,4 +29,20 @@ export function walletUrl(net: string, wallet: string, token?: string) {
   if (!SAFE_ID.test(wallet.replace(/^0x/, ''))) return null
   if (net === 'ronin') return `https://app.roninchain.com/address/${wallet}`
   return `https://solscan.io/account/${wallet}${token && SAFE_ID.test(token) ? `?token_address=${token}#transfers` : ''}`
+}
+
+/** Página do token na GeckoTerminal (CoinGecko), para o post levar aos dados de origem. */
+export function tokenUrl(token: string) {
+  return SAFE_ID.test(token) ? `https://www.geckoterminal.com/solana/tokens/${token}` : null
+}
+
+/** Tamanho do post como o X conta: link = 23, emoji e ideogramas = 2. */
+export function xLength(text: string) {
+  const noUrl = text.replace(/https?:\/\/\S+/g, 'x'.repeat(23))
+  return [...noUrl].reduce((n, ch) => n + (ch.codePointAt(0)! > 0x10ff ? 2 : 1), 0)
+}
+
+/** Abre o X com o post já escrito; a pessoa revisa e publica. */
+export function shareOnX(text: string) {
+  safeOpen(`https://x.com/intent/post?text=${encodeURIComponent(text)}`)
 }

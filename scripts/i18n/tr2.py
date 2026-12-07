@@ -554,4 +554,7 @@ T2 = [
 ('comprou {v} e quase não vendeu', 'bought {v} and barely sold', 'compró {v} y casi no vendió'),
 ('vendeu com {v} de lucro', 'sold at a {v} profit', 'vendió con {v} de ganancia'),
 ('vendeu com {v} de perda', 'sold at a {v} loss', 'vendió con {v} de pérdida'),
+('Compartilhar a trilha no X', 'Share the trail on X', 'Compartir el rastro en X'),
+('🔎 Trilha do papel de ${s}', '🔎 Paper trail on ${s}', '🔎 Rastro de papel de ${s}'),
+('Dados: @coingecko_api · leitura: Paper Trail', 'Data: @coingecko_api · reading: Paper Trail', 'Datos: @coingecko_api · lectura: Paper Trail'),
 ]

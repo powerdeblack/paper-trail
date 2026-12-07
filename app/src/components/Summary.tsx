@@ -10,7 +10,8 @@ import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
 import { flowOf } from './FlowReading'
 import { lineOf, times, turnoverOf } from './TokenPeriod'
-import { CALC, FATO, Link, Mono, Stamp } from './ui'
+import { shareOnX, tokenUrl, xLength } from '../lib/links'
+import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
 
 type Ev = { pts: number; color: string; title: string; fact: string; next?: { label: string; wallets: string[]; title: string } }
 
@@ -100,7 +101,31 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           {t('O criador não vendeu, o giro está dentro do comum, as vendas recentes não vêm de poucas mãos e nenhuma carteira domina. Os detalhes estão abaixo.')}
         </Text>
       ) : null}
+      <Tap onPress={() => shareOnX(postOf(r.info?.symbol ?? short(token), level.text, ev, token))} accessibilityRole="button" accessibilityLabel={t('Compartilhar a trilha no X')}
+        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.s, paddingVertical: 11, borderRadius: 8, backgroundColor: C.ink }}>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.paper }}>𝕏</Text>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Compartilhar a trilha no X')}</Text>
+      </Tap>
       <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
     </View>
   )
+}
+
+/**
+ * O post do X: o token, o nível, as evidências que couberem e de onde vêm os dados.
+ * Cabe em 280 caracteres: corta evidências do fim (e, se precisar, encurta a primeira).
+ */
+function postOf(symbol: string, level: string, ev: Ev[], token: string) {
+  const head = t('🔎 Trilha do papel de ${s}', { s: symbol.toUpperCase() }) + '\n' + `${level} · ${ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}`
+  const url = tokenUrl(token)
+  const foot = t('Dados: @coingecko_api · leitura: Paper Trail') + (url ? '\n' + url : '')
+  const lines = ev.map((e) => `• ${e.title}: ${e.fact.replace(/\.$/, '')}`)
+  const build = (ls: string[]) => [head, ls.join('\n'), foot].filter(Boolean).join('\n\n')
+  let ls = lines.slice(0, 3)
+  while (ls.length > 1 && xLength(build(ls)) > 280) ls = ls.slice(0, -1)
+  if (ls.length && xLength(build(ls)) > 280) {
+    const room = 280 - xLength(build([''])) - 1
+    ls = [[...ls[0]].slice(0, Math.max(10, room)).join('') + '…']
+  }
+  return build(ls)
 }
