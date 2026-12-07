@@ -1162,6 +1162,20 @@ const en: Record<string, string> = {
   "DESEMPENHO, QUEM COMPROU E QUEM VENDEU": "PERFORMANCE, WHO BOUGHT AND WHO SOLD",
   "Quem é quem": "Who is who",
   "CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "CREATOR, BLOCK 0, ANATOMY, LARGEST WALLETS",
-  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOCK 0, ANATOMY, LARGEST WALLETS"
+  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOCK 0, ANATOMY, LARGEST WALLETS",
+  "MUITOS NOVOS": "MANY NEW",
+  "Boa parte dos tokens tem menos de 3 dias e o dinheiro está entrando. Token novo tem menos história: vale abrir a ficha e ver o criador.": "Many tokens are under 3 days old and money is flowing in. New tokens have less history: open the file and check the creator.",
+  "ALTA FORTE": "STRONG RISE",
+  "A maioria sobe bastante no dia. Altas assim costumam atrair quem chega depois: compare a liquidez antes de entrar.": "Most are up a lot today. Rises like this tend to draw latecomers: check liquidity before buying.",
+  "REAGINDO": "BOUNCING",
+  "Caiu no dia, mas as últimas 6 h subiram. Ainda é cedo para chamar de tendência.": "Down on the day, but the last 6 h went up. Too early to call it a trend.",
+  "PERDENDO FÔLEGO": "LOSING STEAM",
+  "Poucos tokens sobem ou as últimas horas viraram para baixo.": "Few tokens are rising, or the last hours turned down.",
+  "EM QUEDA": "FALLING",
+  "Caindo no dia e nas últimas 6 h.": "Down on the day and in the last 6 h.",
+  "DE LADO": "SIDEWAYS",
+  "Sem direção clara: o preço anda de lado.": "No clear direction: price is moving sideways.",
+  "Ver todas as {n} narrativas": "See all {n} narratives",
+  "DESCREVE O MOVIMENTO, NÃO É RECOMENDAÇÃO.": "DESCRIBES THE MOVE, NOT ADVICE."
 }
 export default en

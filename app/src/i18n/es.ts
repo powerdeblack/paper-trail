@@ -1162,6 +1162,20 @@ const es: Record<string, string> = {
   "DESEMPENHO, QUEM COMPROU E QUEM VENDEU": "DESEMPEÑO, QUIÉN COMPRÓ Y QUIÉN VENDIÓ",
   "Quem é quem": "Quién es quién",
   "CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "CREADOR, BLOQUE 0, ANATOMÍA, MAYORES BILLETERAS",
-  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOQUE 0, ANATOMÍA, MAYORES BILLETERAS"
+  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOQUE 0, ANATOMÍA, MAYORES BILLETERAS",
+  "MUITOS NOVOS": "MUCHOS NUEVOS",
+  "Boa parte dos tokens tem menos de 3 dias e o dinheiro está entrando. Token novo tem menos história: vale abrir a ficha e ver o criador.": "Buena parte de los tokens tiene menos de 3 días y el dinero está entrando. Un token nuevo tiene menos historia: abre la ficha y mira al creador.",
+  "ALTA FORTE": "SUBIDA FUERTE",
+  "A maioria sobe bastante no dia. Altas assim costumam atrair quem chega depois: compare a liquidez antes de entrar.": "La mayoría sube bastante en el día. Subidas así suelen atraer a quien llega después: mira la liquidez antes de entrar.",
+  "REAGINDO": "REACCIONANDO",
+  "Caiu no dia, mas as últimas 6 h subiram. Ainda é cedo para chamar de tendência.": "Bajó en el día, pero las últimas 6 h subieron. Aún es pronto para llamarlo tendencia.",
+  "PERDENDO FÔLEGO": "PERDIENDO FUERZA",
+  "Poucos tokens sobem ou as últimas horas viraram para baixo.": "Pocos tokens suben o las últimas horas giraron a la baja.",
+  "EM QUEDA": "EN CAÍDA",
+  "Caindo no dia e nas últimas 6 h.": "Bajando en el día y en las últimas 6 h.",
+  "DE LADO": "LATERAL",
+  "Sem direção clara: o preço anda de lado.": "Sin dirección clara: el precio va de lado.",
+  "Ver todas as {n} narrativas": "Ver las {n} narrativas",
+  "DESCREVE O MOVIMENTO, NÃO É RECOMENDAÇÃO.": "DESCRIBE EL MOVIMIENTO, NO ES RECOMENDACIÓN."
 }
 export default es

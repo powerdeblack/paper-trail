@@ -15,13 +15,14 @@ const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
 type Phase = 'nascendo' | 'euforia' | 'virando' | 'esfriando' | 'fria' | 'estavel'
 export type Narrative = { id: string; n: number; vol: number; breadth: number; med24: number; med6: number; fresh: number; phase: Phase; top: { symbol: string; img?: string; ch24: number }[] }
 
+// Rótulos descrevem o movimento, sem julgar a narrativa. A leitura diz o que o número mostra, não o que fazer.
 const PHASE = (): Record<Phase, { label: string; color: string; read: string }> => ({
-  nascendo: { label: t('NASCENDO'), color: C.purple, read: t('Muito token novo entrando e o dinheiro ainda subindo. É cedo, e é onde mais nasce golpe: confira o criador antes.') },
-  euforia: { label: t('EUFORIA'), color: C.red, read: t('Quase tudo subindo forte. Quem entra agora costuma comprar de quem entrou cedo.') },
-  virando: { label: t('VIRANDO'), color: C.green, read: t('Caiu no dia, mas as últimas 6 h viraram para cima. Pode ser respiro, ainda não é tendência.') },
-  esfriando: { label: t('ESFRIANDO'), color: '#B5651D', read: t('O dinheiro está saindo: poucas sobem ou as últimas horas viraram para baixo.') },
-  fria: { label: t('FRIA'), color: C.mute, read: t('Caindo no dia e nas últimas horas. Ninguém está chegando.') },
-  estavel: { label: t('SEM DIREÇÃO'), color: C.ink, read: t('Nem euforia nem fuga. O preço anda de lado.') },
+  nascendo: { label: t('MUITOS NOVOS'), color: C.purple, read: t('Boa parte dos tokens tem menos de 3 dias e o dinheiro está entrando. Token novo tem menos história: vale abrir a ficha e ver o criador.') },
+  euforia: { label: t('ALTA FORTE'), color: C.green, read: t('A maioria sobe bastante no dia. Altas assim costumam atrair quem chega depois: compare a liquidez antes de entrar.') },
+  virando: { label: t('REAGINDO'), color: C.green, read: t('Caiu no dia, mas as últimas 6 h subiram. Ainda é cedo para chamar de tendência.') },
+  esfriando: { label: t('PERDENDO FÔLEGO'), color: '#B5651D', read: t('Poucos tokens sobem ou as últimas horas viraram para baixo.') },
+  fria: { label: t('EM QUEDA'), color: C.red, read: t('Caindo no dia e nas últimas 6 h.') },
+  estavel: { label: t('DE LADO'), color: C.ink, read: t('Sem direção clara: o preço anda de lado.') },
 })
 const LABEL = (): Record<string, string> => ({
   gaming: t('Jogos'), ai: t('IA'), 'ai-agents': t('Agentes de IA'), meme: t('Memes'), animal: t('Animais'), dog: t('Cachorros'), cat: t('Gatos'), defi: 'DeFi',
@@ -34,6 +35,7 @@ let memo: { at: number; d: { at: string; list: Narrative[] } } | null = null
 export function Narratives({ onPick }: { onPick: (id: string) => void }) {
   const [d, setD] = useState(memo?.d ?? null)
   const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
   useEffect(() => {
     if (!PROXY || (memo && Date.now() - memo.at < 5 * 60_000)) return
     let live = true
@@ -55,7 +57,7 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
   return (
     <View style={{ marginBottom: S.l }}>
       <SectionHead title={t('NARRATIVAS AGORA')} right={`${CALC} ${t('FASE')}`} />
-      {d.list.map((x) => {
+      {(all ? d.list : d.list.slice(0, 5)).map((x) => {
         const p = P[x.phase] ?? P.estavel
         const isOpen = open === x.id
         return (
@@ -94,8 +96,13 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
           </Tap>
         )
       })}
+      {d.list.length > 5 ? (
+        <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{all ? t('Mostrar menos') : t('Ver todas as {n} narrativas', { n: d.list.length })}</Text>
+        </Tap>
+      ) : null}
       <Mono size={9.5} style={{ marginTop: S.xs }}>
-        {t('AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.')}
+        {t('AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.') + ' ' + t('DESCREVE O MOVIMENTO, NÃO É RECOMENDAÇÃO.')}
       </Mono>
     </View>
   )

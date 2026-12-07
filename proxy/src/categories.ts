@@ -96,7 +96,7 @@ function measure(id: string, tk: CatToken[]): Narrative | null {
   const med6 = old.reduce((s, x) => s + clamp(x.ch6) * x.vol24, 0) / vsum
   const fresh = tk.filter((x) => x.createdAt && now - Date.parse(x.createdAt) < 72 * 3600_000).length / tk.length
   const phase: Narrative['phase'] =
-    med24 >= 15 && breadth >= 0.65 ? 'euforia' : med24 < -5 && med6 > 3 ? 'virando' : fresh >= 0.3 && med6 > 0 && med24 > -10 ? 'nascendo' : med24 <= -5 && med6 <= 0 ? 'fria' : (med24 > 0 && med6 < -2) || breadth < 0.4 ? 'esfriando' : 'estavel'
+    med24 >= 15 && breadth >= 0.65 ? 'euforia' : med24 < -5 && med6 > 3 ? 'virando' : fresh >= 0.3 && med6 > 0 && med24 > -5 ? 'nascendo' : med24 <= -5 && med6 <= 0 ? 'fria' : (med24 > 0 && med6 < -2) || breadth < 0.4 ? 'esfriando' : 'estavel'
   return {
     id,
     n: tk.length,
