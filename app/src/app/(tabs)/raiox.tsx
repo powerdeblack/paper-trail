@@ -6,6 +6,7 @@ import { short } from '../../lib/analysis'
 import { useProfile } from '../../lib/profile'
 import { Star } from '../../components/Star'
 import { TokenSearch } from '../../components/TokenSearch'
+import { Categories } from '../../components/Categories'
 import { C, F, S, TS } from '../../theme'
 import { t } from '../../lib/i18n'
 
@@ -26,6 +27,7 @@ export default function RaioX() {
         <View style={{ marginTop: S.m }}>
           <TokenSearch onPick={open}>
           <>
+            <Categories onPick={open} />
             <SectionHead title={t('SEUS TOKENS SALVOS')} right={stars.length ? `★ ${stars.length}` : undefined} />
             {stars.length ? (
               stars.map((tk) => (

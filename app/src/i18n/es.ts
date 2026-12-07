@@ -955,6 +955,27 @@ const es: Record<string, string> = {
   "SHORT": "SHORT",
   "{q} do token está em 10 carteiras comuns": "{q} del token está en 10 billeteras comunes",
   "Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.": "Como {c} de la oferta aún no circula, buena parte de esto debe ser la reserva del proyecto (equipo, tesorería), que la red muestra como billetera común.",
-  "NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.": "NIVEL = SUMA DE PUNTOS (0–1 BAJA · 2–3 MEDIA · 4+ ALTA, O UNA EVIDENCIA DE PESO 3). ES UNA GUÍA DE INVESTIGACIÓN, NO UNA ACUSACIÓN."
+  "NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.": "NIVEL = SUMA DE PUNTOS (0–1 BAJA · 2–3 MEDIA · 4+ ALTA, O UNA EVIDENCIA DE PESO 3). ES UNA GUÍA DE INVESTIGACIÓN, NO UNA ACUSACIÓN.",
+  "Jogos": "Juegos",
+  "IA": "IA",
+  "Agentes de IA": "Agentes de IA",
+  "Memes": "Memes",
+  "Animais": "Animales",
+  "Cachorros": "Perros",
+  "Gatos": "Gatos",
+  "Perpétuos": "Perpetuos",
+  "Ações tokenizadas": "Acciones tokenizadas",
+  "Robôs": "Bots",
+  "As categorias precisam do servidor do Paper Trail.": "Las categorías necesitan el servidor de Paper Trail.",
+  "A CoinGecko não respondeu agora. Tente de novo em instantes.": "CoinGecko no respondió ahora. Inténtalo de nuevo en un momento.",
+  "CATEGORIAS NA SOLANA": "CATEGORÍAS EN SOLANA",
+  "ORDEM": "ORDEN",
+  "Mais negociados": "Más negociados",
+  "Mais liquidez": "Más liquidez",
+  "Maior alta 24 h": "Mayor subida 24 h",
+  "Nenhum token da Solana nesta categoria agora.": "Ningún token de Solana en esta categoría ahora.",
+  "NOME REPETIDO": "NOMBRE REPETIDO",
+  "NOME REPETIDO: MAIS DE UM TOKEN COM O MESMO SÍMBOLO. IMITAÇÕES SÃO COMUNS: CONFIRA O ENDEREÇO NO RETRATO.": "NOMBRE REPETIDO: MÁS DE UN TOKEN CON EL MISMO SÍMBOLO. LAS IMITACIONES SON COMUNES: CONFIRMA LA DIRECCIÓN EN EL RETRATO.",
+  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "CATEGORÍAS ONCHAIN DE COINGECKO, SOLO SOLANA, UNA FILA POR TOKEN (EL MAYOR POOL)"
 }
 export default es

@@ -955,6 +955,27 @@ const en: Record<string, string> = {
   "SHORT": "SHORT",
   "{q} do token está em 10 carteiras comuns": "{q} of the token is in 10 regular wallets",
   "Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.": "Since {c} of the supply does not circulate yet, much of this is likely the project's reserve (team, treasury), which the network shows as a regular wallet.",
-  "NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.": "LEVEL = SUM OF POINTS (0–1 LOW · 2–3 MEDIUM · 4+ HIGH, OR ONE WEIGHT-3 PIECE OF EVIDENCE). IT IS A GUIDE FOR INVESTIGATING, NOT AN ACCUSATION."
+  "NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.": "LEVEL = SUM OF POINTS (0–1 LOW · 2–3 MEDIUM · 4+ HIGH, OR ONE WEIGHT-3 PIECE OF EVIDENCE). IT IS A GUIDE FOR INVESTIGATING, NOT AN ACCUSATION.",
+  "Jogos": "Gaming",
+  "IA": "AI",
+  "Agentes de IA": "AI agents",
+  "Memes": "Memes",
+  "Animais": "Animals",
+  "Cachorros": "Dogs",
+  "Gatos": "Cats",
+  "Perpétuos": "Perpetuals",
+  "Ações tokenizadas": "Tokenized stocks",
+  "Robôs": "Bots",
+  "As categorias precisam do servidor do Paper Trail.": "Categories need the Paper Trail server.",
+  "A CoinGecko não respondeu agora. Tente de novo em instantes.": "CoinGecko did not respond right now. Try again in a moment.",
+  "CATEGORIAS NA SOLANA": "CATEGORIES ON SOLANA",
+  "ORDEM": "ORDER",
+  "Mais negociados": "Most traded",
+  "Mais liquidez": "Most liquidity",
+  "Maior alta 24 h": "Top 24 h gain",
+  "Nenhum token da Solana nesta categoria agora.": "No Solana tokens in this category right now.",
+  "NOME REPETIDO": "REPEATED NAME",
+  "NOME REPETIDO: MAIS DE UM TOKEN COM O MESMO SÍMBOLO. IMITAÇÕES SÃO COMUNS: CONFIRA O ENDEREÇO NO RETRATO.": "REPEATED NAME: MORE THAN ONE TOKEN WITH THE SAME SYMBOL. COPYCATS ARE COMMON: CHECK THE ADDRESS ON THE PROFILE.",
+  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "COINGECKO ONCHAIN CATEGORIES, SOLANA ONLY, ONE ROW PER TOKEN (THE LARGEST POOL)"
 }
 export default en
