@@ -21,8 +21,8 @@ export default function RaioX() {
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Raio-X")}</Text>
-        <Body style={{ marginTop: S.xs }}>{t("Busque um token pelo nome. Se for novo ou pouco conhecido, cole o endereço do contrato.")}</Body>
+        <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Mercado")}</Text>
+        <Body style={{ marginTop: S.xs }}>{t("O que está esquentando e esfriando na Solana. Busque um token pelo nome ou cole o endereço do contrato.")}</Body>
 
         <View style={{ marginTop: S.m }}>
           <TokenSearch onPick={open}>

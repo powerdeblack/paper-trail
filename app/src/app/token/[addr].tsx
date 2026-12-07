@@ -5,6 +5,7 @@ import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
+import { Fold } from '../../components/Fold'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
@@ -18,7 +19,7 @@ import { Body, Button, Card, Foot, Link, Mono, SectionHead, Stamp, Tag } from '.
 import { Holders, PeriodCard, Periods } from '../../components/TokenPeriod'
 import { block0, concentration, devMoves, devSellAfterGraduation, exitValueUsd, pct, short, usd, usdShort } from '../../lib/analysis'
 import { loadToken, tradeWindow, useAsync } from '../../lib/data'
-import { C, F } from '../../theme'
+import { C, F, S } from '../../theme'
 import { loc, t, tp } from '../../lib/i18n'
 
 export default function Ficha() {
@@ -125,44 +126,60 @@ export default function Ficha() {
               </Body>
             ) : null}
 
-            {r ? <Quote r={r} token={addr} /> : null}
-            {r ? <Chronicle r={r} token={addr} /> : null}
-            {r ? <Project r={r} /> : null}
+            {/* 1. O veredito do período. 2. A história. 3. Preço. 4. Comunidade. O resto recolhido. */}
             <Periods days={days} onPick={setDays} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
-            {r ? <News r={r} days={days} /> : null}
+            {r ? <View style={{ marginTop: S.l }} /> : null}
+            {r ? <Chronicle r={r} token={addr} /> : null}
+            {r ? <Quote r={r} token={addr} /> : null}
             {r ? <CommunityTags target={addr} kind="token" /> : null}
-            {r ? <TokenNote address={addr} symbol={info.symbol} name={info.name} /> : null}
-            {r ? <PeriodCard r={r} days={days} /> : null}
+            {r ? (
+              <Fold title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+                <Project r={r} />
+                <News r={r} days={days} />
+              </Fold>
+            ) : null}
+            {r ? (
+              <Fold title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
+                <PeriodCard r={r} days={days} />
+              </Fold>
+            ) : null}
 
-            <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />
-            {clues.length === 0 ? <Body color={C.mute}>
-                {isPump
-                  ? t('Ainda não há pistas calculadas para este lançamento.')
-                  : t('As pistas de lançamento valem para tokens da pump.fun. Para este token, olhe a liquidez e a concentração acima.')}
-              </Body> : null}
-            {clues.map((c, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.red }}>{i + 1}</Text>
+            <Fold title={t('Quem é quem')} hint={clues.length ? tp(clues.length, '{n} PISTA', '{n} PISTAS') + ' · ' + t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS') : t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')} open={clues.length > 0}>
+              <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />
+              {clues.length === 0 ? <Body color={C.mute}>
+                  {isPump
+                    ? t('Ainda não há pistas calculadas para este lançamento.')
+                    : t('As pistas de lançamento valem para tokens da pump.fun. Para este token, olhe a liquidez e a concentração acima.')}
+                </Body> : null}
+              {clues.map((c, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.red }}>{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{c.title}</Text>
+                    <Body size={12.5} style={{ marginTop: 2 }}>{c.fact}</Body>
+                    <Body size={11.5} color={C.mute} style={{ marginTop: 3 }}>
+                      <Text style={{ fontFamily: F.sansSemi, color: C.ink }}>{t("Por que importa:")} </Text>
+                      {c.why}
+                    </Body>
+                    {c.wallets.length ? (
+                      <Link label={tp(c.wallets.length, 'Investigar a carteira por trás', 'Investigar as {n} carteiras por trás')} onPress={() => investigate(c.title, c.wallets)} />
+                    ) : null}
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{c.title}</Text>
-                  <Body size={12.5} style={{ marginTop: 2 }}>{c.fact}</Body>
-                  <Body size={11.5} color={C.mute} style={{ marginTop: 3 }}>
-                    <Text style={{ fontFamily: F.sansSemi, color: C.ink }}>{t("Por que importa:")} </Text>
-                    {c.why}
-                  </Body>
-                  {c.wallets.length ? (
-                    <Link label={tp(c.wallets.length, 'Investigar a carteira por trás', 'Investigar as {n} carteiras por trás')} onPress={() => investigate(c.title, c.wallets)} />
-                  ) : null}
-                </View>
-              </View>
-            ))}
+              ))}
 
-            {r ? <Anatomy r={r} /> : null}
-            {r ? <Holders r={r} dev={info.developer_address} onPick={(w) => investigate(t('Carteira entre as maiores'), [w])} /> : null}
-            {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem a pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem a pool'), realTop)} /> : null}
+              {r ? <Anatomy r={r} /> : null}
+              {r ? <Holders r={r} dev={info.developer_address} onPick={(w) => investigate(t('Carteira entre as maiores'), [w])} /> : null}
+              {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem a pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem a pool'), realTop)} /> : null}
+            </Fold>
+            {r ? (
+              <Fold title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
+                <TokenNote address={addr} symbol={info.symbol} name={info.name} />
+              </Fold>
+            ) : null}
 
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
               <Button flex label={t("Seguir o dinheiro")} onPress={() => router.push({ pathname: '/pistas', params: { token: addr } })} />

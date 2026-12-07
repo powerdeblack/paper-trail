@@ -1151,6 +1151,17 @@ const en: Record<string, string> = {
   "Ver os tokens desta narrativa": "See this narrative's tokens",
   "AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.": "THE TOP 25 OF EACH CATEGORY ON SOLANA (COINGECKO). CHANGE WEIGHTED BY TRADED MONEY, WITHOUT TOKENS UNDER 24 H OLD. UPDATES EVERY HOUR.",
   "✓ {n} com aparelho Seeker": "✓ {n} with a Seeker phone",
-  "UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "ONE WALLET, ONE VOTE · ✓ A VOTE FROM A SEEKER PHONE OWNER COUNTS 3 (THE SERVER CHECKS THE GENESIS TOKEN ON-CHAIN) · ONLY COUNTS ARE PUBLIC · TAP AGAIN TO REMOVE"
+  "UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "ONE WALLET, ONE VOTE · ✓ A VOTE FROM A SEEKER PHONE OWNER COUNTS 3 (THE SERVER CHECKS THE GENESIS TOKEN ON-CHAIN) · ONLY COUNTS ARE PUBLIC · TAP AGAIN TO REMOVE",
+  "Mercado": "Market",
+  "Investigar": "Investigate",
+  "O que está esquentando e esfriando na Solana. Busque um token pelo nome ou cole o endereço do contrato.": "What is heating up and cooling down on Solana. Search a token by name or paste the contract address.",
+  "Salvar nos meus tokens": "Save to my tokens",
+  "Projeto e notícias": "Project and news",
+  "SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO": "SITE, WHITEPAPER, SOCIALS · NEWS × PRICE",
+  "O dinheiro no período": "Money in the period",
+  "DESEMPENHO, QUEM COMPROU E QUEM VENDEU": "PERFORMANCE, WHO BOUGHT AND WHO SOLD",
+  "Quem é quem": "Who is who",
+  "CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "CREATOR, BLOCK 0, ANATOMY, LARGEST WALLETS",
+  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOCK 0, ANATOMY, LARGEST WALLETS"
 }
 export default en

@@ -14,6 +14,7 @@ import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { Chronicle } from '../../components/Chronicle'
+import { Fold } from '../../components/Fold'
 import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
@@ -118,93 +119,110 @@ function TokenMode({ initial }: { initial?: string }) {
 
       {f && r ? (
         <>
-          <Quote r={r} token={token} />
-          <Chronicle r={r} token={token} />
-          <Project r={r} />
+          {/* 1. O veredito: o quadro do caso no período escolhido. */}
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
-          <News r={r} days={days} />
+          {/* 2. A história, com prova. */}
+          <View style={{ marginTop: S.l }} />
+          <Chronicle r={r} token={token} />
+          {/* 3. O preço e os números. */}
+          <Quote r={r} token={token} />
+          {/* 4. A comunidade fica aberta: é onde cada pessoa ajuda a próxima. */}
           <CommunityTags target={token} kind="token" />
-          {r.info ? <TokenNote address={token} symbol={r.info.symbol} name={r.info.name} /> : null}
-          <PeriodCard r={r} days={days} />
-          <FlowReading
-            trades={inWindow}
-            liquidity={(r.pools ?? []).reduce((s2, p) => s2 + p.reserveUsd, 0)}
-            scope={scope}
-            spanH={spanH}
-            onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })}
-          />
-          {/* O desenho por papel só aparece quando o criador ou o bloco 0 aparecem no fluxo. */}
-          {f.groups.some((g) => g.kind !== 'other' && g.inUsd + g.outUsd > 0) ? (
-            <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 6, alignItems: 'center' }}>
-              <Mono size={TS.label} color={C.ink} bold>{t('POR PAPEL: CRIADOR, BLOCO 0 E DEMAIS')}</Mono>
-              <Sankey ins={f.groups.map((g) => ({ name: g.name, usd: g.inUsd, color: col[g.kind] }))} outs={f.groups.map((g) => ({ name: g.name, usd: g.outUsd, color: col[g.kind] }))} />
-            </View>
-          ) : null}
-
-          <SectionHead title={t('QUEM É QUEM')} />
-          {dev ? (
-            <Who
-              tag={t('CRIADOR')}
-              color={C.red}
-              name={short(dev)}
-              act={dsell ? t('vendeu {n}s depois de graduar', { n: dsell.seconds }) : t('criou o token')}
-              amt={dsell ? '−' + usd(dsell.usd, 2) : ''}
+          {/* 5. O resto, recolhido. */}
+          <Fold title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+            <Project r={r} />
+            <News r={r} days={days} />
+          </Fold>
+          <Fold title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
+            <PeriodCard r={r} days={days} />
+            <FlowReading
+              trades={inWindow}
+              liquidity={(r.pools ?? []).reduce((s2, p) => s2 + p.reserveUsd, 0)}
+              scope={scope}
+              spanH={spanH}
+              onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })}
             />
-          ) : (
-            <Body color={C.mute}>{t('A CoinGecko não informa o criador deste token.')}</Body>
-          )}
-          {b0 ? (
-            <Who
-              tag={t('BLOCO 0')}
-              color={B0}
-              name={tp(b0.buyers.length, '{n} carteira', '{n} carteiras')}
-              act={b0.buyers.length === 1 ? t('comprou no bloco do lançamento') : t('compraram no bloco do lançamento')}
-              amt={usd(b0.totalUsd, 0)}
-              neutral
-            />
-          ) : null}
-          {b0 ? (
-            <Who
-              tag={t('SAÍRAM')}
-              color={C.mute}
-              name={t('{a} de {b}', { a: b0.soldLater, b: b0.buyers.length })}
-              act={b0.soldLater === 1 ? t('do bloco 0 já vendeu') : t('do bloco 0 já venderam')}
-              amt=""
-            />
-          ) : null}
+            {/* O desenho por papel só aparece quando o criador ou o bloco 0 aparecem no fluxo. */}
+            {f.groups.some((g) => g.kind !== 'other' && g.inUsd + g.outUsd > 0) ? (
+              <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 6, alignItems: 'center' }}>
+                <Mono size={TS.label} color={C.ink} bold>{t('POR PAPEL: CRIADOR, BLOCO 0 E DEMAIS')}</Mono>
+                <Sankey ins={f.groups.map((g) => ({ name: g.name, usd: g.inUsd, color: col[g.kind] }))} outs={f.groups.map((g) => ({ name: g.name, usd: g.outUsd, color: col[g.kind] }))} />
+              </View>
+            ) : null}
 
-          {dev || b0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
-              {dsell ? <Explain term="graduar" /> : null}
-              {b0 ? <Explain term="bloco0" /> : null}
-            </View>
-          ) : null}
-          {b0 ? (
-            <View style={{ marginTop: S.m }}>
-              <Note>
-                <Text style={{ fontFamily: F.sansSemi }}>{t('Nota do Paper Trail:')} </Text>
-                {b0.buyers.length === 1
-                  ? b0.soldLater
-                    ? t('quem comprou primeiro já saiu.')
-                    : t('quem comprou primeiro ainda segura.')
-                  : b0.soldLater >= b0.buyers.length / 2
-                    ? t('a maioria de quem entrou primeiro já saiu. Quem comprou depois está segurando o resto.')
-                    : t('a maioria de quem entrou primeiro ainda segura.')}
-              </Note>
-            </View>
-          ) : null}
+          </Fold>
+          <Fold title={t('Quem é quem')} hint={t('CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')}>
+            <SectionHead title={t('QUEM É QUEM')} />
+            {dev ? (
+              <Who
+                tag={t('CRIADOR')}
+                color={C.red}
+                name={short(dev)}
+                act={dsell ? t('vendeu {n}s depois de graduar', { n: dsell.seconds }) : t('criou o token')}
+                amt={dsell ? '−' + usd(dsell.usd, 2) : ''}
+              />
+            ) : (
+              <Body color={C.mute}>{t('A CoinGecko não informa o criador deste token.')}</Body>
+            )}
+            {b0 ? (
+              <Who
+                tag={t('BLOCO 0')}
+                color={B0}
+                name={tp(b0.buyers.length, '{n} carteira', '{n} carteiras')}
+                act={b0.buyers.length === 1 ? t('comprou no bloco do lançamento') : t('compraram no bloco do lançamento')}
+                amt={usd(b0.totalUsd, 0)}
+                neutral
+              />
+            ) : null}
+            {b0 ? (
+              <Who
+                tag={t('SAÍRAM')}
+                color={C.mute}
+                name={t('{a} de {b}', { a: b0.soldLater, b: b0.buyers.length })}
+                act={b0.soldLater === 1 ? t('do bloco 0 já vendeu') : t('do bloco 0 já venderam')}
+                amt=""
+              />
+            ) : null}
 
-          <Anatomy r={r} />
-          <Holders r={r} dev={dev} onPick={(w) => router.push({ pathname: '/investigar', params: { token, title: t('Carteira entre as maiores'), wallets: w } })} />
-          {r.holders.length > 1 ? (
-            <Pressable onPress={() => router.push({ pathname: '/investigar', params: { token, title: t('As 10 maiores carteiras'), wallets: r.holders.slice(0, 10).map((h) => h.address).join(',') } })} style={{ marginTop: S.s, alignSelf: 'flex-start' }}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Investigar as 10 maiores')} ›</Text>
-            </Pressable>
-          ) : null}
-          <Story r={r} />
+            {dev || b0 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
+                {dsell ? <Explain term="graduar" /> : null}
+                {b0 ? <Explain term="bloco0" /> : null}
+              </View>
+            ) : null}
+            {b0 ? (
+              <View style={{ marginTop: S.m }}>
+                <Note>
+                  <Text style={{ fontFamily: F.sansSemi }}>{t('Nota do Paper Trail:')} </Text>
+                  {b0.buyers.length === 1
+                    ? b0.soldLater
+                      ? t('quem comprou primeiro já saiu.')
+                      : t('quem comprou primeiro ainda segura.')
+                    : b0.soldLater >= b0.buyers.length / 2
+                      ? t('a maioria de quem entrou primeiro já saiu. Quem comprou depois está segurando o resto.')
+                      : t('a maioria de quem entrou primeiro ainda segura.')}
+                </Note>
+              </View>
+            ) : null}
 
-          <WalletLookup token={token} report={r} dev={dev} b0={b0?.buyers ?? []} />
+            <Anatomy r={r} />
+            <Holders r={r} dev={dev} onPick={(w) => router.push({ pathname: '/investigar', params: { token, title: t('Carteira entre as maiores'), wallets: w } })} />
+            {r.holders.length > 1 ? (
+              <Pressable onPress={() => router.push({ pathname: '/investigar', params: { token, title: t('As 10 maiores carteiras'), wallets: r.holders.slice(0, 10).map((h) => h.address).join(',') } })} style={{ marginTop: S.s, alignSelf: 'flex-start' }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Investigar as 10 maiores')} ›</Text>
+              </Pressable>
+            ) : null}
+            <Story r={r} />
+
+            <WalletLookup token={token} report={r} dev={dev} b0={b0?.buyers ?? []} />
+
+          </Fold>
+          {r.info ? (
+            <Fold title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
+              <TokenNote address={token} symbol={r.info.symbol} name={r.info.name} />
+            </Fold>
+          ) : null}
 
           <Pressable onPress={() => router.push({ pathname: '/token/[addr]', params: { addr: token } })} style={{ marginTop: S.l, alignSelf: 'flex-start' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Abrir ficha completa do {s}', { s: r.info?.symbol ?? '' })} ›</Text>

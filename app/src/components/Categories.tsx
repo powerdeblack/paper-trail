@@ -1,5 +1,5 @@
 /**
- * Categorias do Raio-X: jogos, IA, memes, DeFi… Só tokens da Solana, das categorias onchain da CoinGecko
+ * Categorias do Mercado: jogos, IA, memes, DeFi… Só tokens da Solana, das categorias onchain da CoinGecko
  * (o servidor do Paper Trail filtra a rede e guarda 15 min). Toque num token para abrir o retrato dele.
  */
 import { useEffect, useState } from 'react'

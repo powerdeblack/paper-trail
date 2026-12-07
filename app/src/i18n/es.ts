@@ -1151,6 +1151,17 @@ const es: Record<string, string> = {
   "Ver os tokens desta narrativa": "Ver los tokens de esta narrativa",
   "AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.": "LOS 25 MAYORES DE CADA CATEGORÍA EN SOLANA (COINGECKO). VARIACIÓN PONDERADA POR EL DINERO QUE SE MUEVE, SIN TOKENS DE MENOS DE 24 H. SE ACTUALIZA CADA HORA.",
   "✓ {n} com aparelho Seeker": "✓ {n} con teléfono Seeker",
-  "UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "UNA BILLETERA, UN VOTO · ✓ EL VOTO DE QUIEN TIENE UN TELÉFONO SEEKER VALE 3 (EL SERVIDOR VERIFICA EL TOKEN GÉNESIS EN LA RED) · SOLO EL CONTEO ES PÚBLICO · TOCA DE NUEVO PARA QUITAR"
+  "UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "UNA BILLETERA, UN VOTO · ✓ EL VOTO DE QUIEN TIENE UN TELÉFONO SEEKER VALE 3 (EL SERVIDOR VERIFICA EL TOKEN GÉNESIS EN LA RED) · SOLO EL CONTEO ES PÚBLICO · TOCA DE NUEVO PARA QUITAR",
+  "Mercado": "Mercado",
+  "Investigar": "Investigar",
+  "O que está esquentando e esfriando na Solana. Busque um token pelo nome ou cole o endereço do contrato.": "Lo que se calienta y se enfría en Solana. Busca un token por nombre o pega la dirección del contrato.",
+  "Salvar nos meus tokens": "Guardar en mis tokens",
+  "Projeto e notícias": "Proyecto y noticias",
+  "SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO": "SITIO, WHITEPAPER, REDES · NOTICIAS × PRECIO",
+  "O dinheiro no período": "El dinero en el período",
+  "DESEMPENHO, QUEM COMPROU E QUEM VENDEU": "DESEMPEÑO, QUIÉN COMPRÓ Y QUIÉN VENDIÓ",
+  "Quem é quem": "Quién es quién",
+  "CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "CREADOR, BLOQUE 0, ANATOMÍA, MAYORES BILLETERAS",
+  "BLOCO 0, ANATOMIA, MAIORES CARTEIRAS": "BLOQUE 0, ANATOMÍA, MAYORES BILLETERAS"
 }
 export default es

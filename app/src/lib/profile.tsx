@@ -27,7 +27,7 @@ export type Profile = {
   follows: { address: string; label: string }[]
   /** Apontamentos: nome e nota que a pessoa dá a carteiras de outros. Privados, só dela. */
   notes?: Record<string, WalletNote>
-  /** Tokens marcados com estrela, guardados no Raio-X. */
+  /** Tokens marcados com estrela, guardados em Mercado. */
   stars?: StarToken[]
   /** Etiquetas da pessoa nas próprias compras: endereço do token → nome do grupo ("Longo prazo", "Aposta"…). */
   tags?: Record<string, string>
