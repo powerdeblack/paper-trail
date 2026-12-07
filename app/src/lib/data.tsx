@@ -302,7 +302,7 @@ export type FeedItem = { id: string; ts: string; usd: number; tokenIn: string; t
 
 const symbols = new Map<string, string>()
 /** Símbolos dos tokens (com cache), para o feed mostrar nomes em vez de endereços. */
-async function resolveSymbols(net: string, addrs: string[]) {
+export async function resolveSymbols(net: string, addrs: string[]) {
   const miss = [...new Set(addrs)].filter((a) => isAddress(a) && !symbols.has(`${net}:${a}`)).slice(0, 30)
   if (!miss.length || !isLive) return
   const r: any = await cg<any>(`/onchain/networks/${net}/tokens/multi/${miss.join(',')}`).catch(() => null)
@@ -464,4 +464,24 @@ export async function creatorMoves(token: string): Promise<CreatorNews | null> {
   if (typeof dev !== 'string' || !isAddress(dev)) return null
   const raw = await cg<any>(`/onchain/networks/solana/wallets/${dev}/trades`).then((r) => r?.data ?? []).catch(() => [])
   return { token, dev, moves: devMoves(raw, token).map(({ kind, usd, ts }) => ({ kind, usd, ts })) }
+}
+
+/** Um evento do livro da carteira, visto pelo dono: [segundos, tipo, origem, SOL que entrou(+)/saiu(−), taxa em SOL, tokens [mint, quantidade ±], outra parte]. */
+export type BookEvent = [number, 'swap' | 'receive' | 'send' | 'burn' | 'nft' | 'other', string, number, number, [string, number][], string]
+export type WalletBookData = { events: BookEvent[]; more: boolean; solDaily: [number, number][]; names: Record<string, string> }
+
+/** Histórico traduzido da carteira (até 300 transações, pela Helius no servidor) + preço diário do SOL na CoinGecko. */
+export async function loadBook(address: string): Promise<WalletBookData | null> {
+  assertAddress(address)
+  if (!isLive || networkOf(address) !== 'solana') return null
+  const [b, chart] = await Promise.all([
+    fetch(`${PROXY}/book?a=${address}`, { headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {} }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    cg<any>('/coins/solana/market_chart?vs_currency=usd&days=180&interval=daily').catch(() => null),
+  ])
+  if (!b?.events) return null
+  const events = b.events as BookEvent[]
+  const names: Record<string, string> = b.symbols && typeof b.symbols === 'object' ? b.symbols : {}
+  for (const [m, sym] of Object.entries(names)) if (typeof sym === 'string' && !symbols.has(`solana:${m}`)) symbols.set(`solana:${m}`, sym)
+  await resolveSymbols('solana', events.flatMap((e) => e[5].map((x) => x[0])))
+  return { events, more: !!b.more, solDaily: chart?.prices ?? [], names }
 }

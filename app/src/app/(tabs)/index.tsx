@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { WalletBook } from '../../components/WalletBook'
 import { Lockup } from '../../components/Logo'
 import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
@@ -224,9 +225,16 @@ function OneView({ address }: { address: string }) {
       <Part n="2" title={t('RASTRO')} sub={t('por onde o dinheiro passou')} />
       <Rastro w={w.data} net={net} />
 
+      {net === 'solana' ? (
+        <>
+          <Part n="3" title={t('O LIVRO')} sub={t('o que chegou, trocou, ganhou e perdeu')} />
+          <WalletBook address={address} />
+        </>
+      ) : null}
+
       {w.data.pnl && w.data.pnl.token_stats.length > 0 ? (
         <>
-          <Part n="3" title={t('OPERAÇÕES')} sub={t('datas, vendas e onde ficou preso')} />
+          <Part n={net === 'solana' ? '4' : '3'} title={t('OPERAÇÕES')} sub={t('datas, vendas e onde ficou preso')} />
           <TapCard onPress={() => router.push({ pathname: '/story/[addr]', params: { addr: address } })} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.serifSemi, fontSize: 18, color: C.ink }}>{tp(w.data.pnl.token_stats.length, 'Abrir a operação', 'Abrir as {n} operações')}</Text>

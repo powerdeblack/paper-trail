@@ -1,0 +1,264 @@
+/**
+ * O livro da carteira: a história do dinheiro da própria pessoa, em capítulos e com datas.
+ * O que chegou (e o que chegou sem ela pedir), as trocas e onde foram feitas, a melhor e a pior tacada,
+ * o que saiu e quanto custou em taxas. Fatos da blockchain (lidos pela Helius) e contas do Paper Trail
+ * em dólar, com o preço do SOL de cada dia (CoinGecko). Toque num capítulo de token para abrir a ficha dele.
+ */
+import { useRouter } from 'expo-router'
+import { useState } from 'react'
+import { ActivityIndicator, Text, View } from 'react-native'
+import { short, usdShort } from '../lib/analysis'
+import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
+import { loc, t, tp } from '../lib/i18n'
+import { C, F, S } from '../theme'
+import { CALC, FATO, Mono, SectionHead, Tap } from './ui'
+
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+const USDT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
+const WSOL = 'So11111111111111111111111111111111111111112'
+const SOURCE: Record<string, string> = { JUPITER: 'Jupiter', PUMP_FUN: 'pump.fun', PUMP_AMM: 'PumpSwap', RAYDIUM: 'Raydium', RAYDIUM_LAUNCHLAB: 'LaunchLab', ORCA: 'Orca', METEORA: 'Meteora', OKX_DEX_ROUTER: 'OKX', PHANTOM: 'Phantom' }
+const srcName = (s: string) => SOURCE[s] ?? (s.startsWith('RAYDIUM') ? 'Raydium' : s.startsWith('METEORA') ? 'Meteora' : s.startsWith('ORCA') ? 'Orca' : t('sem app identificado'))
+/** Nomes que golpistas copiam, com o endereço verdadeiro de cada um. */
+const REAL: Record<string, string> = { USDC, USDT, SOL: WSOL, WSOL, JUP: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' }
+const isFake = (m: string) => {
+  const sym = symbolOf('solana', m).toUpperCase()
+  return !!REAL[sym] && REAL[sym] !== m
+}
+const nameOf = (m: string) => symbolOf('solana', m) + (isFake(m) ? ' ' + t('(falso)') : '')
+
+type Line = { mark: string; text: string }
+type Ch = { at: number; title: string; lines: Line[]; color?: string; token?: string }
+type Pos = { mint: string; buyUsd: number; sellUsd: number; boughtAmt: number; soldAmt: number; n: number; last: number }
+
+const dateOf = (ms: number) => {
+  const d = new Date(ms)
+  const sameYear = d.getFullYear() === new Date().getFullYear()
+  return d.toLocaleDateString(loc(), sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase()
+}
+const solTxt = (v: number) => `${v.toLocaleString(loc(), { maximumFractionDigits: v < 1 ? 3 : 2 })} SOL`
+
+/** Monta os capítulos só com os eventos. `solAt` dá o preço do SOL em dólar no dia. */
+export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number) => number) {
+  const list: Ch[] = []
+  const evs = [...ev].sort((a, b) => a[0] - b[0])
+  if (!evs.length) return { list, verdict: null as null | { text: string; color: string } }
+  const first = evs[0][0] * 1000
+  const lastAt = evs[evs.length - 1][0] * 1000
+  const days = Math.max(1, Math.round((lastAt - first) / 86400_000))
+
+  // 1. A primeira página
+  list.push({
+    at: first,
+    title: t('A primeira página'),
+    lines: [
+      { mark: FATO, text: tp(evs.length, 'O livro começa aqui: {n} transação em {d} dias.', 'O livro começa aqui: {n} transações em {d} dias.', { d: days }) },
+      ...(more ? [{ mark: FATO, text: t('Há transações mais antigas que este livro não alcança (ele lê as 300 mais recentes).') }] : []),
+    ],
+  })
+
+  // Posições pelas trocas com dinheiro (USDC, USDT ou SOL) do outro lado.
+  const pos = new Map<string, Pos>()
+  const bought = new Set<string>()
+  const bySrc = new Map<string, number>()
+  const byDay = new Map<string, { n: number; at: number }>()
+  const tradedN = new Map<string, number>()
+  let swaps = 0
+  let feeSol = 0
+  for (const e of evs) {
+    const [ts, kind, src, sol, fee, tokens] = e
+    feeSol += fee
+    if (kind !== 'swap') continue
+    swaps++
+    bySrc.set(srcName(src), (bySrc.get(srcName(src)) ?? 0) + 1)
+    const day = new Date(ts * 1000).toDateString()
+    byDay.set(day, { n: (byDay.get(day)?.n ?? 0) + 1, at: ts * 1000 })
+    const px = solAt(ts * 1000)
+    let cash = 0
+    let hasCashToken = false
+    const others: [string, number][] = []
+    for (const [m, v] of tokens) {
+      if (m === USDC || m === USDT) ((cash += v), (hasCashToken = true))
+      else if (m === WSOL) ((cash += v * px), (hasCashToken = true))
+      else others.push([m, v])
+    }
+    if (!hasCashToken || Math.abs(sol) > 0.005) cash += sol * px
+    for (const [m, v] of others) {
+      tradedN.set(m, (tradedN.get(m) ?? 0) + 1)
+      if (v > 0) bought.add(m)
+    }
+    if (others.length !== 1 || Math.abs(cash) < 0.01) continue
+    const [m, v] = others[0]
+    const p = pos.get(m) ?? { mint: m, buyUsd: 0, sellUsd: 0, boughtAmt: 0, soldAmt: 0, n: 0, last: 0 }
+    if (v > 0 && cash < 0) ((p.buyUsd += -cash), (p.boughtAmt += v))
+    else if (v < 0 && cash > 0) ((p.sellUsd += cash), (p.soldAmt += -v))
+    p.n++
+    p.last = ts * 1000
+    pos.set(m, p)
+  }
+
+  // 2. O que chegou
+  const rec = evs.filter((e) => e[1] === 'receive')
+  if (rec.length) {
+    const sol = rec.reduce((s, e) => s + Math.max(0, e[3]), 0)
+    const mints = new Set(rec.flatMap((e) => e[5].filter(([, v]) => v > 0).map(([m]) => m)))
+    const unasked = [...mints].filter((m) => !bought.has(m) && m !== USDC && m !== USDT && m !== WSOL)
+    const from = new Map<string, number>()
+    for (const e of rec) if (e[6]) from.set(e[6], (from.get(e[6]) ?? 0) + 1)
+    const top = [...from].sort((a, b) => b[1] - a[1])[0]
+    const lines: Line[] = [{ mark: FATO, text: tp(rec.length, '{n} recebimento: {s} e {k} tokens diferentes.', '{n} recebimentos: {s} e {k} tokens diferentes.', { s: solTxt(sol), k: mints.size }) }]
+    if (top && top[1] > 1) lines.push({ mark: FATO, text: t('Quem mais mandou: {a} ({n} vezes).', { a: short(top[0]), n: top[1] }) })
+    if (unasked.length) lines.push({ mark: CALC, text: tp(unasked.length, '{n} token chegou sem você ter comprado ({s}). Pode ser airdrop ou propaganda: não abra links que venham com ele.', '{n} tokens chegaram sem você ter comprado ({s}). Podem ser airdrop ou propaganda: não abra links que venham com eles.', { s: unasked.slice(0, 3).map((m) => nameOf(m)).join(', ') }) })
+    list.push({ at: rec[0][0] * 1000, title: t('O que chegou'), lines, color: unasked.length ? C.gold : undefined })
+  }
+
+  // 3. As trocas
+  if (swaps) {
+    const firstSwap = evs.find((e) => e[1] === 'swap')!
+    const srcs = [...bySrc].sort((a, b) => b[1] - a[1]).slice(0, 3)
+    const busiest = [...byDay.values()].sort((a, b) => b.n - a.n)[0]
+    const most = [...tradedN].sort((a, b) => b[1] - a[1])[0]
+    const lines: Line[] = [
+      { mark: FATO, text: tp(swaps, '{n} troca. Onde: {w}.', '{n} trocas. Onde: {w}.', { w: srcs.map(([k, v]) => `${k} ${Math.round((v / swaps) * 100)}%`).join(' · ') }) },
+    ]
+    if (busiest && busiest.n > 2) lines.push({ mark: FATO, text: t('Dia mais agitado: {d}, com {n} trocas.', { d: dateOf(busiest.at), n: busiest.n }) })
+    if (most && most[1] > 2) lines.push({ mark: FATO, text: t('Token mais negociado: {s} ({n} trocas).', { s: nameOf(most[0]), n: most[1] }) })
+    list.push({ at: firstSwap[0] * 1000, title: t('As trocas'), lines, token: most && most[1] > 2 ? most[0] : undefined })
+  }
+
+  // 4 e 5. Melhor e pior tacada: ganho nas vendas pelo custo médio.
+  const results = [...pos.values()]
+    .filter((p) => p.boughtAmt > 0 && p.soldAmt > 0)
+    .map((p) => {
+      const sold = Math.min(p.soldAmt, p.boughtAmt)
+      const cost = (p.buyUsd / p.boughtAmt) * sold
+      const sellPart = p.sellUsd * (sold / p.soldAmt)
+      return { ...p, cost, got: sellPart, r: sellPart - cost }
+    })
+    .filter((p) => p.cost >= 1)
+  const best = [...results].sort((a, b) => b.r - a.r)[0]
+  const worst = [...results].sort((a, b) => a.r - b.r)[0]
+  if (best && best.r > 0)
+    list.push({
+      at: best.last,
+      title: t('A melhor tacada'),
+      color: C.green,
+      token: best.mint,
+      lines: [{ mark: CALC, text: t('+{r} em {s}: pagou {a} pela parte vendida e recebeu {b}.', { r: usdShort(best.r), s: nameOf(best.mint), a: usdShort(best.cost), b: usdShort(best.got) }) }],
+    })
+  if (worst && worst.r < 0)
+    list.push({
+      at: worst.last,
+      title: t('A pior tacada'),
+      color: C.red,
+      token: worst.mint,
+      lines: [{ mark: CALC, text: t('−{r} em {s}: pagou {a} pela parte vendida e recebeu {b}.', { r: usdShort(-worst.r), s: nameOf(worst.mint), a: usdShort(worst.cost), b: usdShort(worst.got) }) }],
+    })
+
+  // 6. O que saiu
+  const sent = evs.filter((e) => e[1] === 'send')
+  if (sent.length) {
+    const sol = sent.reduce((s, e) => s + Math.max(0, -e[3]), 0)
+    const to = new Map<string, number>()
+    for (const e of sent) if (e[6]) to.set(e[6], (to.get(e[6]) ?? 0) + 1)
+    const top = [...to].sort((a, b) => b[1] - a[1])[0]
+    const sentMints = new Set(sent.flatMap((e) => e[5].filter(([, v]) => v < 0).map(([m]) => m)))
+    const what = [sol >= 0.001 ? solTxt(sol) : '', sentMints.size ? tp(sentMints.size, '{n} token ({s})', '{n} tokens ({s})', { s: [...sentMints].slice(0, 3).map(nameOf).join(', ') }) : ''].filter(Boolean).join(' ' + t('e') + ' ')
+    const lines: Line[] = [{ mark: FATO, text: tp(sent.length, '{n} envio: {s}.', '{n} envios: {s}.', { s: what || solTxt(0) }) }]
+    if (top) lines.push({ mark: FATO, text: t('Para quem mais foi: {a} ({n} vezes).', { a: short(top[0]), n: top[1] }) })
+    list.push({ at: sent[0][0] * 1000, title: t('O que saiu'), lines })
+  }
+
+  // Nomes copiados: tokens com nome de moeda conhecida, mas outro endereço.
+  const fakes = new Map<string, number>()
+  for (const e of evs) for (const [m] of e[5]) if (isFake(m) && !fakes.has(m)) fakes.set(m, e[0] * 1000)
+  if (fakes.size) {
+    const [m0, at0] = [...fakes][0]
+    list.push({
+      at: at0,
+      title: t('Nomes copiados'),
+      color: C.red,
+      token: m0,
+      lines: [...fakes.keys()].slice(0, 3).map((m) => ({ mark: FATO, text: t('O token {a} se chama {s}, mas não é o {s} verdadeiro: o endereço é outro. Confira antes de trocar.', { a: short(m), s: symbolOf('solana', m) }) })),
+    })
+  }
+
+  // 7. Limpeza e custos
+  const burns = evs.filter((e) => e[1] === 'burn').length
+  if (feeSol > 0 || burns) {
+    const lines: Line[] = []
+    if (feeSol > 0) lines.push({ mark: FATO, text: t('{s} em taxas de rede (≈ {u} hoje).', { s: solTxt(feeSol), u: usdShort(feeSol * solAt(Date.now())) }) })
+    if (burns) lines.push({ mark: FATO, text: tp(burns, '{n} queima de token (limpeza da carteira).', '{n} queimas de token (limpeza da carteira).') })
+    list.push({ at: lastAt, title: t('Os custos do caminho'), lines })
+  }
+
+  list.sort((a, b) => a.at - b.at)
+  const total = results.reduce((s, p) => s + p.r, 0)
+  const verdict = results.length
+    ? {
+        text:
+          total >= 0
+            ? t('Nas vendas destes {d} dias, ganhou ≈ {v} em {n} tokens.', { d: days, v: usdShort(total), n: results.length })
+            : t('Nas vendas destes {d} dias, perdeu ≈ {v} em {n} tokens.', { d: days, v: usdShort(-total), n: results.length }),
+        color: total >= 0 ? C.green : C.red,
+      }
+    : { text: swaps ? t('Ainda não vendeu nada com dinheiro do outro lado nestes {d} dias.', { d: days }) : t('Nenhuma troca nestes {d} dias.', { d: days }), color: C.ink }
+  return { list, verdict }
+}
+
+export function WalletBook({ address }: { address: string }) {
+  const router = useRouter()
+  const [all, setAll] = useState(false)
+  const b = useAsync(() => loadBook(address), [address])
+  if (b.loading)
+    return (
+      <View style={{ paddingVertical: S.l, alignItems: 'center' }}>
+        <ActivityIndicator color={C.ink} />
+      </View>
+    )
+  if (!b.data) return null
+  const daily = b.data.solDaily
+  const solAt = (ms: number) => {
+    if (!daily.length) return 0
+    let best = daily[daily.length - 1][1]
+    for (const [d, p] of daily) if (d <= ms) best = p
+    return best
+  }
+  const { list, verdict } = bookChapters(b.data.events, b.data.more, solAt)
+  if (!list.length || !verdict) return null
+  const shown = all ? list : list.slice(0, 4)
+  return (
+    <View style={{ marginBottom: S.m }}>
+      <SectionHead title={t('O LIVRO DA CARTEIRA')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
+      <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
+        <Mono size={10} color={verdict.color} bold>{CALC} {t('RESUMO DO LIVRO')}</Mono>
+        <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
+      </View>
+      {shown.map((c, i) => (
+        <Tap key={c.title + i} disabled={!c.token} onPress={() => c.token && router.push({ pathname: '/token/[addr]', params: { addr: c.token } })} style={{ flexDirection: 'row', gap: S.s }}>
+          <View style={{ width: 54, alignItems: 'flex-end', paddingTop: 2 }}>
+            <Mono size={9.5} color={C.ink} bold>{dateOf(c.at)}</Mono>
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
+            {i < shown.length - 1 || !all ? <View style={{ flex: 1, width: 2, backgroundColor: C.line }} /> : null}
+          </View>
+          <View style={{ flex: 1, paddingBottom: S.m }}>
+            <Text style={{ fontFamily: F.serifSemi, fontSize: 15.5, color: c.color ?? C.ink }}>{c.title}{c.token ? ' ›' : ''}</Text>
+            {c.lines.map((l, j) => (
+              <Text key={j} style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 19, color: C.body, marginTop: 1 }}>
+                <Text style={{ color: l.mark === FATO ? C.green : C.gold }}>{l.mark} </Text>
+                {l.text}
+              </Text>
+            ))}
+          </View>
+        </Tap>
+      ))}
+      {list.length > 4 ? (
+        <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
+        </Tap>
+      ) : null}
+      <Mono size={9.5} style={{ marginTop: S.xs }}>{t('✓ FATO DA BLOCKCHAIN (LIDO PELA HELIUS) · ≈ CONTA DO PAPER TRAIL EM DÓLAR, COM O PREÇO DO SOL DE CADA DIA (COINGECKO). GANHO PELO CUSTO MÉDIO DA PARTE VENDIDA.')}</Mono>
+    </View>
+  )
+}
