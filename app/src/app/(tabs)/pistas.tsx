@@ -9,6 +9,7 @@ import { MyLabel, NoteLink, NoteText } from '../../components/WalletTags'
 import { Star } from '../../components/Star'
 import { FlowReading } from '../../components/FlowReading'
 import { Anatomy } from '../../components/Anatomy'
+import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
@@ -161,6 +162,12 @@ function TokenMode({ initial }: { initial?: string }) {
             />
           ) : null}
 
+          {dev || b0 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
+              {dsell ? <Explain term="graduar" /> : null}
+              {b0 ? <Explain term="bloco0" /> : null}
+            </View>
+          ) : null}
           {b0 ? (
             <View style={{ marginTop: S.m }}>
               <Note>

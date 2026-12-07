@@ -10,13 +10,14 @@ import { loc, t } from '../lib/i18n'
 import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
 import { power, supplyOf } from './Anatomy'
+import { Explain, type Term } from './Explain'
 import { flowOf } from './FlowReading'
 import { lineOf, times, turnoverOf } from './TokenPeriod'
 import { tokenUrl, xLength } from '../lib/links'
 import { ShareCase } from './ShareCase'
 import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
 
-type Ev = { pts: number; color: string; title: string; fact: string; next?: { label: string; wallets: string[]; title: string } }
+type Ev = { pts: number; color: string; title: string; fact: string; term?: Term; next?: { label: string; wallets: string[]; title: string } }
 
 export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null; token: string; onInvestigate?: (wallets: string[], title: string) => void }) {
   const ev: Ev[] = []
@@ -29,7 +30,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const devSold = moves.filter((m) => m.kind === 'sell').reduce((s, m) => s + m.usd, 0)
   const devBought = moves.filter((m) => m.kind === 'buy').reduce((s, m) => s + m.usd, 0)
   if (dev && dsell && dsell.seconds < 3600)
-    ev.push({ pts: 2, color: C.red, title: t('O criador vendeu logo depois de graduar'), fact: t('{n} depois da graduação, vendeu {v}.', { n: dsell.seconds < 120 ? t('{n} s', { n: dsell.seconds }) : t('{n} min', { n: Math.round(dsell.seconds / 60) }), v: usdShort(dsell.usd) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+    ev.push({ pts: 2, color: C.red, term: 'graduar', title: t('O criador vendeu logo depois de graduar'), fact: t('{n} depois da graduação, vendeu {v}.', { n: dsell.seconds < 120 ? t('{n} s', { n: dsell.seconds }) : t('{n} min', { n: Math.round(dsell.seconds / 60) }), v: usdShort(dsell.usd) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
   else if (dev && devSold >= 1000 && devSold >= devBought * 3) {
     const firstBuy = moves.find((m) => m.kind === 'buy')
     const firstSell = moves.find((m) => m.kind === 'sell')
@@ -41,20 +42,20 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   if (dev && dh >= 5) ev.push({ pts: 1, color: C.gold, title: t('O criador ainda tem muito'), fact: t('{p}% do total está com o criador: se ele vender, o preço sente.', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
 
   // Poderes do criador e oferta (tokenomics da CoinGecko)
-  if (power(r.info?.is_honeypot) === 'yes') ev.push({ pts: 3, color: C.red, title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
-  if (power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
-  if (power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
+  if (power(r.info?.is_honeypot) === 'yes') ev.push({ pts: 3, color: C.red, term: 'honeypot', title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
+  if (power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
+  if (power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
   const sup = supplyOf(r)
   if (sup && sup.share < 0.5) ev.push({ pts: 1, color: C.gold, title: t('A maior parte ainda não circula'), fact: t('Só {p} da oferta circula; o resto pode entrar no mercado depois.', { p: pct(sup.share, 0) }) })
 
   // Bloco 0
   const b0 = block0(r.curveTrades ?? [], dev)
   if (b0 && b0.buyers.length >= 3 && b0.soldLater >= b0.buyers.length / 2)
-    ev.push({ pts: 1, color: C.gold, title: t('Quem entrou no lançamento já saiu'), fact: t('{a} de {b} carteiras que compraram no primeiro bloco já venderam.', { a: b0.soldLater, b: b0.buyers.length }), next: { label: t('Investigar o bloco 0'), wallets: b0.buyers, title: t('Quem comprou no bloco do lançamento') } })
+    ev.push({ pts: 1, color: C.gold, term: 'bloco0', title: t('Quem entrou no lançamento já saiu'), fact: t('{a} de {b} carteiras que compraram no primeiro bloco já venderam.', { a: b0.soldLater, b: b0.buyers.length }), next: { label: t('Investigar o bloco 0'), wallets: b0.buyers, title: t('Quem comprou no bloco do lançamento') } })
 
   // Giro
   const tv = turnoverOf(r)
-  if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+  if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, term: 'wash', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
   else if (tv && tv.v.color === '#B5651D') ev.push({ pts: 1, color: '#B5651D', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
 
   // Fluxo recente
@@ -103,6 +104,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
               <Text style={{ color: C.green }}>{FATO} </Text>
               {e.fact}
             </Text>
+            {e.term ? <Explain term={e.term} /> : null}
             {e.next && onInvestigate ? <Link label={e.next.label} onPress={() => onInvestigate(e.next!.wallets, e.next!.title)} style={{ marginTop: 2 }} /> : null}
           </View>
         </View>

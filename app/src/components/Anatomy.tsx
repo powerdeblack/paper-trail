@@ -9,6 +9,7 @@ import { amountShort, pct, usdShort } from '../lib/analysis'
 import { getLang, loc, t } from '../lib/i18n'
 import type { TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
+import { Explain } from './Explain'
 import { Body, CALC, FATO, Mono, SectionHead } from './ui'
 
 const ORANGE = '#B5651D'
@@ -66,6 +67,11 @@ export function Anatomy({ r }: { r: TokenReport }) {
       <Power q={t('O criador pode fabricar mais tokens?')} a={mint} bad={t('Sim: pode aumentar a oferta e diluir quem tem.')} good={t('Não: ninguém pode criar mais.')} />
       <Power q={t('Alguém pode congelar a sua carteira?')} a={freeze} bad={t('Sim: o token pode ser travado na sua carteira.')} good={t('Não.')} />
       <Power q={t('Dá para vender depois de comprar?')} a={honey == null ? null : honey === 'yes' ? 'yes' : 'no'} bad={t('A CoinGecko marcou como honeypot: compra, mas não vende.')} good={t('Sim, não foi marcado como honeypot.')} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
+        <Explain term="mint" />
+        <Explain term="freeze" />
+        <Explain term="honeypot" />
+      </View>
       {dev != null ? (
         <Row k={t('Com o criador agora')} v={`${dev.toLocaleString(loc(), { maximumFractionDigits: 2 })}%`} color={dev >= 5 ? C.red : C.ink} />
       ) : null}

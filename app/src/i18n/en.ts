@@ -749,6 +749,22 @@ const en: Record<string, string> = {
   "LEITURA: PAPER TRAIL": "READING: PAPER TRAIL",
   "SINAL, NÃO ACUSAÇÃO": "A SIGNAL, NOT AN ACCUSATION",
   "GIRO 24 H ÷ VALOR": "24 H TURNOVER ÷ VALUE",
-  "10 MAIORES TÊM": "TOP 10 HOLD"
+  "10 MAIORES TÊM": "TOP 10 HOLD",
+  "graduar": "graduation",
+  "curva de lançamento": "launch curve",
+  "bloco 0": "block 0",
+  "honeypot": "a honeypot",
+  "autoridade de criação": "mint authority",
+  "congelamento": "freeze authority",
+  "wash trading": "wash trading",
+  "O que é {w}?": "What is {w}?",
+  "Tokens da pump.fun nascem numa curva de lançamento: o preço sobe sozinho a cada compra e ainda não existe uma pool de verdade. Quando o valor de mercado bate a meta, a curva se completa e o token \"gradua\": o dinheiro juntado vira uma pool aberta (PumpSwap ou Raydium) e ele passa a ser negociado como qualquer outro. É o momento de mais atenção, e quando o criador e os primeiros compradores costumam vender.": "pump.fun tokens are born on a launch curve: the price rises by itself with every buy and there is no real pool yet. When the market cap hits the target, the curve completes and the token \"graduates\": the money raised becomes an open pool (PumpSwap or Raydium) and it trades like any other token. It’s the moment of most attention, and when the creator and the first buyers usually sell.",
+  "Fase inicial dos tokens da pump.fun: quem compra e vende negocia direto com o contrato, e o preço sobe a cada compra. A porcentagem mostra quanto falta para graduar e virar uma pool aberta.": "The first phase of pump.fun tokens: buyers and sellers trade straight with the contract, and the price rises with every buy. The percentage shows how close it is to graduating into an open pool.",
+  "As carteiras que compraram no mesmo bloco da criação do token, na mesma fração de segundo. Gente comum não chega tão rápido: costumam ser robôs (snipers) ou carteiras ligadas ao próprio criador.": "The wallets that bought in the same block the token was created, in the same split second. Regular people aren’t that fast: they’re usually bots (snipers) or wallets tied to the creator.",
+  "Token-armadilha: o contrato deixa comprar, mas impede ou taxa quase 100% a venda. O dinheiro entra e não sai.": "A trap token: the contract lets you buy but blocks selling or taxes it near 100%. Money goes in and doesn’t come out.",
+  "A permissão de fabricar tokens novos. Se o criador ainda tem, pode aumentar a oferta quando quiser e diluir quem comprou. Em tokens sérios ela é renunciada.": "The permission to create new tokens. If the creator still has it, they can grow the supply whenever they want and dilute buyers. Serious tokens renounce it.",
+  "A permissão de congelar o token na carteira de alguém. Se está ativa, quem controla pode travar o seu saldo e você não consegue vender.": "The permission to freeze the token in someone’s wallet. If it’s active, whoever controls it can lock your balance and you can’t sell.",
+  "Comprar e vender para si mesmo (ou entre carteiras combinadas) para inflar o volume. O token parece movimentado, mas o dinheiro só está girando em círculo.": "Buying and selling to yourself (or between coordinated wallets) to inflate volume. The token looks busy, but the money is just going in circles.",
+  "Valor do token se todos os tokens que podem existir já estivessem circulando: preço × oferta total. Quando é bem maior que o valor de mercado, ainda há muito token para entrar.": "The token’s value if every token that can exist were already circulating: price × total supply. When it’s much bigger than the market cap, a lot of supply is still to come."
 }
 export default en

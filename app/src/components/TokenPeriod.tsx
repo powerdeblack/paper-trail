@@ -11,6 +11,7 @@ import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
 import { Body, CALC, Chevron, FATO, Mono, SectionHead, Tap } from './ui'
 import { useKinds } from '../lib/kinds'
+import { Explain, type Term } from './Explain'
 import { KindTag, MyLabel, notPerson } from './WalletTags'
 
 export const PERIODS = [3, 7, 16, 30] as const
@@ -121,6 +122,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         <Small label={`${FATO} ${t('DINHEIRO QUE GIROU EM 24 H')}`} value={usdShort(m.vol24)} />
         <Small label={`${FATO} ${capName.toUpperCase()}`} value={usdShort(capNow)} border />
       </View>
+      {!m.mcap ? <Explain term="fdv" /> : null}
 
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('QUEM FEZ ESSE GIRO')}</Mono>
       <Fact k={`${FATO} ${t('Carteiras diferentes')}`} v={m.traders24.toLocaleString(loc())} />
@@ -153,6 +155,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
       <View style={{ marginTop: S.m, backgroundColor: v.color + '14', borderLeftWidth: 4, borderLeftColor: v.color, padding: S.s, borderRadius: 4 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: v.color }}>{CALC} {v.title}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
+        {v.color === C.red ? <Explain term="wash" /> : null}
       </View>
       <Mono size={9.5} style={{ marginTop: S.xs }}>
         {t('GIRO, VALOR E CARTEIRAS: COINGECKO · CONTAS E LEITURA: PAPER TRAIL · É UM SINAL, NÃO UMA PROVA')}
@@ -283,12 +286,12 @@ export function Holders({ r, dev, onPick }: { r: TokenReport; dev?: string | nul
 
 /** História do token em fatos curtos, cada um com a origem. */
 export function Story({ r }: { r: TokenReport }) {
-  const facts: { k: string; v: string }[] = []
+  const facts: { k: string; v: string; term?: Term }[] = []
   const born = (r.pools ?? []).map((p) => p.createdAt).filter(Boolean).sort()[0]
   if (born) facts.push({ k: t('NASCEU'), v: t('primeira pool em {d}', { d: date(born) }) })
   const lp = r.info?.launchpad_details
-  if (lp?.completed && lp.completed_at) facts.push({ k: t('GRADUOU'), v: t('saiu da curva da pump.fun em {d}', { d: date(lp.completed_at) }) })
-  else if (lp && !lp.completed) facts.push({ k: t('NA CURVA'), v: t('{p}% do caminho para graduar na pump.fun', { p: Math.round(lp.graduation_percentage) }) })
+  if (lp?.completed && lp.completed_at) facts.push({ term: 'graduar', k: t('GRADUOU'), v: t('saiu da curva da pump.fun em {d}', { d: date(lp.completed_at) }) })
+  else if (lp && !lp.completed) facts.push({ term: 'curva', k: t('NA CURVA'), v: t('{p}% do caminho para graduar na pump.fun', { p: Math.round(lp.graduation_percentage) }) })
   const co = r.coin
   if (co?.ath && co.athDate) {
     facts.push({ k: t('PICO'), v: t('{p} em {d}', { p: price(co.ath), d: date(co.athDate) }) + (co.athChange != null ? ' · ' + t('hoje {c}% abaixo', { c: Math.abs(co.athChange).toLocaleString(loc(), { maximumFractionDigits: 0 }) }) : '') })
@@ -309,7 +312,10 @@ export function Story({ r }: { r: TokenReport }) {
       {facts.map((f) => (
         <View key={f.k} style={{ flexDirection: 'row', gap: S.m, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
           <Mono size={TS.label} color={C.ink} style={{ width: 92 }}>{f.k}</Mono>
-          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink }}>{f.v}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: F.sans, fontSize: 14, color: C.ink }}>{f.v}</Text>
+            {f.term ? <Explain term={f.term} /> : null}
+          </View>
         </View>
       ))}
     </>

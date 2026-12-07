@@ -749,6 +749,22 @@ const es: Record<string, string> = {
   "LEITURA: PAPER TRAIL": "LECTURA: PAPER TRAIL",
   "SINAL, NÃO ACUSAÇÃO": "SEÑAL, NO ACUSACIÓN",
   "GIRO 24 H ÷ VALOR": "VOLUMEN 24 H ÷ VALOR",
-  "10 MAIORES TÊM": "LAS 10 MAYORES TIENEN"
+  "10 MAIORES TÊM": "LAS 10 MAYORES TIENEN",
+  "graduar": "graduar",
+  "curva de lançamento": "curva de lanzamiento",
+  "bloco 0": "bloque 0",
+  "honeypot": "honeypot",
+  "autoridade de criação": "autoridad de creación",
+  "congelamento": "congelamiento",
+  "wash trading": "wash trading",
+  "O que é {w}?": "¿Qué es {w}?",
+  "Tokens da pump.fun nascem numa curva de lançamento: o preço sobe sozinho a cada compra e ainda não existe uma pool de verdade. Quando o valor de mercado bate a meta, a curva se completa e o token \"gradua\": o dinheiro juntado vira uma pool aberta (PumpSwap ou Raydium) e ele passa a ser negociado como qualquer outro. É o momento de mais atenção, e quando o criador e os primeiros compradores costumam vender.": "Los tokens de pump.fun nacen en una curva de lanzamiento: el precio sube solo con cada compra y todavía no hay un pool de verdad. Cuando la capitalización llega a la meta, la curva se completa y el token \"se gradúa\": el dinero juntado se convierte en un pool abierto (PumpSwap o Raydium) y se negocia como cualquier otro. Es el momento de más atención, y cuando el creador y los primeros compradores suelen vender.",
+  "Fase inicial dos tokens da pump.fun: quem compra e vende negocia direto com o contrato, e o preço sobe a cada compra. A porcentagem mostra quanto falta para graduar e virar uma pool aberta.": "Fase inicial de los tokens de pump.fun: quien compra y vende negocia directo con el contrato, y el precio sube con cada compra. El porcentaje muestra cuánto falta para graduarse y convertirse en un pool abierto.",
+  "As carteiras que compraram no mesmo bloco da criação do token, na mesma fração de segundo. Gente comum não chega tão rápido: costumam ser robôs (snipers) ou carteiras ligadas ao próprio criador.": "Las billeteras que compraron en el mismo bloque de la creación del token, en la misma fracción de segundo. La gente común no llega tan rápido: suelen ser bots (snipers) o billeteras ligadas al propio creador.",
+  "Token-armadilha: o contrato deixa comprar, mas impede ou taxa quase 100% a venda. O dinheiro entra e não sai.": "Token trampa: el contrato deja comprar, pero impide o cobra casi el 100% en la venta. El dinero entra y no sale.",
+  "A permissão de fabricar tokens novos. Se o criador ainda tem, pode aumentar a oferta quando quiser e diluir quem comprou. Em tokens sérios ela é renunciada.": "El permiso de fabricar tokens nuevos. Si el creador aún lo tiene, puede aumentar la oferta cuando quiera y diluir a quien compró. En tokens serios se renuncia.",
+  "A permissão de congelar o token na carteira de alguém. Se está ativa, quem controla pode travar o seu saldo e você não consegue vender.": "El permiso de congelar el token en la billetera de alguien. Si está activo, quien lo controla puede bloquear tu saldo y no puedes vender.",
+  "Comprar e vender para si mesmo (ou entre carteiras combinadas) para inflar o volume. O token parece movimentado, mas o dinheiro só está girando em círculo.": "Comprar y vender a uno mismo (o entre billeteras coordinadas) para inflar el volumen. El token parece activo, pero el dinero solo gira en círculo.",
+  "Valor do token se todos os tokens que podem existir já estivessem circulando: preço × oferta total. Quando é bem maior que o valor de mercado, ainda há muito token para entrar.": "Valor del token si todos los tokens que pueden existir ya circularan: precio × oferta total. Cuando es mucho mayor que la capitalización, aún falta mucho token por entrar."
 }
 export default es

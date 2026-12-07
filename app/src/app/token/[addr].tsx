@@ -1,5 +1,6 @@
 import { Star } from '../../components/Star'
 import { Anatomy } from '../../components/Anatomy'
+import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -100,6 +101,7 @@ export default function Ficha() {
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4DCCD', marginTop: 6 }}>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: C.ink, width: `${Math.min(100, lp.graduation_percentage)}%` }} />
                 </View>
+                <Explain term={lp.completed ? 'graduar' : 'curva'} />
                 <Mono size={10.5} style={{ marginTop: 6 }}>
                   {lp.completed_at ? t('GRADUOU {d} → PUMPSWAP', { d: new Date(lp.completed_at).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' }).toUpperCase() }) : t('AINDA NA CURVA')}
                 </Mono>
