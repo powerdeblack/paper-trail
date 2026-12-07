@@ -3,6 +3,7 @@
  * uma evidência numerada, com os pontos que soma ao nível de atenção e o próximo passo para investigar.
  * O nível é a soma dos pontos, à vista: não é acusação nem recomendação.
  */
+import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
@@ -11,13 +12,15 @@ import { C, F, S, TS } from '../theme'
 import { power, supplyOf } from './Anatomy'
 import { flowOf } from './FlowReading'
 import { lineOf, times, turnoverOf } from './TokenPeriod'
-import { shareOnX, tokenUrl, xLength } from '../lib/links'
+import { tokenUrl, xLength } from '../lib/links'
+import { ShareCase } from './ShareCase'
 import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
 
 type Ev = { pts: number; color: string; title: string; fact: string; next?: { label: string; wallets: string[]; title: string } }
 
 export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null; token: string; onInvestigate?: (wallets: string[], title: string) => void }) {
   const ev: Ev[] = []
+  const [sharing, setSharing] = useState(false)
   const dev = r.info?.developer_address ?? null
 
   // Criador
@@ -109,11 +112,31 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           {t('O criador não vendeu, o giro está dentro do comum, as vendas recentes não vêm de poucas mãos e nenhuma carteira domina. Os detalhes estão abaixo.')}
         </Text>
       ) : null}
-      <Tap onPress={() => shareOnX(postOf(r.info?.symbol ?? short(token), level.text, ev, token))} accessibilityRole="button" accessibilityLabel={t('Compartilhar a trilha no X')}
+      <Tap onPress={() => setSharing(true)} accessibilityRole="button" accessibilityLabel={t('Compartilhar a trilha no X')}
         style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.s, paddingVertical: 11, borderRadius: 8, backgroundColor: C.ink }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.paper }}>𝕏</Text>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Compartilhar a trilha no X')}</Text>
       </Tap>
+      {sharing ? (
+        <ShareCase
+          visible
+          onClose={() => setSharing(false)}
+          card={{
+            symbol: r.info?.symbol ?? short(token),
+            name: r.info?.name ?? '',
+            token,
+            level,
+            score,
+            ev,
+            stats: [
+              ...(tv ? [{ k: t('GIRO 24 H ÷ VALOR'), v: times(tv.ratio24), color: tv.ratio24 >= 1 ? C.red : C.ink }] : []),
+              ...(top10 ? [{ k: t('10 MAIORES TÊM'), v: `${top10.toLocaleString(loc(), { maximumFractionDigits: 1 })}%`, color: top10 >= 50 ? C.red : C.ink }] : []),
+              ...(ch != null ? [{ k: t('PREÇO EM {d} DIAS', { d: days }), v: `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 0)}`, color: ch >= 0 ? C.green : C.red }] : []),
+            ],
+            post: postOf(r.info?.symbol ?? short(token), level.text, ev, token),
+          }}
+        />
+      ) : null}
       <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
     </View>
   )
@@ -127,11 +150,19 @@ function postOf(symbol: string, level: string, ev: Ev[], token: string) {
   const head = t('🔎 Trilha do papel de ${s}', { s: symbol.toUpperCase() }) + '\n' + `${level} · ${ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}`
   const url = tokenUrl(token)
   const foot = t('Dados: @coingecko_api · leitura: Paper Trail') + (url ? '\n' + url : '')
-  const lines = ev.map((e) => `• ${e.title}: ${e.fact.replace(/\.$/, '')}`)
+  const full = ev.map((e) => `• ${e.title}: ${e.fact.replace(/\.$/, '')}`)
+  const short_ = ev.map((e) => `• ${e.title}`)
   const build = (ls: string[]) => [head, ls.join('\n'), foot].filter(Boolean).join('\n\n')
-  let ls = lines.slice(0, 3)
-  while (ls.length > 1 && xLength(build(ls)) > 280) ls = ls.slice(0, -1)
-  if (ls.length && xLength(build(ls)) > 280) {
+  const fits = (ls: string[]) => xLength(build(ls)) <= 280
+  // Primeiro tenta todas só com o título; depois troca títulos por linhas completas enquanto couber.
+  let ls = short_.slice(0, 5)
+  while (ls.length > 1 && !fits(ls)) ls = ls.slice(0, -1)
+  for (let i = 0; i < ls.length; i++) {
+    const tryLs = [...ls]
+    tryLs[i] = full[i]
+    if (fits(tryLs)) ls = tryLs
+  }
+  if (ls.length && !fits(ls)) {
     const room = 280 - xLength(build([''])) - 1
     ls = [[...ls[0]].slice(0, Math.max(10, room)).join('') + '…']
   }

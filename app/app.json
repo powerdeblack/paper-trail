@@ -39,7 +39,8 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/withShareQueries"
     ],
     "icon": "./assets/icon.png"
   }

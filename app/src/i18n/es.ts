@@ -589,7 +589,7 @@ const es: Record<string, string> = {
   "ATENÇÃO ALTA": "ATENCIÓN ALTA",
   "ATENÇÃO MÉDIA": "ATENCIÓN MEDIA",
   "ATENÇÃO BAIXA": "ATENCIÓN BAJA",
-  "QUADRO DO CASO": "CUADRO DEL CASO",
+  "QUADRO DO CASO": "TABLERO DEL CASO",
   "1 evidência": "1 evidencia",
   "{n} evidências": "{n} evidencias",
   "Nada fora do comum": "Nada fuera de lo común",
@@ -738,6 +738,17 @@ const es: Record<string, string> = {
   "Entrar": "Entrar",
   "UMA CARTEIRA, UM VOTO · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "UNA BILLETERA, UN VOTO · SOLO EL CONTEO ES PÚBLICO · TOCA DE NUEVO PARA QUITAR",
   "Investigador nº {n}": "Investigador n.º {n}",
-  "da comunidade Paper Trail": "de la comunidad Paper Trail"
+  "da comunidade Paper Trail": "de la comunidad Paper Trail",
+  "Não consegui montar a imagem. Tente só o texto.": "No pude armar la imagen. Prueba solo el texto.",
+  "PRÉVIA DA IMAGEM": "VISTA PREVIA DE LA IMAGEN",
+  "Postar no X com a imagem": "Publicar en X con la imagen",
+  "Outros apps": "Otras apps",
+  "Só o texto no X": "Solo el texto en X",
+  "{s} pontos": "{s} puntos",
+  "DADOS: COINGECKO API": "DATOS: COINGECKO API",
+  "LEITURA: PAPER TRAIL": "LECTURA: PAPER TRAIL",
+  "SINAL, NÃO ACUSAÇÃO": "SEÑAL, NO ACUSACIÓN",
+  "GIRO 24 H ÷ VALOR": "VOLUMEN 24 H ÷ VALOR",
+  "10 MAIORES TÊM": "LAS 10 MAYORES TIENEN"
 }
 export default es

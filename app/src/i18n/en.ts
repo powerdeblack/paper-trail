@@ -738,6 +738,17 @@ const en: Record<string, string> = {
   "Entrar": "Sign in",
   "UMA CARTEIRA, UM VOTO · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR": "ONE WALLET, ONE VOTE · ONLY THE COUNT IS PUBLIC · TAP AGAIN TO REMOVE",
   "Investigador nº {n}": "Investigator #{n}",
-  "da comunidade Paper Trail": "of the Paper Trail community"
+  "da comunidade Paper Trail": "of the Paper Trail community",
+  "Não consegui montar a imagem. Tente só o texto.": "Couldn’t build the image. Try text only.",
+  "PRÉVIA DA IMAGEM": "IMAGE PREVIEW",
+  "Postar no X com a imagem": "Post on X with the image",
+  "Outros apps": "Other apps",
+  "Só o texto no X": "Text only on X",
+  "{s} pontos": "{s} points",
+  "DADOS: COINGECKO API": "DATA: COINGECKO API",
+  "LEITURA: PAPER TRAIL": "READING: PAPER TRAIL",
+  "SINAL, NÃO ACUSAÇÃO": "A SIGNAL, NOT AN ACCUSATION",
+  "GIRO 24 H ÷ VALOR": "24 H TURNOVER ÷ VALUE",
+  "10 MAIORES TÊM": "TOP 10 HOLD"
 }
 export default en
