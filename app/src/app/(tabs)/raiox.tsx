@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { Anchor, SectionScroll } from '../../components/Sections'
 import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Card, Chevron, TapCard, Foot, Mono, SectionHead, Tag } from '../../components/ui'
@@ -20,7 +21,8 @@ export default function RaioX() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+      <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+        <Anchor id="search" label={t('Busca')} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Mercado")}</Text>
         <Body style={{ marginTop: S.xs }}>{t("O que está esquentando e esfriando na Solana. Busque um token pelo nome ou cole o endereço do contrato.")}</Body>
 
@@ -28,6 +30,7 @@ export default function RaioX() {
           <TokenSearch onPick={open}>
           <>
             <Categories onPick={open} />
+            <Anchor id="saved" label={t('Salvos')} />
             <SectionHead title={t('SEUS TOKENS SALVOS')} right={stars.length ? `★ ${stars.length}` : undefined} />
             {stars.length ? (
               stars.map((tk) => (
@@ -53,7 +56,7 @@ export default function RaioX() {
           </TokenSearch>
         </View>
         <Foot>{t("DADOS: COINGECKO · NÃO É RECOMENDAÇÃO DE INVESTIMENTO")}</Foot>
-      </ScrollView>
+      </SectionScroll>
     </View>
   )
 }

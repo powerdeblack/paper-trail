@@ -38,7 +38,7 @@ const dateOf = (ms: number) => {
 const solTxt = (v: number) => `${v.toLocaleString(loc(), { maximumFractionDigits: v < 1 ? 3 : 2 })} SOL`
 
 /** Monta os capítulos só com os eventos. `solAt` dá o preço do SOL em dólar no dia. */
-export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number) => number) {
+export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number) => number, kept = 0) {
   const list: Ch[] = []
   const evs = [...ev].sort((a, b) => a[0] - b[0])
   if (!evs.length) return { list, verdict: null as null | { text: string; color: string } }
@@ -53,6 +53,7 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
     lines: [
       { mark: FATO, text: tp(evs.length, 'O livro começa aqui: {n} transação em {d} dias.', 'O livro começa aqui: {n} transações em {d} dias.', { d: days }) },
       ...(more ? [{ mark: FATO, text: t('Há transações mais antigas que este livro não alcança (ele lê as 300 mais recentes).') }] : []),
+      ...(kept ? [{ mark: FATO, text: tp(kept, '{n} delas a rede já não mostra: estava guardada neste celular.', '{n} delas a rede já não mostra: estavam guardadas neste celular.') }] : []),
     ],
   })
 
@@ -223,7 +224,7 @@ export function WalletBook({ address }: { address: string }) {
     for (const [d, p] of daily) if (d <= ms) best = p
     return best
   }
-  const { list, verdict } = bookChapters(b.data.events, b.data.more, solAt)
+  const { list, verdict } = bookChapters(b.data.events, b.data.more, solAt, b.data.kept)
   if (!list.length || !verdict) return null
   const shown = all ? list : list.slice(0, 4)
   return (
@@ -258,6 +259,10 @@ export function WalletBook({ address }: { address: string }) {
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
         </Tap>
       ) : null}
+      <Mono size={9.5} style={{ marginTop: S.xs }}>
+        {t('O LIVRO É GUARDADO SÓ NESTE CELULAR E CRESCE A CADA VISITA: O QUE A REDE APAGA DA VITRINE CONTINUA AQUI.')}
+        {b.data.keptSince ? ' ' + t('GUARDANDO DESDE {d}.', { d: dateOf(b.data.keptSince) }) : ''}
+      </Mono>
       <Mono size={9.5} style={{ marginTop: S.xs }}>{t('✓ FATO DA BLOCKCHAIN (LIDO PELA HELIUS) · ≈ CONTA DO PAPER TRAIL EM DÓLAR, COM O PREÇO DO SOL DE CADA DIA (COINGECKO). GANHO PELO CUSTO MÉDIO DA PARTE VENDIDA.')}</Mono>
     </View>
   )

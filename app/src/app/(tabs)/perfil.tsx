@@ -1,4 +1,6 @@
 import { getBase58Decoder, getBase64Decoder, getBase64Encoder } from '@solana/kit'
+import { forgetBooks } from '../../lib/data'
+import { Anchor, SectionScroll } from '../../components/Sections'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
@@ -92,6 +94,7 @@ async function smallPhoto(uri: string) {
 
 export default function Perfil() {
   const insets = useSafeAreaInsets()
+  const [forgot, setForgot] = useState(false)
   const { profile, update, addWallet, removeWallet, signIn, signOut, eraseCloud, cloudState } = useProfile()
   const mw = useMobileWallet() as any
   const walletSignIn = useWalletSignIn()
@@ -128,7 +131,7 @@ export default function Perfil() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+      <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Perfil')}</Text>
 
         {/* Quem é você */}
@@ -156,6 +159,7 @@ export default function Perfil() {
         </View>
 
         {/* Entrar com a carteira */}
+        <Anchor id="signin" label={t('Entrar')} />
         <SectionHead title={t('ENTRAR')} />
         {owner ? (
           <Card style={{ borderColor: C.green, borderWidth: 1.5 }}>
@@ -231,6 +235,7 @@ export default function Perfil() {
         )}
 
         {/* Dossiê */}
+        <Anchor id="dossie" label={t('Meu dossiê')} />
         <SectionHead title={t('MEU DOSSIÊ')} right={String(profile.wallets.length)} />
         {profile.wallets.length === 0 ? <Body color={C.mute}>{t('Nenhuma carteira ainda. Entre com a carteira ou cole um endereço abaixo.')}</Body> : null}
         {profile.wallets.map((w) => (
@@ -284,9 +289,12 @@ export default function Perfil() {
         </View>
 
         {/* Idioma */}
+        <Anchor id="badges" label={t('Insígnias')} />
         <Badges member={member} seeker={seeker} signed={!!owner} />
+        <Anchor id="notebook" label={t('Caderno')} />
         <Notebook />
 
+        <Anchor id="settings" label={t('Ajustes')} />
         <SectionHead title={t('IDIOMA')} />
         <View style={{ flexDirection: 'row', gap: S.s, flexWrap: 'wrap' }}>
           {LANGS.map((l) => {
@@ -319,8 +327,18 @@ export default function Perfil() {
         <Body size={TS.small} color={C.mute} style={{ marginTop: S.s }}>
           {t('As notificações no celular chegam numa próxima versão: precisam de um serviço que acompanhe as carteiras o tempo todo. As regras já ficam salvas.')}
         </Body>
+        <SectionHead title={t('HISTÓRICO GUARDADO')} />
+        <Body size={TS.small}>{t('O livro de cada carteira que você abre fica guardado neste celular e cresce a cada visita, mesmo depois que a rede para de mostrar as transações antigas.')}</Body>
+        <Tap
+          onPress={() => {
+            forgetBooks().then(() => setForgot(true)).catch(() => {})
+          }}
+          accessibilityRole="button"
+          style={{ paddingVertical: 8 }}>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{forgot ? t('Histórico apagado deste celular.') : t('Apagar o histórico guardado') + ' ›'}</Text>
+        </Tap>
         <Foot coingecko={false}>{t('SALVO NESTE APARELHO E, SE VOCÊ ENTRAR, NA NUVEM LIGADO À CARTEIRA · O PAPER TRAIL NÃO GUARDA CHAVES')}</Foot>
-      </ScrollView>
+      </SectionScroll>
     </View>
   )
 }

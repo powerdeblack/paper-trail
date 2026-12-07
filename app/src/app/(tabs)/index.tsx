@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { Anchor, SectionScroll } from '../../components/Sections'
 import { WalletBook } from '../../components/WalletBook'
 import { Lockup } from '../../components/Logo'
 import { TokenIcon } from '../../components/TokenIcon'
@@ -66,7 +67,7 @@ export default function Carteira() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }}>
+      <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 40 }}>
           <Lockup size={30} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
@@ -97,6 +98,7 @@ export default function Carteira() {
           </TapCard>
         )}
 
+        <Anchor id="top" label={t('Início')} />
         <CreatorWatch />
 
         {/* Dossiê: as carteiras do usuário, ligadas */}
@@ -131,6 +133,7 @@ export default function Carteira() {
 
         {radar.data?.clues.length ? (
           <View style={{ marginTop: S.l + 4 }}>
+            <Anchor id="radar" label={t('Radar')} />
             <View style={{ position: 'absolute', right: 10, top: -14, zIndex: 2, backgroundColor: C.paper, paddingHorizontal: 4 }}>
               <Stamp text={t('PISTAS QUENTES')} rotate={3} />
             </View>
@@ -147,7 +150,7 @@ export default function Carteira() {
           </View>
         ) : null}
         <Foot>{t('PREÇOS, LIQUIDEZ E NEGOCIAÇÕES: COINGECKO · VALOR DE SAÍDA E RASTRO: CALCULADOS PELO PAPER TRAIL · NÃO É RECOMENDAÇÃO')}</Foot>
-      </ScrollView>
+      </SectionScroll>
       <Picker
         visible={picker}
         wallets={wallets}
@@ -311,6 +314,7 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
 function Part({ n: num, title, sub }: { n: string; title: string; sub: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: S.xl, marginBottom: S.s, paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
+      <Anchor id={'part-' + title} label={title.charAt(0) + title.slice(1).toLocaleLowerCase()} />
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.red }}>{num}</Text>
       <Mono size={TS.label + 0.5} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{title}</Mono>
       <Mono size={TS.label} style={{ flexShrink: 1 }}>{sub}</Mono>

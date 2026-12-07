@@ -2,12 +2,14 @@
 import { useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { C, F, S } from '../theme'
+import { Anchor } from './Sections'
 import { Mono, Tap } from './ui'
 
-export function Fold({ title, hint, children, open: start = false }: { title: string; hint?: string; children: ReactNode; open?: boolean }) {
+export function Fold({ title, hint, children, open: start = false, anchor }: { title: string; hint?: string; children: ReactNode; open?: boolean; anchor?: string }) {
   const [open, setOpen] = useState(start)
   return (
     <View style={{ marginTop: S.m }}>
+      {anchor ? <Anchor id={anchor} label={anchor} onJump={() => setOpen(true)} /> : null}
       <Tap onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title}
         style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 12, paddingHorizontal: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, backgroundColor: open ? C.ink : C.card }}>
         <View style={{ flex: 1 }}>

@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, Text, TextInput, View } from 'react-native'
@@ -43,7 +44,7 @@ export default function Pistas() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+      <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Siga o dinheiro')}</Text>
         <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, overflow: 'hidden' }} accessibilityRole="tablist">
           {(['token', 'wallet'] as const).map((m) => {
@@ -56,7 +57,7 @@ export default function Pistas() {
           })}
         </View>
         {mode === 'token' ? <TokenMode initial={params.token} /> : <WalletMode initial={params.wallet} />}
-      </ScrollView>
+      </SectionScroll>
     </View>
   )
 }
@@ -120,21 +121,25 @@ function TokenMode({ initial }: { initial?: string }) {
       {f && r ? (
         <>
           {/* 1. O veredito: o quadro do caso no período escolhido. */}
+          <Anchor id="verdict" label={t('Veredito')} />
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
           {/* 2. A história, com prova. */}
           <View style={{ marginTop: S.l }} />
+          <Anchor id="story" label={t('História')} />
           <Chronicle r={r} token={token} />
           {/* 3. O preço e os números. */}
+          <Anchor id="price" label={t('Preço')} />
           <Quote r={r} token={token} />
           {/* 4. A comunidade fica aberta: é onde cada pessoa ajuda a próxima. */}
+          <Anchor id="community" label={t('Comunidade')} />
           <CommunityTags target={token} kind="token" />
           {/* 5. O resto, recolhido. */}
-          <Fold title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+          <Fold anchor={t('Projeto')} title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
             <Project r={r} />
             <News r={r} days={days} />
           </Fold>
-          <Fold title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
+          <Fold anchor={t('Dinheiro')} title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
             <PeriodCard r={r} days={days} />
             <FlowReading
               trades={inWindow}
@@ -152,7 +157,7 @@ function TokenMode({ initial }: { initial?: string }) {
             ) : null}
 
           </Fold>
-          <Fold title={t('Quem é quem')} hint={t('CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')}>
+          <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={t('CRIADOR, BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')}>
             <SectionHead title={t('QUEM É QUEM')} />
             {dev ? (
               <Who
@@ -219,7 +224,7 @@ function TokenMode({ initial }: { initial?: string }) {
 
           </Fold>
           {r.info ? (
-            <Fold title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
+            <Fold anchor={t('Anotações')} title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
               <TokenNote address={token} symbol={r.info.symbol} name={r.info.name} />
             </Fold>
           ) : null}

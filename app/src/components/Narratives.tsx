@@ -8,6 +8,7 @@ import { Text, View } from 'react-native'
 import { usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
 import { C, F, S } from '../theme'
+import { Anchor } from './Sections'
 import { TokenIcon } from './TokenIcon'
 import { CALC, Mono, SectionHead, Tag, Tap } from './ui'
 
@@ -56,6 +57,7 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
   const L = LABEL()
   return (
     <View style={{ marginBottom: S.l }}>
+      <Anchor id="narr" label={t('Narrativas')} />
       <SectionHead title={t('NARRATIVAS AGORA')} right={`${CALC} ${t('FASE')}`} />
       {(all ? d.list : d.list.slice(0, 5)).map((x) => {
         const p = P[x.phase] ?? P.estavel

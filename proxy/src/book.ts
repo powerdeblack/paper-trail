@@ -4,7 +4,7 @@
 
 import { rpcList, type KindsEnv } from './kinds'
 
-export type BookEvent = [ts: number, kind: 'swap' | 'receive' | 'send' | 'burn' | 'nft' | 'other', source: string, sol: number, fee: number, tokens: [string, number][], other: string]
+export type BookEvent = [ts: number, kind: 'swap' | 'receive' | 'send' | 'burn' | 'nft' | 'other', source: string, sol: number, fee: number, tokens: [string, number][], other: string, sig: string]
 export type Book = { at: string; events: BookEvent[]; more: boolean; symbols: Record<string, string> }
 
 function heliusKey(env: KindsEnv): string | null {
@@ -67,13 +67,13 @@ function toEvent(tx: Tx, me: string): BookEvent {
     if (n && kind !== 'swap') other = kind === 'receive' ? n.fromUserAccount : n.toUserAccount
   }
   const round = (v: number) => Number(v.toPrecision(6))
-  return [tx.timestamp, kind, (tx.source || '').slice(0, 24), round(sol), round(fee), tokens.slice(0, 6).map(([m, v]) => [m, round(v)]), other]
+  return [tx.timestamp, kind, (tx.source || '').slice(0, 24), round(sol), round(fee), tokens.slice(0, 6).map(([m, v]) => [m, round(v)]), other, (tx.signature || '').slice(0, 24)]
 }
 
 export async function walletBook(env: KindsEnv, ctx: ExecutionContext, me: string): Promise<Book | null> {
   const key = heliusKey(env)
   if (!key) return null
-  const cacheKey = new Request(`https://cache.local/book2/${me}`)
+  const cacheKey = new Request(`https://cache.local/book3/${me}`)
   const hit = await caches.default.match(cacheKey)
   if (hit) return (await hit.json()) as Book
   const events: BookEvent[] = []

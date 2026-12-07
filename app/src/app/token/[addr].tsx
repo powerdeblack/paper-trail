@@ -1,4 +1,5 @@
 import { Star } from '../../components/Star'
+import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
 import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
@@ -74,7 +75,7 @@ export default function Ficha() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 30 }}>
+      <SectionScroll contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 20, paddingBottom: 30 }}>
         <Pressable onPress={() => router.back()} accessibilityLabel={t("Voltar")} style={{ height: 40, justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>‹ {t('Voltar')}</Text>
         </Pressable>
@@ -127,25 +128,29 @@ export default function Ficha() {
             ) : null}
 
             {/* 1. O veredito do período. 2. A história. 3. Preço. 4. Comunidade. O resto recolhido. */}
+            <Anchor id="verdict" label={t('Veredito')} />
             <Periods days={days} onPick={setDays} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
             {r ? <View style={{ marginTop: S.l }} /> : null}
+            <Anchor id="story" label={t('História')} />
             {r ? <Chronicle r={r} token={addr} /> : null}
+            <Anchor id="price" label={t('Preço')} />
             {r ? <Quote r={r} token={addr} /> : null}
+            <Anchor id="community" label={t('Comunidade')} />
             {r ? <CommunityTags target={addr} kind="token" /> : null}
             {r ? (
-              <Fold title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
+              <Fold anchor={t('Projeto')} title={t('Projeto e notícias')} hint={t('SITE, WHITEPAPER, REDES · NOTÍCIAS × PREÇO')}>
                 <Project r={r} />
                 <News r={r} days={days} />
               </Fold>
             ) : null}
             {r ? (
-              <Fold title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
+              <Fold anchor={t('Dinheiro')} title={t('O dinheiro no período')} hint={t('DESEMPENHO, QUEM COMPROU E QUEM VENDEU')}>
                 <PeriodCard r={r} days={days} />
               </Fold>
             ) : null}
 
-            <Fold title={t('Quem é quem')} hint={clues.length ? tp(clues.length, '{n} PISTA', '{n} PISTAS') + ' · ' + t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS') : t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')} open={clues.length > 0}>
+            <Fold anchor={t('Quem é quem')} title={t('Quem é quem')} hint={clues.length ? tp(clues.length, '{n} PISTA', '{n} PISTAS') + ' · ' + t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS') : t('BLOCO 0, ANATOMIA, MAIORES CARTEIRAS')} open={clues.length > 0}>
               <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />
               {clues.length === 0 ? <Body color={C.mute}>
                   {isPump
@@ -176,7 +181,7 @@ export default function Ficha() {
               {realTop.length > 1 ? <Link label={t('Investigar as {n} maiores (sem a pool)', { n: realTop.length })} onPress={() => investigate(t('As maiores carteiras, sem a pool'), realTop)} /> : null}
             </Fold>
             {r ? (
-              <Fold title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
+              <Fold anchor={t('Anotações')} title={t('Minhas anotações')} hint={t('SÓ VOCÊ VÊ')}>
                 <TokenNote address={addr} symbol={info.symbol} name={info.name} />
               </Fold>
             ) : null}
@@ -188,7 +193,7 @@ export default function Ficha() {
             <Foot>{t("DADOS: COINGECKO · PISTAS SÃO FATOS DA BLOCKCHAIN, NÃO PREVISÃO · VENDA PELA JUPITER, ASSINADA NA SUA CARTEIRA")}</Foot>
           </>
         ) : null}
-      </ScrollView>
+      </SectionScroll>
     </View>
   )
 }

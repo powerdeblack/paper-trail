@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import snapshotJson from '../data/snapshot.json'
 import type { Candle, CoinFacts, CoinLinks, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
 import solanaCoins from '../data/solana-coins.json'
@@ -467,8 +468,28 @@ export async function creatorMoves(token: string): Promise<CreatorNews | null> {
 }
 
 /** Um evento do livro da carteira, visto pelo dono: [segundos, tipo, origem, SOL que entrou(+)/saiu(−), taxa em SOL, tokens [mint, quantidade ±], outra parte]. */
-export type BookEvent = [number, 'swap' | 'receive' | 'send' | 'burn' | 'nft' | 'other', string, number, number, [string, number][], string]
-export type WalletBookData = { events: BookEvent[]; more: boolean; solDaily: [number, number][]; names: Record<string, string> }
+export type BookEvent = [number, 'swap' | 'receive' | 'send' | 'burn' | 'nft' | 'other', string, number, number, [string, number][], string, string?]
+export type WalletBookData = { events: BookEvent[]; more: boolean; solDaily: [number, number][]; names: Record<string, string>; keptSince: number | null; kept: number }
+
+/**
+ * O livro guardado no aparelho: a Helius e a CoinGecko só mostram o período recente, então cada leitura
+ * se junta às anteriores (pela assinatura da transação) e o livro cresce em vez de perder as páginas antigas.
+ * Fica só neste celular. Até 5.000 transações por carteira.
+ */
+const BOOK_KEY = (a: string) => `papertrail.book.v1:${a}`
+type Kept = { events: BookEvent[]; names: Record<string, string>; since: number }
+async function keptBook(a: string): Promise<Kept | null> {
+  try {
+    const raw = await AsyncStorage.getItem(BOOK_KEY(a))
+    return raw ? (JSON.parse(raw) as Kept) : null
+  } catch {
+    return null
+  }
+}
+export async function forgetBooks() {
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('papertrail.book.v1:'))
+  if (keys.length) await AsyncStorage.multiRemove(keys)
+}
 
 /** Histórico traduzido da carteira (até 300 transações, pela Helius no servidor) + preço diário do SOL na CoinGecko. */
 export async function loadBook(address: string): Promise<WalletBookData | null> {
@@ -478,10 +499,18 @@ export async function loadBook(address: string): Promise<WalletBookData | null> 
     fetch(`${PROXY}/book?a=${address}`, { headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {} }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     cg<any>('/coins/solana/market_chart?vs_currency=usd&days=180&interval=daily').catch(() => null),
   ])
-  if (!b?.events) return null
-  const events = b.events as BookEvent[]
-  const names: Record<string, string> = b.symbols && typeof b.symbols === 'object' ? b.symbols : {}
+  const old = await keptBook(address)
+  if (!b?.events && !old) return null
+  const fresh = (b?.events ?? []) as BookEvent[]
+  const seen = new Set(fresh.map((e) => e[7]).filter(Boolean))
+  // Junta o que já estava guardado (e a rede não mostra mais) com a leitura nova.
+  const events = [...fresh, ...(old?.events ?? []).filter((e) => !e[7] || !seen.has(e[7]))].sort((x, y) => y[0] - x[0]).slice(0, 5000)
+  const names: Record<string, string> = { ...(old?.names ?? {}), ...(b?.symbols && typeof b.symbols === 'object' ? b.symbols : {}) }
+  const since = old?.since ?? Date.now()
+  if (fresh.length) AsyncStorage.setItem(BOOK_KEY(address), JSON.stringify({ events: events.filter((e) => e[7]), names, since })).catch(() => {})
+  const freshOldest = fresh.length ? Math.min(...fresh.map((e) => e[0])) : Infinity
+  const kept = events.filter((e) => e[0] < freshOldest).length
   for (const [m, sym] of Object.entries(names)) if (typeof sym === 'string' && !symbols.has(`solana:${m}`)) symbols.set(`solana:${m}`, sym)
   await resolveSymbols('solana', events.flatMap((e) => e[5].map((x) => x[0])))
-  return { events, more: !!b.more, solDaily: chart?.prices ?? [], names }
+  return { events, more: !!b?.more && !kept, solDaily: chart?.prices ?? [], names, keptSince: old ? since : null, kept }
 }
