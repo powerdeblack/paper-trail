@@ -789,6 +789,24 @@ const en: Record<string, string> = {
   "NOTA DA COMUNIDADE": "COMMUNITY SCORE",
   "{n} VOTO": "{n} VOTE",
   "{n} VOTOS": "{n} VOTES",
-  "NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)": "COMMUNITY SCORE: SHOWS AT 3 VOTES ({n} SO FAR)"
+  "NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)": "COMMUNITY SCORE: SHOWS AT 3 VOTES ({n} SO FAR)",
+  "open interest": "open interest",
+  "funding": "funding",
+  "O dinheiro em apostas alavancadas ainda abertas em contratos perpétuos (Binance, Hyperliquid): quem aposta na alta (long) e quem aposta na queda (short). Com alavancagem, uma variação pequena de preço força o fechamento das posições (liquidação), e essas vendas ou compras forçadas empurram o preço ainda mais. Quanto maior em relação ao valor do token, maior o risco de efeito dominó.": "Money in leveraged bets still open on perpetual contracts (Binance, Hyperliquid): people betting on a rise (long) and on a fall (short). With leverage, a small price move forces positions closed (liquidation), and those forced sells or buys push the price further. The bigger it is relative to the token's value, the bigger the domino risk.",
+  "Taxa que um lado paga ao outro para manter a aposta aberta. Positiva: quem aposta na alta paga, sinal de euforia e de muita gente comprada com dinheiro emprestado. Negativa: quem aposta na queda paga, e uma subida pode forçar esses vendidos a recomprar de uma vez (short squeeze).": "A fee one side pays the other to keep the bet open. Positive: those betting on a rise pay, a sign of euphoria and lots of people long on borrowed money. Negative: those betting on a fall pay, and a rise can force those shorts to buy back all at once (short squeeze).",
+  "O funding está positivo: quem aposta na alta está pagando para manter a aposta. Sinal de euforia com dinheiro emprestado.": "Funding is positive: those betting on a rise are paying to keep their bets open. A sign of euphoria on borrowed money.",
+  "O funding está negativo: quem aposta na queda está pagando. Se o preço subir, esses vendidos podem ser forçados a recomprar de uma vez.": "Funding is negative: those betting on a fall are paying. If the price rises, those shorts may be forced to buy back all at once.",
+  "O funding está perto do neutro: nenhum dos lados está pagando caro.": "Funding is near neutral: neither side is paying much.",
+  "APOSTAS ALAVANCADAS": "LEVERAGED BETS",
+  "Sem contratos perpétuos na Binance ou na Hyperliquid: o preço se move só com compra e venda de verdade.": "No perpetual contracts on Binance or Hyperliquid: the price moves only with real buying and selling.",
+  "DO VALOR DO TOKEN": "OF THE TOKEN'S VALUE",
+  "Muito dinheiro emprestado apostando neste token. Uma queda pode liquidar quem aposta na alta e virar efeito dominó; uma alta pode fazer o mesmo com quem aposta na queda.": "A lot of borrowed money is betting on this token. A drop can liquidate those betting on a rise and turn into a domino effect; a rise can do the same to those betting on a fall.",
+  "Há apostas alavancadas relevantes. Movimentos bruscos podem ser ampliados por liquidações.": "There are sizeable leveraged bets. Sharp moves can be amplified by liquidations.",
+  "As apostas alavancadas são pequenas perto do valor do token.": "Leveraged bets are small next to the token's value.",
+  "Isto mede risco, não é sinal de compra ou venda. Alavancagem amplia ganhos e perdas: a maioria das liquidações é de quem entrou tarde.": "This measures risk; it is not a buy or sell signal. Leverage amplifies gains and losses: most liquidations hit those who came in late.",
+  "{v} em apostas alavancadas abertas, {p} do valor do token.": "{v} in open leveraged bets, {p} of the token's value.",
+  "Muita alavancagem": "Heavy leverage",
+  "Uma queda pode virar efeito dominó de liquidações.": "A drop can turn into a domino of liquidations.",
+  "Há apostas alavancadas": "There are leveraged bets"
 }
 export default en

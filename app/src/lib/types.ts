@@ -73,6 +73,8 @@ export type TokenReport = {
   market?: TokenMarket | null
   /** Retrato das pools da Solana agora (do radar), para comparar. */
   base?: { n: number; at: string; ratio: number[]; perTrader: number[]; tradesPer: number[] }
+  /** Alavancagem: apostas abertas em contratos perpétuos (Binance, Hyperliquid) e funding. */
+  leverage?: { oi: number; funding: number | null; venues: { name: string; oi: number; funding: number | null }[] } | null
   /** Ficha da moeda na CoinGecko, quando listada. */
   coin?: CoinFacts | null
 }

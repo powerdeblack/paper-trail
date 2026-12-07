@@ -8,7 +8,7 @@ import { t } from '../lib/i18n'
 import { C, F, S } from '../theme'
 import { Tap } from './ui'
 
-export type Term = 'graduar' | 'curva' | 'bloco0' | 'honeypot' | 'mint' | 'freeze' | 'wash' | 'fdv'
+export type Term = 'graduar' | 'curva' | 'bloco0' | 'honeypot' | 'mint' | 'freeze' | 'wash' | 'fdv' | 'oi' | 'funding'
 
 const WORD = (): Record<Term, string> => ({
   graduar: t('graduar'),
@@ -19,6 +19,8 @@ const WORD = (): Record<Term, string> => ({
   freeze: t('congelamento'),
   wash: t('wash trading'),
   fdv: 'FDV',
+  oi: t('open interest'),
+  funding: t('funding'),
 })
 
 const TEXT = (): Record<Term, string> => ({
@@ -30,12 +32,14 @@ const TEXT = (): Record<Term, string> => ({
   freeze: t('A permissão de congelar o token na carteira de alguém. Se está ativa, quem controla pode travar o seu saldo e você não consegue vender.'),
   wash: t('Comprar e vender para si mesmo (ou entre carteiras combinadas) para inflar o volume. O token parece movimentado, mas o dinheiro só está girando em círculo.'),
   fdv: t('Valor do token se todos os tokens que podem existir já estivessem circulando: preço × oferta total. Quando é bem maior que o valor de mercado, ainda há muito token para entrar.'),
+  oi: t('O dinheiro em apostas alavancadas ainda abertas em contratos perpétuos (Binance, Hyperliquid): quem aposta na alta (long) e quem aposta na queda (short). Com alavancagem, uma variação pequena de preço força o fechamento das posições (liquidação), e essas vendas ou compras forçadas empurram o preço ainda mais. Quanto maior em relação ao valor do token, maior o risco de efeito dominó.'),
+  funding: t('Taxa que um lado paga ao outro para manter a aposta aberta. Positiva: quem aposta na alta paga, sinal de euforia e de muita gente comprada com dinheiro emprestado. Negativa: quem aposta na queda paga, e uma subida pode forçar esses vendidos a recomprar de uma vez (short squeeze).'),
 })
 
 export function Explain({ term, color = C.mute }: { term: Term; color?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <View style={{ marginTop: 2 }}>
+    <View style={{ marginTop: 2, width: open ? '100%' : undefined }}>
       <Tap onPress={() => setOpen((x) => !x)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 26, justifyContent: 'center' }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color, textDecorationLine: 'underline' }}>
           {open ? '− ' : 'ⓘ '}

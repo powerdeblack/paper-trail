@@ -187,7 +187,7 @@ export async function loadToken(address: string): Promise<TokenReport> {
   const main = [...poolRows].sort((a: any, b: any) => b.reserveUsd - a.reserveUsd)[0]
   const coinId: string | undefined = COIN_OF[address] ?? (typeof attrs.coingecko_coin_id === 'string' && /^[a-z0-9-]{1,80}$/.test(attrs.coingecko_coin_id) ? attrs.coingecko_coin_id : undefined)
   const young = main && Date.now() - Date.parse(main.createdAt) < 4 * 86400_000
-  const [ohlcv, coin, hourRaw, multi, chart] = await Promise.all([
+  const [ohlcv, coin, hourRaw, multi, chart, lev] = await Promise.all([
     main ? cg<any>(`/onchain/networks/solana/pools/${main.address}/ohlcv/day?limit=31&currency=usd`).catch(() => null) : Promise.resolve(null),
     coinId ? cg<any>(`/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`).catch(() => null) : Promise.resolve(null),
     // Pool com poucos dias: uma vela por dia não mostra nada, então lê velas de 15 min (até 2 dias) ou de 1 hora.
@@ -201,6 +201,10 @@ export async function loadToken(address: string): Promise<TokenReport> {
     cg<any>(`/onchain/networks/solana/tokens/multi/${address}`).catch(() => null),
     // Histórico de valor de mercado ÷ preço = tokens em circulação dia a dia (ritmo de emissão).
     coinId ? cg<any>(`/coins/${coinId}/market_chart?vs_currency=usd&days=90&interval=daily`).catch(() => null) : Promise.resolve(null),
+    // Alavancagem (perpétuos): o servidor resume as listas de derivativos da CoinGecko.
+    coinId && /^[A-Za-z0-9]{1,20}$/.test((attrs.symbol ?? '').replace(/^\$/, ''))
+      ? fetch(`${PROXY}/leverage?coin=${coinId}&sym=${(attrs.symbol ?? '').replace(/^\$/, '')}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null),
   ])
   const toCandles = (x: any): Candle[] => (x?.data?.attributes?.ohlcv_list ?? []).map((c: number[]) => [c[0], c[1], c[2], c[3], c[4], c[5]] as Candle).sort((a: Candle, b: Candle) => a[0] - b[0])
   const ma = multi?.data?.[0]?.attributes
@@ -249,6 +253,7 @@ export async function loadToken(address: string): Promise<TokenReport> {
     market,
     mainPool: main ? { name: main.name, dex: main.dex } : null,
     coin: coinFacts,
+    leverage: lev && typeof lev.oi === 'number' ? lev : null,
   }
 }
 

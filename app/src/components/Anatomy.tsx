@@ -19,6 +19,29 @@ const num = (x: any) => {
 }
 const amount = (v: number) => (v >= 1e9 ? (v / 1e9).toLocaleString(loc(), { maximumFractionDigits: 2 }) + (getLang() === 'en' ? 'B' : getLang() === 'pt' ? ' bi' : ' mil M') : amountShort(v))
 
+/**
+ * Alavancagem: dinheiro em apostas abertas (open interest) ÷ valor de mercado, e o lado que paga o funding.
+ * O funding chega da CoinGecko em % por período de cada corretora: lido só como direção, nunca como número exato.
+ */
+export function leverageOf(r: TokenReport) {
+  const l = r.leverage
+  if (!l) return null
+  const mcap = r.market?.mcap || r.coin?.mcap || r.market?.fdv || 0
+  const share = l.oi > 0 && mcap > 0 ? l.oi / mcap : null
+  const level = share == null ? null : share >= 0.2 ? 'high' : share >= 0.05 ? 'mid' : 'low'
+  const f = l.funding
+  const side = f == null || l.oi <= 0 ? null : f >= 0.02 ? 'longs' : f <= -0.005 ? 'shorts' : 'flat'
+  const sideLine =
+    side === 'longs'
+      ? t('O funding está positivo: quem aposta na alta está pagando para manter a aposta. Sinal de euforia com dinheiro emprestado.')
+      : side === 'shorts'
+        ? t('O funding está negativo: quem aposta na queda está pagando. Se o preço subir, esses vendidos podem ser forçados a recomprar de uma vez.')
+        : side === 'flat'
+          ? t('O funding está perto do neutro: nenhum dos lados está pagando caro.')
+          : null
+  return { ...l, mcap, share, level, side, sideLine }
+}
+
 /** "yes" | "no" | desconhecido, para mint/freeze/honeypot. */
 export function power(v: string | null | undefined): 'yes' | 'no' | null {
   if (v == null || v === '' || v === 'unknown') return null
@@ -207,6 +230,45 @@ export function Anatomy({ r }: { r: TokenReport }) {
           <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('Nota da GeckoTerminal (CoinGecko) a partir da pool, dos negócios, da criação, das informações do projeto e dos detentores.')}</Body>
         </>
       ) : null}
+
+      <Leverage r={r} n={score != null ? 5 : 4} />
+    </>
+  )
+}
+
+function Leverage({ r, n }: { r: TokenReport; n: number }) {
+  const l = leverageOf(r)
+  if (!l) return null
+  const color = l.level === 'high' ? C.red : l.level === 'mid' ? ORANGE : C.ink
+  return (
+    <>
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>{n} · {t('APOSTAS ALAVANCADAS')}</Mono>
+      {l.oi <= 0 ? (
+        <Body size={13} style={{ marginTop: 2 }}>{t('Sem contratos perpétuos na Binance ou na Hyperliquid: o preço se move só com compra e venda de verdade.')}</Body>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: 2 }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 30, color }}>{usdShort(l.oi)}</Text>
+            {l.share != null ? <Mono size={TS.label} color={color} bold>≈ {pct(l.share, l.share < 0.1 ? 1 : 0)} {t('DO VALOR DO TOKEN')}</Mono> : null}
+          </View>
+          <Body size={13} style={{ marginTop: 2 }}>
+            {l.level === 'high'
+              ? t('Muito dinheiro emprestado apostando neste token. Uma queda pode liquidar quem aposta na alta e virar efeito dominó; uma alta pode fazer o mesmo com quem aposta na queda.')
+              : l.level === 'mid'
+                ? t('Há apostas alavancadas relevantes. Movimentos bruscos podem ser ampliados por liquidações.')
+                : t('As apostas alavancadas são pequenas perto do valor do token.')}
+          </Body>
+          {l.sideLine ? <Body size={13} style={{ marginTop: 4 }}>{l.sideLine}</Body> : null}
+          {l.venues.map((v) => (
+            <Row key={v.name} k={v.name} v={usdShort(v.oi) + (v.funding != null ? ` · funding ${v.funding > 0 ? '+' : ''}${v.funding.toLocaleString(loc(), { maximumFractionDigits: 4 })}%` : '')} />
+          ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
+            <Explain term="oi" />
+            <Explain term="funding" />
+          </View>
+          <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('Isto mede risco, não é sinal de compra ou venda. Alavancagem amplia ganhos e perdas: a maioria das liquidações é de quem entrou tarde.')}</Body>
+        </>
+      )}
     </>
   )
 }

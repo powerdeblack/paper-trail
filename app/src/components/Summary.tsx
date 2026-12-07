@@ -9,7 +9,7 @@ import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '
 import { loc, t } from '../lib/i18n'
 import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { issuanceLines, power, supplyOf } from './Anatomy'
+import { issuanceLines, leverageOf, power, supplyOf } from './Anatomy'
 import { useKinds } from '../lib/kinds'
 import { Explain, type Term } from './Explain'
 import { flowOf } from './FlowReading'
@@ -113,6 +113,14 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
       ev.push({ pts: 0, color: C.green, title: t('As 10 maiores são quase todas pools e cofres'), fact: t('As 10 maiores têm {p}, mas só {q} está com pessoas (carteiras comuns e criador). O resto não é de ninguém vender de uma vez.', { p: n1(top10), q: n1(holders) }), bars, next })
     else
       ev.push({ pts: 1, color: C.gold, title: t('Poucas carteiras têm muito'), fact: known ? t('As 10 maiores têm {p}; {q} disso está com pessoas (carteiras comuns e criador), que podem vender a qualquer hora.', { p: n1(top10), q: n1(holders) }) : t('As 10 maiores têm {p}% (pools incluídas).', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), bars, next })
+  }
+
+  // Alavancagem
+  const lv = leverageOf(r)
+  if (lv && lv.share != null && lv.level !== 'low') {
+    const fact = t('{v} em apostas alavancadas abertas, {p} do valor do token.', { v: usdShort(lv.oi), p: pct(lv.share, lv.share < 0.1 ? 1 : 0) }) + (lv.sideLine ? ' ' + lv.sideLine : '')
+    if (lv.level === 'high') ev.push({ pts: 1, color: C.red, term: 'oi', title: t('Muita alavancagem'), fact: fact + ' ' + t('Uma queda pode virar efeito dominó de liquidações.') })
+    else ev.push({ pts: 0, color: C.gold, term: 'oi', title: t('Há apostas alavancadas'), fact })
   }
 
   // Preço

@@ -789,6 +789,24 @@ const es: Record<string, string> = {
   "NOTA DA COMUNIDADE": "NOTA DE LA COMUNIDAD",
   "{n} VOTO": "{n} VOTO",
   "{n} VOTOS": "{n} VOTOS",
-  "NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)": "NOTA DE LA COMUNIDAD: APARECE CON 3 VOTOS ({n} HASTA AHORA)"
+  "NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)": "NOTA DE LA COMUNIDAD: APARECE CON 3 VOTOS ({n} HASTA AHORA)",
+  "open interest": "open interest",
+  "funding": "funding",
+  "O dinheiro em apostas alavancadas ainda abertas em contratos perpétuos (Binance, Hyperliquid): quem aposta na alta (long) e quem aposta na queda (short). Com alavancagem, uma variação pequena de preço força o fechamento das posições (liquidação), e essas vendas ou compras forçadas empurram o preço ainda mais. Quanto maior em relação ao valor do token, maior o risco de efeito dominó.": "El dinero en apuestas apalancadas todavía abiertas en contratos perpetuos (Binance, Hyperliquid): quien apuesta a la subida (long) y quien apuesta a la caída (short). Con apalancamiento, un movimiento pequeño de precio obliga a cerrar posiciones (liquidación), y esas ventas o compras forzadas empujan el precio aún más. Cuanto mayor frente al valor del token, mayor el riesgo de efecto dominó.",
+  "Taxa que um lado paga ao outro para manter a aposta aberta. Positiva: quem aposta na alta paga, sinal de euforia e de muita gente comprada com dinheiro emprestado. Negativa: quem aposta na queda paga, e uma subida pode forçar esses vendidos a recomprar de uma vez (short squeeze).": "Una tasa que un lado paga al otro para mantener la apuesta abierta. Positiva: paga quien apuesta a la subida, señal de euforia y de mucha gente comprada con dinero prestado. Negativa: paga quien apuesta a la caída, y una subida puede obligar a esos vendidos a recomprar de golpe (short squeeze).",
+  "O funding está positivo: quem aposta na alta está pagando para manter a aposta. Sinal de euforia com dinheiro emprestado.": "El funding está positivo: quien apuesta a la subida está pagando para mantener la apuesta. Señal de euforia con dinero prestado.",
+  "O funding está negativo: quem aposta na queda está pagando. Se o preço subir, esses vendidos podem ser forçados a recomprar de uma vez.": "El funding está negativo: quien apuesta a la caída está pagando. Si el precio sube, esos vendidos pueden verse obligados a recomprar de golpe.",
+  "O funding está perto do neutro: nenhum dos lados está pagando caro.": "El funding está cerca de neutro: ningún lado está pagando caro.",
+  "APOSTAS ALAVANCADAS": "APUESTAS APALANCADAS",
+  "Sem contratos perpétuos na Binance ou na Hyperliquid: o preço se move só com compra e venda de verdade.": "Sin contratos perpetuos en Binance ni en Hyperliquid: el precio se mueve solo con compra y venta reales.",
+  "DO VALOR DO TOKEN": "DEL VALOR DEL TOKEN",
+  "Muito dinheiro emprestado apostando neste token. Uma queda pode liquidar quem aposta na alta e virar efeito dominó; uma alta pode fazer o mesmo com quem aposta na queda.": "Mucho dinero prestado apostando en este token. Una caída puede liquidar a quien apuesta a la subida y volverse efecto dominó; una subida puede hacer lo mismo con quien apuesta a la caída.",
+  "Há apostas alavancadas relevantes. Movimentos bruscos podem ser ampliados por liquidações.": "Hay apuestas apalancadas relevantes. Los movimientos bruscos pueden amplificarse por liquidaciones.",
+  "As apostas alavancadas são pequenas perto do valor do token.": "Las apuestas apalancadas son pequeñas frente al valor del token.",
+  "Isto mede risco, não é sinal de compra ou venda. Alavancagem amplia ganhos e perdas: a maioria das liquidações é de quem entrou tarde.": "Esto mide riesgo, no es señal de compra o venta. El apalancamiento amplía ganancias y pérdidas: la mayoría de las liquidaciones son de quien entró tarde.",
+  "{v} em apostas alavancadas abertas, {p} do valor do token.": "{v} en apuestas apalancadas abiertas, {p} del valor del token.",
+  "Muita alavancagem": "Mucho apalancamiento",
+  "Uma queda pode virar efeito dominó de liquidações.": "Una caída puede volverse un efecto dominó de liquidaciones.",
+  "Há apostas alavancadas": "Hay apuestas apalancadas"
 }
 export default es
