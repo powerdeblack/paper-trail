@@ -311,15 +311,16 @@ function Part({ n: num, title, sub }: { n: string; title: string; sub: string })
 }
 
 function Rastro({ w, net }: { w: WalletData; net: string }) {
+  // Hooks antes de qualquer retorno: trocar de uma carteira vazia para uma com negócios não pode mudar a ordem deles.
+  const { profile, setTag } = useProfile()
+  const [all, setAll] = useState(false)
+  const [editing, setEditing] = useState<PnlStat | null>(null)
   const p = w.pnl
   if (!p || !p.token_stats.length) return <Body color={C.mute}>{t('Nenhuma negociação registrada em {r} para esta carteira.', { r: NETWORK_NAME[net] })}</Body>
   const st = p.token_stats
   const tr = trail(w)
   const solana = networkOf(w.wallet_address) === 'solana'
-  const { profile, setTag } = useProfile()
   const tags = profile.tags ?? {}
-  const [all, setAll] = useState(false)
-  const [editing, setEditing] = useState<PnlStat | null>(null)
   const sorted = [...st].sort((a, b) => n(b.total_buy_usd) + n(b.total_sell_usd) - n(a.total_buy_usd) - n(a.total_sell_usd))
   const top = all ? sorted : sorted.slice(0, 5)
   const max = Math.max(...top.map((s) => Math.max(n(s.total_buy_usd), n(s.total_sell_usd))), 1)
