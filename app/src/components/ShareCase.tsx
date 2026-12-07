@@ -3,6 +3,7 @@
  * No Android vai direto para o app do X com imagem e texto; sem o X, abre o compartilhamento do sistema.
  * Na web não há imagem: só o texto no X.
  */
+import { Logo } from './Logo'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Platform, ScrollView, Text, View } from 'react-native'
 import { shareOnX } from '../lib/links'
@@ -92,10 +93,11 @@ function Card({ c: c0 }: { c: CaseCard }) {
   const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: C.paper, padding: 18, minHeight: w ? w * 1.25 : undefined, borderRadius: 6 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 18, color: C.ink, letterSpacing: -0.4 }}>
-          Paper Trail<Text style={{ color: C.red }}>.</Text>
-        </Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Logo size={22} />
+          <Text style={{ fontFamily: F.serif, fontSize: 18, color: C.ink, letterSpacing: -0.4 }}>Paper Trail</Text>
+        </View>
         <Mono size={8.5} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')} · {today.toUpperCase()}</Mono>
       </View>
       <View style={{ height: 2, backgroundColor: C.ink, marginTop: 6 }} />

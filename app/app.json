@@ -19,7 +19,7 @@
       "package": "fun.papertrail.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F1ECE2"
+        "backgroundColor": "#1B1A16"
       },
       "allowBackup": false
     },
