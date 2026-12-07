@@ -1274,6 +1274,9 @@ const en: Record<string, string> = {
   "O TOKEN TEM {n} DIAS: {d} DIAS JÁ MOSTRAM A VIDA INTEIRA DELE.": "THE TOKEN IS {n} DAYS OLD: {d} DAYS ALREADY SHOW ITS WHOLE LIFE.",
   "A VIDA INTEIRA DO TOKEN ({n})": "THE TOKEN'S WHOLE LIFE ({n})",
   "{p} do volume da vida do token foi em queda": "{p} of the token's lifetime volume came while falling",
-  "VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}": "PERIOD VOLUME: RISING {a} · FALLING {b}"
+  "VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}": "PERIOD VOLUME: RISING {a} · FALLING {b}",
+  "Como lemos isso": "How we read this",
+  "{v} girando · {b}% sobem": "{v} traded · {b}% up",
+  "giro 24 h {v} · liquidez {l}": "24 h volume {v} · liquidity {l}"
 }
 export default en

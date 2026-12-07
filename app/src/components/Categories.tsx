@@ -11,7 +11,7 @@ import { Narratives } from './Narratives'
 import { Anchor, useJump } from './Sections'
 import { TokenIcon } from './TokenIcon'
 import { dexName } from './TokenPeriod'
-import { FATO, Mono, SectionHead, Tag, Tap } from './ui'
+import { FATO, Mono, SectionHead, Tag, Tap, Fine } from './ui'
 
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
 
@@ -119,7 +119,7 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
             const up = x.ch24 >= 0
             return (
               <Tap key={x.token} onPress={() => onPick(x.token)} accessibilityRole="button" accessibilityLabel={x.symbol}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
                 <Text style={{ width: 22, fontFamily: F.serif, fontSize: 15, color: C.mute, textAlign: 'center' }}>{i + 1}</Text>
                 <TokenIcon uri={x.img} label={x.symbol} size={28} />
                 <View style={{ flex: 1 }}>
@@ -128,8 +128,7 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
                     {ageH >= 0 && ageH < 72 ? <Tag text={t('NOVA · {n} H', { n: Math.max(1, Math.round(ageH)) })} color={C.purple} /> : null}
                     {dup ? <Tag text={t('NOME REPETIDO')} color={C.red} /> : null}
                   </View>
-                  <Mono size={10}>{t('valor {c} · giro 24 h {v} · liquidez {l}', { c: x.cap ? usdShort(x.cap) : '—', v: usdShort(x.vol24), l: usdShort(x.liq) })}</Mono>
-                  <Mono size={10}>{x.name} · {dexName(x.dex)}</Mono>
+                  <Mono size={10}>{t('giro 24 h {v} · liquidez {l}', { v: usdShort(x.vol24), l: usdShort(x.liq) })}</Mono>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={{ fontFamily: F.monoBold, fontSize: 12.5, color: C.ink }}>{price(x.price)}</Text>
@@ -139,10 +138,10 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
             )
           })}
           {list?.length ? (
-            <Mono size={9.5} style={{ marginTop: S.xs }}>
+            <Fine>
               {Array.from(symCount.values()).some((v) => v > 1) ? t('NOME REPETIDO: MAIS DE UM TOKEN COM O MESMO SÍMBOLO. IMITAÇÕES SÃO COMUNS: CONFIRA O ENDEREÇO NO RETRATO.') + ' · ' : ''}
               {t('CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)')}
-            </Mono>
+            </Fine>
           ) : null}
         </View>
       ) : null}

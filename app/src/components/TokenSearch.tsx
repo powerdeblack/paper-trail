@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, Text, TextInput, View } from 'react-native'
-import { Chevron, Tap as Pressable, TapCard } from './ui'
+import { Chevron, Tap as Pressable, TapCard, Fine } from './ui'
 import { short, usd, usdShort } from '../lib/analysis'
 import { searchTokens, type Origin, type SearchHit } from '../lib/data'
 import { C, F, S, TS } from '../theme'
@@ -132,9 +132,9 @@ function OriginCard({ o }: { o: Origin }) {
         </View>
       ) : null}
       {o.mcap ? <Mono size={TS.label}>{t('valor de mercado')} {usdShort(o.mcap)}</Mono> : null}
-      <Mono size={9.5} style={{ marginTop: 4 }}>
+      <Fine>
         <Text style={{ color: C.green }}>✓</Text> {t('DADO DA COINGECKO')}
-      </Mono>
+      </Fine>
       <Body size={TS.small} style={{ marginTop: S.s }}>
         {o.bridged
           ? t('O {n} vive na rede dele. Na Solana, ele circula nas versões abaixo: é nelas que dá para ver liquidez, carteiras e o rastro.', { n: o.name })

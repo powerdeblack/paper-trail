@@ -16,7 +16,7 @@ import { flowOf } from './FlowReading'
 import { ageDaysOf, lineOf, times, turnoverOf } from './TokenPeriod'
 import { tokenUrl, xLength } from '../lib/links'
 import { ShareCase } from './ShareCase'
-import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
+import { CALC, FATO, Link, Mono, Stamp, Tap, Fine } from './ui'
 
 type Ev = { id: string; pts: number; color: string; title: string; fact: string; term?: Term; rows?: { address: string; v: string; share: string }[]; bars?: { label: string; p: number; color: string }[]; next?: { label: string; wallets: string[]; title: string } }
 
@@ -226,7 +226,6 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         <Stamp text={level.text} color={level.color} rotate={-4} />
       </View>
       <Vector v={vec} color={level.color} />
-      <Mono size={9.5} style={{ marginTop: 4 }}>{CALC} {score === 1 ? t('1 ponto · somado pelo Paper Trail') : t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
 
       <PeriodStrip r={r} days={days} trades={trades} spanH={spanH} />
       {ev.map((e, i) => (
@@ -310,7 +309,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           }}
         />
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
+      <Fine>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Fine>
     </View>
   )
 }
@@ -382,7 +381,6 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
             <View style={{ flex: pr.downVol, backgroundColor: C.red }} />
           </View>
           <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}', { a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
-          {bs ? <Mono size={9.5}>{t('COMPRAS × VENDAS SÓ DA ÚLTIMA JANELA DE {h} H QUE A COINGECKO ENTREGA: {b} · {s}', { h: spanH, b: usdShort(buy), s: usdShort(sell) })}</Mono> : null}
         </View>
       ) : bs ? (
         <View style={{ marginTop: S.s }}>
@@ -392,7 +390,6 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
           </View>
           <Mono size={10} style={{ marginTop: 3 }}>
             {t('COMPRAS {b} · VENDAS {s}', { b: usdShort(buy), s: usdShort(sell) })}
-            {spanH ? ' · ' + t('SÓ AS ÚLTIMAS {h} H DE NEGOCIAÇÕES: O TOKEN NEGOCIA DEMAIS PARA LER O PERÍODO TODO', { h: spanH }) : ''}
           </Mono>
         </View>
       ) : null}

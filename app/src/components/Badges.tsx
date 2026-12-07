@@ -10,7 +10,7 @@ import { t } from '../lib/i18n'
 import { useProfile } from '../lib/profile'
 import { useStats } from '../lib/stats'
 import { C, F, S } from '../theme'
-import { Mono, SectionHead } from './ui'
+import { Mono, SectionHead, Fine } from './ui'
 
 const RED = '#D62828'
 const YELLOW = '#F2C12E'
@@ -131,7 +131,7 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
           </View>
         ))}
       </View>
-      <Mono size={9.5} style={{ marginTop: S.m }}>{t('EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.')}</Mono>
+      <Fine>{t('EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.')}</Fine>
     </View>
   )
 }

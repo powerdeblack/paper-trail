@@ -10,7 +10,7 @@ import { loc, t } from '../lib/i18n'
 import { C, F, S } from '../theme'
 import { Anchor } from './Sections'
 import { TokenIcon } from './TokenIcon'
-import { CALC, Mono, SectionHead, Tag, Tap } from './ui'
+import { CALC, Mono, SectionHead, Tag, Tap, Fine } from './ui'
 
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
 type Phase = 'nascendo' | 'euforia' | 'virando' | 'esfriando' | 'fria' | 'estavel'
@@ -64,14 +64,14 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
         const isOpen = open === x.id
         return (
           <Tap key={x.id} onPress={() => setOpen(isOpen ? null : x.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
-            style={{ paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+            style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{L[x.id] ?? x.id}</Text>
                   <Tag text={p.label} color={p.color} />
                 </View>
-                <Mono size={10}>{t('{v} girando · {b}% sobem · {f}% tokens novos', { v: usdShort(x.vol), b: Math.round(x.breadth * 100), f: Math.round(x.fresh * 100) })}</Mono>
+                <Mono size={10}>{t('{v} girando · {b}% sobem', { v: usdShort(x.vol), b: Math.round(x.breadth * 100) })}</Mono>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ fontFamily: F.monoBold, fontSize: 12.5, color: x.med24 >= 0 ? C.green : C.red }}>{signed(x.med24)} <Mono size={9.5}>24H</Mono></Text>
@@ -103,9 +103,9 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{all ? t('Mostrar menos') : t('Ver todas as {n} narrativas', { n: d.list.length })}</Text>
         </Tap>
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.xs }}>
+      <Fine>
         {t('AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.') + ' ' + t('DESCREVE O MOVIMENTO, NÃO É RECOMENDAÇÃO.')}
-      </Mono>
+      </Fine>
     </View>
   )
 }

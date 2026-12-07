@@ -11,7 +11,7 @@ import { short, usdShort } from '../lib/analysis'
 import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
 import { loc, t, tp } from '../lib/i18n'
 import { C, F, S } from '../theme'
-import { CALC, FATO, Mono, SectionHead, Tap } from './ui'
+import { CALC, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 const USDT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
@@ -259,11 +259,11 @@ export function WalletBook({ address }: { address: string }) {
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
         </Tap>
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.xs }}>
+      <Fine>
         {t('O LIVRO É GUARDADO SÓ NESTE CELULAR E CRESCE A CADA VISITA: O QUE A REDE APAGA DA VITRINE CONTINUA AQUI.')}
         {b.data.keptSince ? ' ' + t('GUARDANDO DESDE {d}.', { d: dateOf(b.data.keptSince) }) : ''}
-      </Mono>
-      <Mono size={9.5} style={{ marginTop: S.xs }}>{t('✓ FATO DA BLOCKCHAIN (LIDO PELA HELIUS) · ≈ CONTA DO PAPER TRAIL EM DÓLAR, COM O PREÇO DO SOL DE CADA DIA (COINGECKO). GANHO PELO CUSTO MÉDIO DA PARTE VENDIDA.')}</Mono>
+        {'\n\n' + t('✓ FATO DA BLOCKCHAIN (LIDO PELA HELIUS) · ≈ CONTA DO PAPER TRAIL EM DÓLAR, COM O PREÇO DO SOL DE CADA DIA (COINGECKO). GANHO PELO CUSTO MÉDIO DA PARTE VENDIDA.')}
+      </Fine>
     </View>
   )
 }

@@ -9,7 +9,7 @@ import { t } from '../lib/i18n'
 import { openProject, projectHost } from '../lib/links'
 import type { TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { Body, FATO, Mono, SectionHead, Tap } from './ui'
+import { Body, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 
 type L = { kind: string; url: string; host: string; src: 'cg' | 'chain' }
 
@@ -76,10 +76,10 @@ export function Project({ r, n }: { r: TokenReport; n?: number }) {
         </View>
       ) : null}
       {links.length ? (
-        <Mono size={9.5} style={{ marginTop: S.xs }}>
+        <Fine>
           {t('BORDA CHEIA: FICHA DA COINGECKO · TRACEJADA: DECLARADO PELO CRIADOR NA REDE, SEM REVISÃO. CONFIRA O DOMÍNIO ANTES DE CONECTAR A CARTEIRA.')}
           {links.length && noWp && hasCg ? ' · ' + t('SEM WHITEPAPER NA FICHA.') : ''}
-        </Mono>
+        </Fine>
       ) : null}
     </View>
   )

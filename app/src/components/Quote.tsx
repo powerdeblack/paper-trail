@@ -14,7 +14,7 @@ import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
 import { Leverage, leverageMath, leverageOf, RiskReward } from './Anatomy'
 import { dexName, PoolYield, times } from './TokenPeriod'
-import { FATO, Mono, Tap } from './ui'
+import { FATO, Mono, Tap, Fine } from './ui'
 
 type Range = '24h' | '7d' | '30d'
 
@@ -326,9 +326,9 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       </View>
       {wide ? <View style={{ flexDirection: 'row', gap: S.l }}>{chart}{sidePanel}</View> : <>{chart}{toolsPanel}{sidePanel}</>}
       {wide ? toolsPanel : null}
-      <Mono size={9.5} style={{ marginTop: S.s }}>
+      <Fine>
         {t('PREÇO E VOLUME DO GRÁFICO: MAIOR POOL ({p}, {d}) · NÚMEROS: COINGECKO', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() })}
-      </Mono>
+      </Fine>
     </View>
   )
 }

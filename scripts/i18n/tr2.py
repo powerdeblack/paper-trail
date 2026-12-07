@@ -1178,4 +1178,7 @@ T2 = [
 ('A VIDA INTEIRA DO TOKEN ({n})', "THE TOKEN'S WHOLE LIFE ({n})", 'LA VIDA ENTERA DEL TOKEN ({n})'),
 ('{p} do volume da vida do token foi em queda', "{p} of the token's lifetime volume came while falling", '{p} del volumen de la vida del token fue en caída'),
 ('VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}', 'PERIOD VOLUME: RISING {a} · FALLING {b}', 'VOLUMEN DEL PERÍODO: EN ALZA {a} · EN CAÍDA {b}'),
+('Como lemos isso', 'How we read this', 'Cómo lo leemos'),
+('{v} girando · {b}% sobem', '{v} traded · {b}% up', '{v} en movimiento · {b}% suben'),
+('giro 24 h {v} · liquidez {l}', '24 h volume {v} · liquidity {l}', 'volumen 24 h {v} · liquidez {l}'),
 ]

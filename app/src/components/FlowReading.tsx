@@ -7,7 +7,7 @@ import { short, usdShort } from '../lib/analysis'
 import { loc, t, tp } from '../lib/i18n'
 import type { Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { Body, CALC, Chevron, FATO, Link, Mono, SectionHead, Tap } from './ui'
+import { Body, CALC, Chevron, FATO, Link, Mono, SectionHead, Tap, Fine } from './ui'
 import { MyLabel } from './WalletTags'
 
 type W = { address: string; buy: number; sell: number; net: number }
@@ -93,8 +93,10 @@ export function FlowReading({ trades, liquidity, scope, spanH, onInvestigate }: 
         <Side title={t('MAIS VENDERAM')} rows={netSellers} color={C.red} onPick={(w) => onInvestigate([w], t('Uma das que mais venderam'))} />
         <Side title={t('MAIS COMPRARAM')} rows={netBuyers} color={C.green} onPick={(w) => onInvestigate([w], t('Uma das que mais compraram'))} />
       </View>
-      {spanH ? null : <Mono size={9.5} style={{ marginTop: S.xs }}>{scope}</Mono>}
-      <Mono size={9.5} style={{ marginTop: 2 }}>{FATO} {t('NEGÓCIOS: COINGECKO')} · {CALC} {t('SALDO, CONCENTRAÇÃO E LEITURA: PAPER TRAIL')}</Mono>
+      <Fine>
+        {spanH ? '' : scope + '\n'}
+        {FATO} {t('NEGÓCIOS: COINGECKO')} · {CALC} {t('SALDO, CONCENTRAÇÃO E LEITURA: PAPER TRAIL')}
+      </Fine>
     </>
   )
 }

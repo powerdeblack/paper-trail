@@ -12,7 +12,7 @@ import { loc, t, tp } from '../lib/i18n'
 import { openProject } from '../lib/links'
 import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S } from '../theme'
-import { CALC, FATO, Mono, SectionHead, Tap } from './ui'
+import { CALC, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 
 type Ch = { first?: boolean; at: number | null; title: string; lines: { mark: string; text: string }[]; color?: string; link?: { label: string; url: string } }
 
@@ -216,7 +216,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler a história inteira ({n} capítulos)', { n: list.length })}</Text>
         </Tap>
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.xs }}>{t('HISTÓRIA ESCRITA PELO PAPER TRAIL SÓ COM DADOS: ✓ FATO DA COINGECKO · ≈ CONTA NOSSA. A LEITURA DO ENREDO É UMA INTERPRETAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
+      <Fine>{t('HISTÓRIA ESCRITA PELO PAPER TRAIL SÓ COM DADOS: ✓ FATO DA COINGECKO · ≈ CONTA NOSSA. A LEITURA DO ENREDO É UMA INTERPRETAÇÃO, NÃO UMA ACUSAÇÃO.')}</Fine>
     </View>
   )
 }

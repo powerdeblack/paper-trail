@@ -6,7 +6,7 @@ import { ActivityIndicator, Modal, ScrollView, Text, TextInput, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Sankey } from '../../components/Sankey'
 import { TokenSearch } from '../../components/TokenSearch'
-import { Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable } from '../../components/ui'
+import { Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable, Fine } from '../../components/ui'
 import { MyLabel, NoteLink, NoteText } from '../../components/WalletTags'
 import { Star } from '../../components/Star'
 import { FlowReading } from '../../components/FlowReading'
@@ -521,9 +521,9 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
       </View>
       <NoteText address={address} />
       {net === 'solana' ? <CommunityTags target={address} kind="wallet" compact /> : null}
-      <Mono size={9.5} style={{ marginTop: 2 }}>
+      <Fine>
         {at ? t('atualizado às {h} · próxima em {s} s', { h: at.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }), s: REFRESH_S }) : t('lendo…')}
-      </Mono>
+      </Fine>
 
       {!items ? (
         <ActivityIndicator style={{ marginTop: S.l }} color={C.ink} />

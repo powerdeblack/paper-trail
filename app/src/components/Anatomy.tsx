@@ -10,7 +10,7 @@ import { getLang, loc, t } from '../lib/i18n'
 import type { TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
 import { Explain } from './Explain'
-import { Body, CALC, FATO, Mono, SectionHead } from './ui'
+import { Body, CALC, FATO, Mono, SectionHead, Fine } from './ui'
 
 const ORANGE = '#B5651D'
 const num = (x: any) => {
@@ -195,7 +195,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
               </View>
             ))}
           </View>
-          <Mono size={9.5} style={{ marginTop: 4 }}>{t('INCLUI POOLS E COFRES: VEJA QUEM É QUEM NAS MAIORES CARTEIRAS ABAIXO')}</Mono>
+          <Fine>{t('INCLUI POOLS E COFRES: VEJA QUEM É QUEM NAS MAIORES CARTEIRAS ABAIXO')}</Fine>
         </>
       ) : null}
 

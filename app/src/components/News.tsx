@@ -10,7 +10,7 @@ import { loc, t } from '../lib/i18n'
 import { openProject, projectHost } from '../lib/links'
 import type { TokenReport } from '../lib/types'
 import { C, F, S } from '../theme'
-import { CALC, FATO, Mono, SectionHead, Tag, Tap } from './ui'
+import { CALC, FATO, Mono, SectionHead, Tag, Tap, Fine } from './ui'
 
 export function News({ r, days }: { r: TokenReport; days: number }) {
   const id = r.coin?.id
@@ -65,10 +65,10 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
         </Tap>
       ) : null}
       {list.length ? (
-        <Mono size={9.5} style={{ marginTop: S.xs }}>
+        <Fine>
           {t('NOTÍCIAS DE SITES DO SETOR, REUNIDAS PELA COINGECKO. EM INGLÊS. NOTÍCIA NÃO É PROVA: CONFIRA NO GRÁFICO SE O PREÇO REAGIU.')}
           {oldest && oldest > since ? ' ' + t('A LISTA COMEÇA EM {d}.', { d: new Date(oldest).toLocaleDateString(loc()) }) : ''}
-        </Mono>
+        </Fine>
       ) : null}
     </View>
   )

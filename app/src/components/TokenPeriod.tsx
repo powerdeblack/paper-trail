@@ -9,7 +9,7 @@ import { pct, short, usd, usdShort } from '../lib/analysis'
 import { loc, t, tp } from '../lib/i18n'
 import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { Body, CALC, Chevron, FATO, Mono, SectionHead, Tap } from './ui'
+import { Body, CALC, Chevron, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 import { useKinds } from '../lib/kinds'
 import { Explain, type Term } from './Explain'
 import { KindTag, MyLabel, notPerson } from './WalletTags'
@@ -115,10 +115,10 @@ export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
         <Mono size={9.5}>{label(line[line.length - 1][0])}</Mono>
       </View>
       <Mono size={TS.label} style={{ marginTop: 2 }}>{t('máx.')} {price(hi)} · {t('mín.')} {price(lo)}</Mono>
-      <Mono size={9.5} style={{ marginTop: S.xs }}>
+      <Fine>
         {(useHourly ? t('PREÇO HORA A HORA NA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() }) : t('PREÇO DIA A DIA NA MAIOR POOL ({p}, {d})', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() }))}
         {daily.length < days ? ' · ' + tp(Math.max(1, daily.length), 'A POOL TEM {n} DIA', 'A POOL TEM {n} DIAS') : ''}
-      </Mono>
+      </Fine>
       <Turnover r={r} daily={daily} />
     </View>
   )
@@ -186,9 +186,9 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
         {v.color === C.red ? <Explain term="wash" /> : null}
       </View>
-      <Mono size={9.5} style={{ marginTop: S.xs }}>
+      <Fine>
         {t('GIRO, VALOR E CARTEIRAS: COINGECKO · CONTAS E LEITURA: PAPER TRAIL · É UM SINAL, NÃO UMA PROVA')}
-      </Mono>
+      </Fine>
     </View>
   )
 }

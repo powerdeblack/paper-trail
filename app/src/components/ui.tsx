@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import React from 'react'
 import { Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle, TextStyle } from 'react-native'
 import { C, F } from '../theme'
@@ -128,9 +129,22 @@ export function Legend({ style }: { style?: ViewStyle }) {
 /** Rodapé da tela. Onde há dado da CoinGecko, leva o crédito com link (guia de atribuição da CoinGecko). */
 export function Foot({ children, coingecko = true }: { children: string; coingecko?: boolean }) {
   return (
-    <View style={{ alignItems: 'center', marginTop: 14, marginBottom: 8 }}>
-      <Mono size={9.5} style={{ textAlign: 'center' }}>{children}</Mono>
+    <View style={{ alignItems: 'center', marginTop: 18, marginBottom: 8 }}>
+      <Fine center>{children}</Fine>
       {coingecko ? <CoinGeckoCredit /> : null}
+    </View>
+  )
+}
+
+/** Nota de método (de onde vem o dado, como foi calculado): recolhida num "ⓘ" para não poluir a tela. */
+export function Fine({ children, center, label }: { children: React.ReactNode; center?: boolean; label?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <View style={{ marginTop: 6, alignItems: center ? 'center' : 'flex-start' }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}>
+        <Text style={{ fontFamily: F.sans, fontSize: 11.5, color: C.mute }}>ⓘ {label ?? t('Como lemos isso')} {open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open ? <Mono size={9.5} style={{ marginTop: 3, textAlign: center ? 'center' : 'left' }}>{children}</Mono> : null}
     </View>
   )
 }
@@ -145,7 +159,7 @@ export function CoinGeckoCredit() {
 }
 
 const s = StyleSheet.create({
-  sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18, marginBottom: 6, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.ink },
+  sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 26, marginBottom: 10, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.ink },
   btn: { height: 48, borderRadius: 8, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 12 },
   raised: { borderColor: C.ink, borderWidth: 1.5, borderRightWidth: 4, borderBottomWidth: 4 },

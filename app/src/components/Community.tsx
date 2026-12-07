@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router'
 import { useCommunity } from '../lib/community'
 import { t, tp } from '../lib/i18n'
 import { C, F, S, TS } from '../theme'
-import { Mono, Tap } from './ui'
+import { Mono, Tap, Fine } from './ui'
 
 const ORANGE = '#B5651D'
 export const TOKEN_TAGS = () => [
@@ -118,7 +118,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
           </Text>
         </Tap>
       ) : !compact ? (
-        <Mono size={9.5} style={{ marginTop: 6 }}>{t('UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR')}</Mono>
+        <Fine>{t('UMA CARTEIRA, UM VOTO · ✓ VOTO DE QUEM TEM UM CELULAR SEEKER VALE 3 (O SERVIDOR CONFERE O TOKEN GÊNESIS NA REDE) · SÓ A CONTAGEM É PÚBLICA · TOQUE DE NOVO PARA TIRAR')}</Fine>
       ) : null}
     </View>
   )

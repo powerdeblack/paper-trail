@@ -1274,6 +1274,9 @@ const es: Record<string, string> = {
   "O TOKEN TEM {n} DIAS: {d} DIAS JÁ MOSTRAM A VIDA INTEIRA DELE.": "EL TOKEN TIENE {n} DÍAS: {d} DÍAS YA MUESTRAN SU VIDA ENTERA.",
   "A VIDA INTEIRA DO TOKEN ({n})": "LA VIDA ENTERA DEL TOKEN ({n})",
   "{p} do volume da vida do token foi em queda": "{p} del volumen de la vida del token fue en caída",
-  "VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}": "VOLUMEN DEL PERÍODO: EN ALZA {a} · EN CAÍDA {b}"
+  "VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}": "VOLUMEN DEL PERÍODO: EN ALZA {a} · EN CAÍDA {b}",
+  "Como lemos isso": "Cómo lo leemos",
+  "{v} girando · {b}% sobem": "{v} en movimiento · {b}% suben",
+  "giro 24 h {v} · liquidez {l}": "volumen 24 h {v} · liquidez {l}"
 }
 export default es

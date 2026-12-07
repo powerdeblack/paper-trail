@@ -12,7 +12,7 @@ import { creatorMoves, isLive } from '../lib/data'
 import { t, tp } from '../lib/i18n'
 import { useProfile } from '../lib/profile'
 import { C, F, S, TS } from '../theme'
-import { Body, Chevron, FATO, Mono, SectionHead, Tap } from './ui'
+import { Body, Chevron, FATO, Mono, SectionHead, Tap, Fine } from './ui'
 
 const KEY = 'papertrail.creatorSeen.v1'
 type Row = { token: string; symbol: string; buy: number; sell: number; n: number; last: string; noDev?: boolean }
@@ -94,7 +94,7 @@ export function CreatorWatch() {
       {rows && !moved.length ? (
         <Body size={TS.small} color={C.mute}>{quiet ? t('Nenhum criador dos seus {n} tokens salvos comprou ou vendeu desde a última olhada.', { n: quiet }) : t('A CoinGecko não identifica o criador dos seus tokens salvos (comum em tokens antigos ou fora da pump.fun).')}</Body>
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.xs }}>{t('SÓ TOKENS SALVOS (★), ATÉ 10. CONFERE AO ABRIR O APP; AVISO NO CELULAR VEM NUMA PRÓXIMA VERSÃO.')}</Mono>
+      <Fine>{t('SÓ TOKENS SALVOS (★), ATÉ 10. CONFERE AO ABRIR O APP; AVISO NO CELULAR VEM NUMA PRÓXIMA VERSÃO.')}</Fine>
     </View>
   )
 }
