@@ -878,6 +878,9 @@ const es: Record<string, string> = {
   "PREÇO DIA A DIA NA MAIOR POOL ({p}, {d})": "PRECIO DÍA A DÍA EN LA POOL MÁS GRANDE ({p}, {d})",
   "PREÇO HORA A HORA NA MAIOR POOL ({p}, {d})": "PRECIO HORA A HORA EN LA POOL MÁS GRANDE ({p}, {d})",
   "Toque numa carteira para ver o que ela fez. O tipo de cada conta (pool, staking, bloqueio…) vem da própria rede Solana.": "Toca una billetera para ver qué hizo. El tipo de cada cuenta (pool, staking, bloqueo…) viene de la propia red Solana.",
-  "A CoinGecko ainda não tem o histórico de preço deste token.": "CoinGecko todavía no tiene el historial de precio de este token."
+  "A CoinGecko ainda não tem o histórico de preço deste token.": "CoinGecko todavía no tiene el historial de precio de este token.",
+  "INVESTIGADOR SEEKER": "INVESTIGADOR SEEKER",
+  "SEEKER GENESIS TOKEN Nº {n}": "SEEKER GENESIS TOKEN Nº {n}",
+  "Esta carteira tem o Token Gênesis do celular Seeker, conferido na rede Solana.": "Esta billetera tiene el Token Génesis del celular Seeker, verificado en la red Solana."
 }
 export default es

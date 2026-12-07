@@ -773,4 +773,7 @@ T2 = [
 ('PREÇO HORA A HORA NA MAIOR POOL ({p}, {d})', 'HOUR-BY-HOUR PRICE IN THE LARGEST POOL ({p}, {d})', 'PRECIO HORA A HORA EN LA POOL MÁS GRANDE ({p}, {d})'),
 ('Toque numa carteira para ver o que ela fez. O tipo de cada conta (pool, staking, bloqueio…) vem da própria rede Solana.', "Tap a wallet to see what it did. Each account's type (pool, staking, lock…) comes from the Solana network itself.", 'Toca una billetera para ver qué hizo. El tipo de cada cuenta (pool, staking, bloqueo…) viene de la propia red Solana.'),
 ('A CoinGecko ainda não tem o histórico de preço deste token.', "CoinGecko doesn't have this token's price history yet.", 'CoinGecko todavía no tiene el historial de precio de este token.'),
+('INVESTIGADOR SEEKER', 'SEEKER INVESTIGATOR', 'INVESTIGADOR SEEKER'),
+('SEEKER GENESIS TOKEN Nº {n}', 'SEEKER GENESIS TOKEN #{n}', 'SEEKER GENESIS TOKEN Nº {n}'),
+('Esta carteira tem o Token Gênesis do celular Seeker, conferido na rede Solana.', "This wallet holds the Seeker phone's Genesis Token, checked on the Solana network.", 'Esta billetera tiene el Token Génesis del celular Seeker, verificado en la red Solana.'),
 ]

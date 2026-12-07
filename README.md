@@ -62,6 +62,7 @@ Data is attributed on every screen ("Data provided by CoinGecko", linking to coi
 - **Transactions.** "Sell in parts" builds a Jupiter swap for the exact token and amount, checks the quote (token, amount, output SOL, slippage ≤ 3%) and that the fee payer is the connected wallet, then the wallet signs and sends it (`signAndSendTransactions`).
 - **On-chain data.** Solana wallets, tokens, pools, trades and holders through CoinGecko's on-chain API; pump.fun bonding-curve and PumpSwap data for launch clues.
 - **Account types.** The owner program of each address (`getMultipleAccounts` on a public Solana RPC) tells a person's wallet apart from a Raydium/Orca/Meteora/PumpSwap pool, a pump.fun curve, a stake account, a Streamflow or Jupiter lock, or a Squads multisig.
+- **Seeker Genesis Token.** After signing in, the app checks the signed-in wallet for a Seeker Genesis Token with Solana Mobile's `@solana-mobile/skr-genesis-token` (on-chain group membership, read from the phone on a public RPC) and shows a "Seeker investigator" badge with the token's number on the profile.
 - **Seeker.** Built from the Solana Mobile template (`npx solana-mobile@latest create`), Expo + React Native + `@solana/kit` + `@wallet-ui/react-native-kit`.
 
 ## Install

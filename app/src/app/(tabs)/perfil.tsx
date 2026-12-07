@@ -7,12 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Button, Card, Foot, Mono, SectionHead, Stamp, Tap } from '../../components/ui'
 import { short } from '../../lib/analysis'
 import { NETWORK_NAME } from '../../lib/data'
-import { LANGS, t } from '../../lib/i18n'
+import { LANGS, loc, t } from '../../lib/i18n'
 import * as cloud from '../../lib/cloud'
 import { useProfile } from '../../lib/profile'
 import { Notebook } from '../../components/Notebook'
 import { IDENTITY, transact, useMobileWallet } from '../../lib/wallet'
 import { useMember } from '../../lib/community'
+import { useSeeker } from '../../lib/seeker'
 import { C, F, S, TS } from '../../theme'
 
 const RULES = [
@@ -100,6 +101,7 @@ export default function Perfil() {
   const [label, setLabel] = useState('')
   const owner = profile.wallets.find((w) => w.address === profile.owner)
   const member = useMember()
+  const seeker = useSeeker(owner?.address)
 
   async function enter() {
     setBusy(true)
@@ -164,6 +166,13 @@ export default function Perfil() {
               <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink, marginTop: S.s }}>
                 {t('Investigador nº {n}', { n: member })} <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute }}>{t('da comunidade Paper Trail')}</Text>
               </Text>
+            ) : null}
+            {seeker ? (
+              <View style={{ marginTop: S.s, flexDirection: 'row', alignItems: 'center', gap: S.s, flexWrap: 'wrap' }}>
+                <Stamp text={t('INVESTIGADOR SEEKER')} color={C.purple} rotate={-1} />
+                <Mono size={TS.label} color={C.purple} bold>{t('SEEKER GENESIS TOKEN Nº {n}', { n: seeker.toLocaleString(loc()) })}</Mono>
+                <Body size={12} color={C.mute} style={{ width: '100%' }}>{t('Esta carteira tem o Token Gênesis do celular Seeker, conferido na rede Solana.')}</Body>
+              </View>
             ) : null}
             <View style={{ marginTop: S.s, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
               <Mono size={TS.label} color={cloudState === 'error' ? C.red : cloudState === 'off' ? C.mute : C.green}>
