@@ -13,6 +13,8 @@ import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
+import { Project } from '../../components/Project'
+import { TokenNote } from '../../components/TokenNote'
 import { Quote } from '../../components/Quote'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
@@ -115,9 +117,11 @@ function TokenMode({ initial }: { initial?: string }) {
       {f && r ? (
         <>
           <Quote r={r} token={token} />
+          <Project r={r} />
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
           <CommunityTags target={token} kind="token" />
+          {r.info ? <TokenNote address={token} symbol={r.info.symbol} name={r.info.name} /> : null}
           <PeriodCard r={r} days={days} />
           <FlowReading
             trades={inWindow}

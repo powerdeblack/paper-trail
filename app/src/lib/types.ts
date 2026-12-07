@@ -45,6 +45,11 @@ export type TokenReport = {
     name: string
     symbol: string
     image_url?: string | null
+    websites?: string[] | null
+    twitter_handle?: string | null
+    telegram_handle?: string | null
+    discord_url?: string | null
+    description?: string | null
     developer_address?: string | null
     developer_holding_percentage?: string | null
     launchpad_details?: { graduation_percentage: number | null; completed: boolean; completed_at?: string; migrated_destination_pool_address?: string } | null
@@ -82,7 +87,8 @@ export type TokenReport = {
   coin?: CoinFacts | null
 }
 export type Candle = [number, number, number, number, number, number]
-export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null; maxInfinite?: boolean; circAgo?: { d30: number; d90: number | null; days: number } | null }
+export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null; maxInfinite?: boolean; circAgo?: { d30: number; d90: number | null; days: number } | null; links?: CoinLinks; desc?: string | null }
+export type CoinLinks = { home: string[]; whitepaper: string | null; x: string | null; telegram: string | null; chat: string[]; github: string[] }
 export type Snapshot = {
   capturedAt: string
   fx: { solana: { brl: number; usd: number } }

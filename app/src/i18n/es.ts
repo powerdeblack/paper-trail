@@ -976,6 +976,25 @@ const es: Record<string, string> = {
   "Nenhum token da Solana nesta categoria agora.": "Ningún token de Solana en esta categoría ahora.",
   "NOME REPETIDO": "NOMBRE REPETIDO",
   "NOME REPETIDO: MAIS DE UM TOKEN COM O MESMO SÍMBOLO. IMITAÇÕES SÃO COMUNS: CONFIRA O ENDEREÇO NO RETRATO.": "NOMBRE REPETIDO: MÁS DE UN TOKEN CON EL MISMO SÍMBOLO. LAS IMITACIONES SON COMUNES: CONFIRMA LA DIRECCIÓN EN EL RETRATO.",
-  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "CATEGORÍAS ONCHAIN DE COINGECKO, SOLO SOLANA, UNA FILA POR TOKEN (EL MAYOR POOL)"
+  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "CATEGORÍAS ONCHAIN DE COINGECKO, SOLO SOLANA, UNA FILA POR TOKEN (EL MAYOR POOL)",
+  "Site": "Sitio",
+  "Whitepaper": "Whitepaper",
+  "Chat": "Chat",
+  "O PROJETO": "EL PROYECTO",
+  "DECLARADO PELO CRIADOR": "DECLARADO POR EL CREADOR",
+  "Nenhum site, whitepaper ou rede social cadastrado. Comum em memecoins; num projeto que promete produto, é um sinal ruim.": "Ningún sitio, whitepaper o red social registrado. Común en memecoins; en un proyecto que promete un producto, es una mala señal.",
+  "MOSTRAR MENOS": "MOSTRAR MENOS",
+  "LER TUDO": "LEER TODO",
+  "TEXTO DA FICHA NA COINGECKO, EM INGLÊS": "TEXTO DE LA FICHA EN COINGECKO, EN INGLÉS",
+  "TEXTO DO PRÓPRIO CRIADOR, SEM REVISÃO": "TEXTO DEL PROPIO CREADOR, SIN REVISIÓN",
+  "BORDA CHEIA: FICHA DA COINGECKO · TRACEJADA: DECLARADO PELO CRIADOR NA REDE, SEM REVISÃO. CONFIRA O DOMÍNIO ANTES DE CONECTAR A CARTEIRA.": "BORDE LLENO: FICHA DE COINGECKO · PUNTEADO: DECLARADO POR EL CREADOR EN LA RED, SIN REVISIÓN. CONFIRMA EL DOMINIO ANTES DE CONECTAR LA BILLETERA.",
+  "SEM WHITEPAPER NA FICHA.": "SIN WHITEPAPER EN LA FICHA.",
+  "MINHAS ANOTAÇÕES": "MIS NOTAS",
+  "SÓ VOCÊ VÊ": "SOLO TÚ LO VES",
+  "Por que entrou, preço de saída, o que conferir amanhã…": "Por qué entraste, precio de salida, qué revisar mañana…",
+  "Minhas anotações": "Mis notas",
+  "{n}/500 · ANOTAR SALVA O TOKEN NO CADERNO (PERFIL)": "{n}/500 · ANOTAR GUARDA EL TOKEN EN EL CUADERNO (PERFIL)",
+  "SALVAR": "GUARDAR",
+  "✓ SALVO": "✓ GUARDADO"
 }
 export default es

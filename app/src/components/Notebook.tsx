@@ -40,6 +40,7 @@ export function Notebook() {
           <Text style={{ flex: 1, fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>
             {s.symbol}
             <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: C.mute }}>  {short(s.address)}</Text>
+            {s.note ? <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: C.body, fontStyle: 'italic' }}>{'\n'}“{s.note}”</Text> : null}
           </Text>
           <Chevron />
         </Tap>

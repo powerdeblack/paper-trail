@@ -976,6 +976,25 @@ const en: Record<string, string> = {
   "Nenhum token da Solana nesta categoria agora.": "No Solana tokens in this category right now.",
   "NOME REPETIDO": "REPEATED NAME",
   "NOME REPETIDO: MAIS DE UM TOKEN COM O MESMO SÍMBOLO. IMITAÇÕES SÃO COMUNS: CONFIRA O ENDEREÇO NO RETRATO.": "REPEATED NAME: MORE THAN ONE TOKEN WITH THE SAME SYMBOL. COPYCATS ARE COMMON: CHECK THE ADDRESS ON THE PROFILE.",
-  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "COINGECKO ONCHAIN CATEGORIES, SOLANA ONLY, ONE ROW PER TOKEN (THE LARGEST POOL)"
+  "CATEGORIAS ONCHAIN DA COINGECKO, SÓ A REDE SOLANA, UMA LINHA POR TOKEN (A MAIOR POOL)": "COINGECKO ONCHAIN CATEGORIES, SOLANA ONLY, ONE ROW PER TOKEN (THE LARGEST POOL)",
+  "Site": "Website",
+  "Whitepaper": "Whitepaper",
+  "Chat": "Chat",
+  "O PROJETO": "THE PROJECT",
+  "DECLARADO PELO CRIADOR": "DECLARED BY THE CREATOR",
+  "Nenhum site, whitepaper ou rede social cadastrado. Comum em memecoins; num projeto que promete produto, é um sinal ruim.": "No website, whitepaper or social account on record. Common for memecoins; for a project that promises a product, it is a bad sign.",
+  "MOSTRAR MENOS": "SHOW LESS",
+  "LER TUDO": "READ ALL",
+  "TEXTO DA FICHA NA COINGECKO, EM INGLÊS": "TEXT FROM THE COINGECKO LISTING",
+  "TEXTO DO PRÓPRIO CRIADOR, SEM REVISÃO": "THE CREATOR'S OWN TEXT, NOT REVIEWED",
+  "BORDA CHEIA: FICHA DA COINGECKO · TRACEJADA: DECLARADO PELO CRIADOR NA REDE, SEM REVISÃO. CONFIRA O DOMÍNIO ANTES DE CONECTAR A CARTEIRA.": "SOLID BORDER: COINGECKO LISTING · DASHED: DECLARED ONCHAIN BY THE CREATOR, NOT REVIEWED. CHECK THE DOMAIN BEFORE CONNECTING YOUR WALLET.",
+  "SEM WHITEPAPER NA FICHA.": "NO WHITEPAPER ON THE LISTING.",
+  "MINHAS ANOTAÇÕES": "MY NOTES",
+  "SÓ VOCÊ VÊ": "ONLY YOU SEE IT",
+  "Por que entrou, preço de saída, o que conferir amanhã…": "Why you bought, exit price, what to check tomorrow…",
+  "Minhas anotações": "My notes",
+  "{n}/500 · ANOTAR SALVA O TOKEN NO CADERNO (PERFIL)": "{n}/500 · A NOTE ALSO SAVES THE TOKEN TO YOUR NOTEBOOK (PROFILE)",
+  "SALVAR": "SAVE",
+  "✓ SALVO": "✓ SAVED"
 }
 export default en

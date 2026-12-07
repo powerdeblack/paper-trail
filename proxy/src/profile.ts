@@ -141,7 +141,7 @@ export type CloudProfile = {
   /** The user's own labels for other people's wallets. */
   notes: Record<string, { label: string; note?: string }>
   /** Tokens the user starred. */
-  stars: { address: string; symbol: string; name: string }[]
+  stars: { address: string; symbol: string; name: string; note?: string }[]
   /** The user's own labels on their purchases: token address → group name. */
   tags: Record<string, string>
   alerts: Record<string, boolean>
@@ -174,7 +174,10 @@ export function clean(input: unknown): CloudProfile | null {
   const stars = (Array.isArray(p.stars) ? p.stars : [])
     .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as Record<string, unknown>).address === 'string' && SOL.test((x as Record<string, unknown>).address as string))
     .slice(0, 50)
-    .map((x) => ({ address: x.address as string, symbol: str(x.symbol, 20), name: str(x.name, 40) }))
+    .map((x) => {
+      const note = str(typeof x.note === "string" ? x.note.replace(/\s+/g, " ") : "", 500)
+      return { address: x.address as string, symbol: str(x.symbol, 20), name: str(x.name, 40), ...(note ? { note } : {}) }
+    })
   const tags: Record<string, string> = {}
   if (p.tags && typeof p.tags === 'object' && !Array.isArray(p.tags))
     for (const [a, v] of Object.entries(p.tags as Record<string, unknown>).slice(0, 200)) {

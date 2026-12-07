@@ -46,3 +46,20 @@ export function xLength(text: string) {
 export function shareOnX(text: string) {
   safeOpen(`https://x.com/intent/post?text=${encodeURIComponent(text)}`)
 }
+
+/**
+ * Site do próprio projeto (site, whitepaper, redes). O domínio pode ser qualquer um, então só abre https
+ * sem usuário/senha na URL, e quem chama mostra o domínio antes do toque.
+ */
+export function projectHost(url: string): string | null {
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:' || u.username || u.password || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)) return null
+    return u.hostname.replace(/^www\./, '')
+  } catch {
+    return null
+  }
+}
+export function openProject(url: string) {
+  if (projectHost(url)) Linking.openURL(new URL(url).toString()).catch(() => {})
+}

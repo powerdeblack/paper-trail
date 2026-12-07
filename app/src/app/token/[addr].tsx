@@ -4,6 +4,8 @@ import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
+import { Project } from '../../components/Project'
+import { TokenNote } from '../../components/TokenNote'
 import { Quote } from '../../components/Quote'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -122,9 +124,11 @@ export default function Ficha() {
             ) : null}
 
             {r ? <Quote r={r} token={addr} /> : null}
+            {r ? <Project r={r} /> : null}
             <Periods days={days} onPick={setDays} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
             {r ? <CommunityTags target={addr} kind="token" /> : null}
+            {r ? <TokenNote address={addr} symbol={info.symbol} name={info.name} /> : null}
             {r ? <PeriodCard r={r} days={days} /> : null}
 
             <SectionHead title={t("QUEM ENTROU ANTES DE VOCÊ")} />

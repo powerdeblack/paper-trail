@@ -12,7 +12,7 @@ import { View } from 'react-native'
 import { networkOf } from './data'
 import { setLangNow, t, type Lang } from './i18n'
 
-export type StarToken = { address: string; symbol: string; name: string }
+export type StarToken = { address: string; symbol: string; name: string; note?: string }
 export type WalletNote = { label: string; note?: string }
 export type DossieWallet = { address: string; label: string; network: string; signed?: string }
 export type Profile = {
@@ -74,6 +74,8 @@ type Ctx = {
   setNote: (address: string, n: WalletNote | null) => void
   /** Liga ou desliga a estrela de um token. */
   toggleStar: (tk: StarToken) => void
+  /** Anotação privada num token. Anotar também salva o token no caderno. */
+  setTokenNote: (tk: StarToken, note: string) => void
   /** Põe (ou tira, com null) uma etiqueta numa compra. */
   setTag: (token: string, label: string | null) => void
   /** Entrou assinando. Com a nuvem: traz o perfil salvo (se for mais novo) ou envia o deste aparelho. */
@@ -219,6 +221,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           return stars.some((x) => x.address === tk.address)
             ? { ...p, stars: stars.filter((x) => x.address !== tk.address) }
             : { ...p, stars: [{ address: tk.address, symbol: tk.symbol.slice(0, 20), name: tk.name.slice(0, 40) }, ...stars].slice(0, 50) }
+        }),
+      setTokenNote: (tk, note) =>
+        save((p) => {
+          const stars = p.stars ?? []
+          const text = note.trim().slice(0, 500)
+          const old = stars.find((x) => x.address === tk.address)
+          if (!old && !text) return p
+          const row: StarToken = { address: tk.address, symbol: (old?.symbol || tk.symbol).slice(0, 20), name: (old?.name || tk.name).slice(0, 40), ...(text ? { note: text } : {}) }
+          return { ...p, stars: old ? stars.map((x) => (x.address === tk.address ? row : x)) : [row, ...stars].slice(0, 50) }
         }),
       setNote: (address, n) =>
         save((p) => {

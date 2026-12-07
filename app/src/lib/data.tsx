@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import snapshotJson from '../data/snapshot.json'
-import type { Candle, CoinFacts, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
+import type { Candle, CoinFacts, CoinLinks, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
 import solanaCoins from '../data/solana-coins.json'
 import { t } from './i18n'
 import { devMoves } from './analysis'
@@ -185,6 +185,14 @@ async function pagedTrades(path: string, pages: number): Promise<Trade[] & { com
   return sorted
 }
 
+/** Links do projeto na ficha da CoinGecko: só https, sem vazios. */
+const https = (u: unknown) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]{4,300}$/.test(u.trim()) ? u.trim() : null)
+function linksOf(l: any): CoinLinks {
+  const list = (a: unknown) => (Array.isArray(a) ? a.map(https).filter((x): x is string => !!x) : [])
+  const handle = (h: unknown) => (typeof h === 'string' && /^[A-Za-z0-9_]{1,32}$/.test(h) ? h : null)
+  return { home: list(l?.homepage).slice(0, 2), whitepaper: https(l?.whitepaper), x: handle(l?.twitter_screen_name), telegram: handle(l?.telegram_channel_identifier), chat: list(l?.chat_url).slice(0, 2), github: list(l?.repos_url?.github).slice(0, 2) }
+}
+
 export async function loadToken(address: string): Promise<TokenReport> {
   assertAddress(address)
   if (snapshot.tokens[address]) return snapshot.tokens[address]
@@ -255,7 +263,7 @@ export async function loadToken(address: string): Promise<TokenReport> {
     return { d30: circ[circ.length - 31], d90: circ.length >= 85 ? circ[0] : null, days: circ.length - 1 }
   }
   const coinFacts: CoinFacts | null = coin
-    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null, maxInfinite: md?.max_supply_infinite === true, circAgo: circAgo(chart) }
+    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null, maxInfinite: md?.max_supply_infinite === true, circAgo: circAgo(chart), links: linksOf(coin.links), desc: typeof coin.description?.en === 'string' ? coin.description.en.slice(0, 2000) : null }
     : null
   const [curveTrades, recent, devRaw] = await Promise.all([
     curve ? pagedTrades(`/onchain/networks/solana/pools/${curve.address}/trades`, 20) : Promise.resolve([] as Trade[] & { complete?: boolean }),

@@ -19,7 +19,7 @@ export type CloudProfile = {
   wallets: { address: string; label: string; network: string }[]
   follows: { address: string; label: string }[]
   notes?: Record<string, { label: string; note?: string }>
-  stars?: { address: string; symbol: string; name: string }[]
+  stars?: { address: string; symbol: string; name: string; note?: string }[]
   tags?: Record<string, string>
   alerts: Record<string, boolean>
   updatedAt: number
