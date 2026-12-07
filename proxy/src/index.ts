@@ -13,7 +13,7 @@ import { kinds, type KindsEnv } from './kinds'
 import { runRadar, type Radar } from './radar'
 import { challenge, clean, readBody, session, verify, type CloudProfile, type ProfileEnv } from './profile'
 import { leverage } from './leverage'
-import { category } from './categories'
+import { category, narratives, refreshNarratives } from './categories'
 import { counts, eraseVotes, member, myVotes, syncWatch, vote } from './community'
 
 export interface Env extends ProfileEnv, KindsEnv {
@@ -70,8 +70,9 @@ function json(req: Request, status: number, body: unknown): Response {
 
 export default {
   /** The radar robot runs on a schedule (wrangler.toml [triggers]). */
-  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runRadar(env).then(() => undefined))
+  async scheduled(e: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (e.cron === '*/15 * * * *') ctx.waitUntil(refreshNarratives(env, ctx))
+    else ctx.waitUntil(runRadar(env).then(() => undefined))
   },
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) })
@@ -81,7 +82,7 @@ export default {
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
-    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
     if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
 
     if (env.LIMITER) {
@@ -108,6 +109,9 @@ export default {
       return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=300', 'x-data-source': 'CoinGecko API (derivatives)', ...cors(req) } })
     }
 
+    if (url.pathname === '/narratives') {
+      return new Response(JSON.stringify(await narratives(env)), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=300', 'x-data-source': 'CoinGecko API (onchain categories)', ...cors(req) } })
+    }
     if (url.pathname === '/cat') {
       const r = await category(env, ctx, url.searchParams.get('id') ?? '')
       if (!r) return json(req, 400, { error: 'bad request' })

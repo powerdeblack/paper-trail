@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { price, usdShort } from '../lib/analysis'
 import { loc, t } from '../lib/i18n'
 import { C, F, S, TS } from '../theme'
+import { Narratives } from './Narratives'
 import { TokenIcon } from './TokenIcon'
 import { dexName } from './TokenPeriod'
 import { FATO, Mono, SectionHead, Tag, Tap } from './ui'
@@ -75,6 +76,7 @@ export function Categories({ onPick }: { onPick: (address: string) => void }) {
 
   return (
     <View style={{ marginBottom: S.l }}>
+      <Narratives onPick={setCat} />
       <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`${FATO} COINGECKO`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
         {CATS().map(([id, label]) => (

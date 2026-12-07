@@ -1132,6 +1132,23 @@ const es: Record<string, string> = {
   "A porta de saída é estreita: com só {l} nas pools, qualquer venda grande derruba o preço. Nesta história, ganha quem sai primeiro.": "La puerta de salida es estrecha: con solo {l} en los pools, cualquier venta grande hunde el precio. En esta historia, gana quien sale primero.",
   "Poucas mãos seguram o token: as 10 maiores têm {p}% e são só {n} carteiras ao todo. O próximo capítulo depende delas.": "Pocas manos sostienen el token: las 10 mayores tienen el {p}% y son solo {n} billeteras en total. El próximo capítulo depende de ellas.",
   "PREÇO NAS 24 H SEGUINTES": "PRECIO EN LAS 24 H SIGUIENTES",
-  "NÃO MEXEU": "NO SE MOVIÓ"
+  "NÃO MEXEU": "NO SE MOVIÓ",
+  "NASCENDO": "NACIENDO",
+  "EUFORIA": "EUFORIA",
+  "VIRANDO": "GIRANDO",
+  "ESFRIANDO": "ENFRIÁNDOSE",
+  "FRIA": "FRÍA",
+  "SEM DIREÇÃO": "SIN DIRECCIÓN",
+  "Muito token novo entrando e o dinheiro ainda subindo. É cedo, e é onde mais nasce golpe: confira o criador antes.": "Muchos tokens nuevos entrando y el dinero todavía subiendo. Es temprano, y es donde más estafas nacen: revisa al creador antes.",
+  "Quase tudo subindo forte. Quem entra agora costuma comprar de quem entrou cedo.": "Casi todo subiendo fuerte. Quien entra ahora suele comprar a quien entró temprano.",
+  "Caiu no dia, mas as últimas 6 h viraram para cima. Pode ser respiro, ainda não é tendência.": "Cayó en el día, pero las últimas 6 h giraron hacia arriba. Puede ser un respiro, todavía no es tendencia.",
+  "O dinheiro está saindo: poucas sobem ou as últimas horas viraram para baixo.": "El dinero está saliendo: pocas suben o las últimas horas giraron hacia abajo.",
+  "Caindo no dia e nas últimas horas. Ninguém está chegando.": "Cayendo en el día y en las últimas horas. Nadie está llegando.",
+  "Nem euforia nem fuga. O preço anda de lado.": "Ni euforia ni fuga. El precio va de lado.",
+  "NARRATIVAS AGORA": "NARRATIVAS AHORA",
+  "FASE": "FASE",
+  "{v} girando · {b}% sobem · {f}% tokens novos": "{v} negociados · {b}% suben · {f}% tokens nuevos",
+  "Ver os tokens desta narrativa": "Ver los tokens de esta narrativa",
+  "AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.": "LOS 25 MAYORES DE CADA CATEGORÍA EN SOLANA (COINGECKO). VARIACIÓN PONDERADA POR EL DINERO QUE SE MUEVE, SIN TOKENS DE MENOS DE 24 H. SE ACTUALIZA CADA HORA."
 }
 export default es

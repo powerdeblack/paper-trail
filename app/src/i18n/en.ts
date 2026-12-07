@@ -1132,6 +1132,23 @@ const en: Record<string, string> = {
   "A porta de saída é estreita: com só {l} nas pools, qualquer venda grande derruba o preço. Nesta história, ganha quem sai primeiro.": "The exit door is narrow: with only {l} in the pools, any big sale crashes the price. In this story, whoever leaves first wins.",
   "Poucas mãos seguram o token: as 10 maiores têm {p}% e são só {n} carteiras ao todo. O próximo capítulo depende delas.": "Few hands hold the token: the top 10 have {p}% and there are only {n} wallets in total. The next chapter depends on them.",
   "PREÇO NAS 24 H SEGUINTES": "PRICE IN THE NEXT 24 H",
-  "NÃO MEXEU": "DID NOT MOVE"
+  "NÃO MEXEU": "DID NOT MOVE",
+  "NASCENDO": "EMERGING",
+  "EUFORIA": "EUPHORIA",
+  "VIRANDO": "TURNING",
+  "ESFRIANDO": "COOLING",
+  "FRIA": "COLD",
+  "SEM DIREÇÃO": "NO DIRECTION",
+  "Muito token novo entrando e o dinheiro ainda subindo. É cedo, e é onde mais nasce golpe: confira o criador antes.": "Lots of new tokens coming in and money still rising. It is early, and it is where most scams are born: check the creator first.",
+  "Quase tudo subindo forte. Quem entra agora costuma comprar de quem entrou cedo.": "Almost everything is up strongly. Whoever enters now usually buys from those who got in early.",
+  "Caiu no dia, mas as últimas 6 h viraram para cima. Pode ser respiro, ainda não é tendência.": "Down on the day, but the last 6 h turned up. It may be a breather, not yet a trend.",
+  "O dinheiro está saindo: poucas sobem ou as últimas horas viraram para baixo.": "Money is leaving: few are rising or the last hours turned down.",
+  "Caindo no dia e nas últimas horas. Ninguém está chegando.": "Down on the day and in the last hours. Nobody is arriving.",
+  "Nem euforia nem fuga. O preço anda de lado.": "Neither euphoria nor flight. The price is moving sideways.",
+  "NARRATIVAS AGORA": "NARRATIVES NOW",
+  "FASE": "PHASE",
+  "{v} girando · {b}% sobem · {f}% tokens novos": "{v} traded · {b}% rising · {f}% new tokens",
+  "Ver os tokens desta narrativa": "See this narrative's tokens",
+  "AS 25 MAIORES DE CADA CATEGORIA NA SOLANA (COINGECKO). VARIAÇÃO PESADA PELO DINHEIRO QUE GIRA, SEM TOKENS COM MENOS DE 24 H. ATUALIZA A CADA HORA.": "THE TOP 25 OF EACH CATEGORY ON SOLANA (COINGECKO). CHANGE WEIGHTED BY TRADED MONEY, WITHOUT TOKENS UNDER 24 H OLD. UPDATES EVERY HOUR."
 }
 export default en

@@ -26,4 +26,4 @@ id = "35f4f17ea1bc4804a5260a46c8914a33"
 
 # The radar robot: reads new and trending Solana pools every 5 minutes and ranks hot clues.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "*/15 * * * *"]
