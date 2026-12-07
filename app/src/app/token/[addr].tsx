@@ -15,7 +15,7 @@ import { Quote } from '../../components/Quote'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
-import { Tap as Pressable } from '../../components/ui'
+import { Sheet, Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Button, Card, Foot, Link, Mono, SectionHead, Stamp, Tag } from '../../components/ui'
 import { Holders, PeriodCard, Periods } from '../../components/TokenPeriod'
@@ -122,7 +122,7 @@ export default function Ficha() {
 
             {bestPool ? (
               <Body style={{ marginTop: 12 }}>
-                {t('Liquidez atual:')} <Text style={{ fontFamily: F.monoBold }}>{usdShort(bestPool.reserveUsd)}</Text>. {t('Vender {v} agora custa', { v: usd(100, 0) })}{' '}
+                {t('Liquidez da maior pool:')} <Text style={{ fontFamily: F.monoBold }}>{usdShort(bestPool.reserveUsd)}</Text>. {t('Vender {v} agora custa', { v: usd(100, 0) })}{' '}
                 <Text style={{ fontFamily: F.monoBold, backgroundColor: C.hl }}>{(() => { const c = 1 - exitValueUsd(100, bestPool.reserveUsd) / 100; return c < 0.001 ? t('menos de 0,1%') : pct(c, 1) })()}</Text> {t('do valor')}
                 {info.holders?.count ? ' · ' + tp(info.holders.count, '{n} carteira', '{n} carteiras') : ''}.
               </Body>
@@ -134,7 +134,7 @@ export default function Ficha() {
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
             {r ? <View style={{ marginTop: S.l }} /> : null}
             <Anchor id="story" label={t('História')} />
-            {r ? <Chronicle r={r} token={addr} /> : null}
+            {r ? <Sheet><Chronicle r={r} token={addr} /></Sheet> : null}
             <Anchor id="price" label={t('Preço')} />
             {r ? <Quote r={r} token={addr} /> : null}
             <Anchor id="community" label={t('Comunidade')} />

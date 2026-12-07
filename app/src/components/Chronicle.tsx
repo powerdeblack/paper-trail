@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { block0, devMoves, devSellAfterGraduation, exitValueUsd, pct, price, reactionAfter, usdShort } from '../lib/analysis'
 import { loadNews, type News } from '../lib/data'
-import { loc, t, tp } from '../lib/i18n'
+import { loc, shortDate, t, tp } from '../lib/i18n'
 import { openProject } from '../lib/links'
 import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S } from '../theme'
@@ -20,7 +20,7 @@ const DAY = 86400_000
 const dateOf = (ms: number) => {
   const d = new Date(ms)
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString(loc(), sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase()
+  return shortDate(d, sameYear)
 }
 const span = (ms: number) => {
   const h = ms / 3600_000
@@ -108,7 +108,7 @@ export function chapters(r: TokenReport, token: string, news: News[]): { list: C
         lines: [
           { mark: FATO, text: `“${big.y.title}” (${big.y.source}).` },
           { mark: CALC, text: big.d >= 0 ? t('Nas 24 h seguintes, o preço subiu {c}.', { c: pct(big.d, 0) }) : t('Nas 24 h seguintes, o preço caiu {c}.', { c: pct(-big.d, 0) }) },
-          { mark: CALC, text: t('Das {n} notícias sobre o token, {k} foram seguidas de um movimento maior que 5%.', { n: reacted.length, k: reacted.filter((x) => Math.abs(x.d) > 0.05).length }) },
+          { mark: CALC, text: t('{k} de {n} notícias vieram antes de um movimento maior que 5%.', { n: reacted.length, k: reacted.filter((x) => Math.abs(x.d) > 0.05).length }) },
         ],
         color: big.d >= 0 ? C.green : C.red,
         link: { label: big.y.source, url: big.y.url },
@@ -181,7 +181,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
   const shown = all ? list : list.slice(0, 3)
   return (
     <View style={{ marginBottom: S.l }}>
-      <SectionHead title={t('O LIVRO DOS FATOS')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
+      <SectionHead first title={t('O LIVRO DOS FATOS')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
       <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
         <Mono size={10} color={verdict.color} bold>{CALC} {t('LEITURA DO ENREDO')}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>

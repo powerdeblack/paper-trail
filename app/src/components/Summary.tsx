@@ -207,7 +207,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   // mesmo quando as negociações individuais só alcançam as últimas horas.
   const pr = pressureOf(r, days)
   if (pr && pr.down >= 0.62 && !kind)
-    ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: (ageDaysOf(r) ?? 99) < days ? t('{p} do volume da vida do token foi em queda', { p: pct(pr.down, 0) }) : t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Somando as velas {u} da maior pool: {a} negociados enquanto o preço caía, {b} enquanto subia.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
+    ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: (ageDaysOf(r) ?? 99) < days ? t('{p} do volume da vida do token foi em queda', { p: pct(pr.down, 0) }) : t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Velas {u} da maior pool: {a} na queda contra {b} na alta.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
 
   const score = ev.reduce((s, x) => s + x.pts, 0)
   // Uma evidência de peso 3 (honeypot, criador que saiu com muito, stablecoin fora da paridade…) basta para ALTA.
@@ -377,7 +377,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
             <View style={{ flex: pr.upVol, backgroundColor: C.green }} />
             <View style={{ flex: pr.downVol, backgroundColor: C.red }} />
           </View>
-          <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME DO PERÍODO: EM ALTA {a} · EM QUEDA {b}', { a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
+          <Mono size={10} style={{ marginTop: 3 }}>{t('VOLUME: NA ALTA {a} · NA QUEDA {b}', { a: usdShort(pr.upVol), b: usdShort(pr.downVol) })}</Mono>
         </View>
       ) : bs ? (
         <View style={{ marginTop: S.s }}>
@@ -410,7 +410,7 @@ const AXIS_SAYS = (): Record<Axis, string> => ({
   dev: t('o criador já tirou dinheiro'),
   launch: t('quem entrou primeiro está saindo'),
   conc: t('poucas carteiras mandam no token'),
-  flow: t('tem mais gente vendendo do que comprando'),
+  flow: t('a pressão maior é de venda'),
   market: t('o mercado está distorcido'),
   contract: t('o contrato dá poder demais ao criador'),
 })

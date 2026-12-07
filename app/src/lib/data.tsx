@@ -7,6 +7,10 @@ import { t } from './i18n'
 import { devMoves } from './analysis'
 import { noteOpened } from './stats'
 
+/** O SOL nativo aparece com o endereço do programa do sistema; a CoinGecko só conhece o SOL embrulhado (wSOL). */
+const NATIVE_SOL = '11111111111111111111111111111111'
+const mintOf = (a: string) => (a === NATIVE_SOL ? 'So11111111111111111111111111111111111111112' : a)
+
 export const snapshot = snapshotJson as unknown as Snapshot
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
 const APP_TOKEN = process.env.EXPO_PUBLIC_APP_TOKEN
@@ -83,10 +87,10 @@ export async function loadWallet(address: string): Promise<WalletData> {
     const top = bals.filter((b) => isAddress(b.address)).sort((a, b) => parseFloat(b.value_usd ?? '0') - parseFloat(a.value_usd ?? '0')).slice(0, 30)
     const [trades, multi] = await Promise.all([
       walletTrades(net, address),
-      top.length ? cg<any>(`/onchain/networks/${net}/tokens/multi/${top.map((b) => b.address).join(',')}`).catch(() => null) : Promise.resolve(null),
+      top.length ? cg<any>(`/onchain/networks/${net}/tokens/multi/${[...new Set(top.map((b) => mintOf(b.address)))].join(',')}`).catch(() => null) : Promise.resolve(null),
     ])
     const img = new Map<string, string>((multi?.data ?? []).map((x: any) => [x.attributes?.address, x.attributes?.image_url]).filter((x: any) => typeof x[1] === 'string' && x[1].startsWith('https://')))
-    for (const b of bals) if (img.has(b.address)) b.img = img.get(b.address)
+    for (const b of bals) if (img.has(mintOf(b.address))) b.img = img.get(mintOf(b.address))
     if (!bal && !pnl) {
       if (snapshot.wallets[address]) return snapshot.wallets[address]
       throw new Error(t('Não consegui ler esta carteira agora. Tente de novo em instantes.'))
@@ -313,10 +317,10 @@ async function loadTokenLive(address: string): Promise<TokenReport> {
 /** Uma troca feita pela carteira: deu `amountIn` de `tokenIn` e recebeu `amountOut` de `tokenOut`. */
 export type FeedItem = { id: string; ts: string; usd: number; tokenIn: string; tokenOut: string; amountIn: number; amountOut: number; dex: string; tx: string }
 
-const symbols = new Map<string, string>()
+const symbols = new Map<string, string>([['solana:11111111111111111111111111111111', 'SOL']])
 /** Símbolos dos tokens (com cache), para o feed mostrar nomes em vez de endereços. */
 export async function resolveSymbols(net: string, addrs: string[]) {
-  const miss = [...new Set(addrs)].filter((a) => isAddress(a) && !symbols.has(`${net}:${a}`)).slice(0, 30)
+  const miss = [...new Set(addrs)].filter((a) => isAddress(a) && a !== NATIVE_SOL && !symbols.has(`${net}:${a}`)).slice(0, 30)
   if (!miss.length || !isLive) return
   const r: any = await cg<any>(`/onchain/networks/${net}/tokens/multi/${miss.join(',')}`).catch(() => null)
   for (const x of r?.data ?? []) symbols.set(`${net}:${x.attributes.address}`, x.attributes.symbol)

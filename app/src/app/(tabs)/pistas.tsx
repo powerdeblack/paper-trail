@@ -6,7 +6,7 @@ import { ActivityIndicator, Modal, ScrollView, Text, TextInput, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Sankey } from '../../components/Sankey'
 import { TokenSearch } from '../../components/TokenSearch'
-import { Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable, Fine } from '../../components/ui'
+import { Sheet, Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable, Fine } from '../../components/ui'
 import { MyLabel, NoteLink, NoteText } from '../../components/WalletTags'
 import { Star } from '../../components/Star'
 import { FlowReading } from '../../components/FlowReading'
@@ -128,7 +128,7 @@ function TokenMode({ initial }: { initial?: string }) {
           {/* 2. A história, com prova. */}
           <View style={{ marginTop: S.l }} />
           <Anchor id="story" label={t('História')} />
-          <Chronicle r={r} token={token} />
+          <Sheet><Chronicle r={r} token={token} /></Sheet>
           {/* 3. O preço e os números. */}
           <Anchor id="price" label={t('Preço')} />
           <Quote r={r} token={token} />

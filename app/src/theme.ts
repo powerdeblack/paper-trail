@@ -1,6 +1,6 @@
 export const C = {
   paper: '#F1ECE2',
-  card: '#FBF8F2',
+  card: '#FFFFFF',
   line: '#D9D1C3',
   ink: '#1B1A16',
   body: '#3D3A33',

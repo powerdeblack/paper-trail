@@ -4,7 +4,9 @@
  * e escreve cada pista em texto, com os números que a dispararam.
  */
 import { usdShort } from './analysis'
-import { t } from './i18n'
+import { loc, t } from './i18n'
+
+const num = (v: number) => v.toLocaleString(loc(), { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 })
 
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
 
@@ -63,9 +65,9 @@ export function describe(c: Clue): { tag: string; color: 'green' | 'red' | 'purp
     case 'new_money':
       return { tag: t('NOVA'), color: 'purple', title: t('Pool nova com dinheiro: {n}', { n: c.name }), fact: t('nasceu há {a} e já girou {v} na última hora, com {r} de liquidez', { a: age, v: usdShort(c.volH1), r: usdShort(c.reserveUsd) }) }
     case 'dump':
-      return { tag: t('QUEDA'), color: 'red', title: t('Vendedores em fila em {n}', { n: c.name }), fact: t('caiu {p}% em 1 hora · {s} vendedores contra {b} compradores', { p: Math.abs(c.priceH1), s: c.sellersH1, b: c.buyersH1 }) }
+      return { tag: t('QUEDA'), color: 'red', title: t('Vendedores em fila em {n}', { n: c.name }), fact: t('caiu {p}% em 1 hora · {s} vendedores contra {b} compradores', { p: num(Math.abs(c.priceH1)), s: num(c.sellersH1), b: num(c.buyersH1) }) }
     case 'spike':
-      return { tag: t('ALTA'), color: 'green', title: t('Disparada em {n}', { n: c.name }), fact: t('subiu {p}% em 1 hora com {b} compradores', { p: c.priceH1, b: c.buyersH1 }) }
+      return { tag: t('ALTA'), color: 'green', title: t('Disparada em {n}', { n: c.name }), fact: t('subiu {p}% em 1 hora com {b} compradores', { p: num(c.priceH1), b: num(c.buyersH1) }) }
     case 'churn':
       return { tag: t('GIRO'), color: 'orange', title: t('Giro acima do tamanho em {n}', { n: c.name }), fact: t('girou {v} em 1 hora com só {r} de liquidez ({x}× o tamanho da pool)', { v: usdShort(c.volH1), r: usdShort(c.reserveUsd), x: Math.round(c.volH1 / Math.max(1, c.reserveUsd)) }) }
   }

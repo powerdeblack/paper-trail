@@ -87,9 +87,11 @@ const clampOut = (v: number) => Math.max(-99, Math.min(9999, v))
 function measure(id: string, tk: CatToken[]): Narrative | null {
   if (tk.length < 5) return null
   const now = Date.now()
-  const breadth = tk.filter((x) => x.ch24 > 0).length / tk.length
-  // Tokens com menos de 24 h ficam fora da variação (ela conta desde o preço de lançamento) e cada uma é limitada.
-  const old = tk.filter((x) => !x.createdAt || now - Date.parse(x.createdAt) >= 24 * 3600_000)
+  // Tokens com menos de 24 h ficam fora da variação e de quantos sobem (os dois contam desde o preço de lançamento,
+  // que quase sempre parece alta). Os dois números usam o mesmo grupo para não se contradizerem.
+  const aged = tk.filter((x) => !x.createdAt || now - Date.parse(x.createdAt) >= 24 * 3600_000)
+  const old = aged.length >= 3 ? aged : tk
+  const breadth = old.filter((x) => x.ch24 > 0).length / old.length
   const clamp = (v: number) => Math.max(-95, Math.min(300, v))
   const vsum = old.reduce((s, x) => s + x.vol24, 0) || 1
   const med24 = old.reduce((s, x) => s + clamp(x.ch24) * x.vol24, 0) / vsum

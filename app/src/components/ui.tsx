@@ -22,9 +22,9 @@ export function Body({ children, size = 14, color = C.body, style, bold }: { chi
   return <Text style={[{ fontFamily: bold ? F.sansSemi : F.sans, fontSize: size, color, lineHeight: size * 1.45 }, style]}>{children}</Text>
 }
 
-export function SectionHead({ title, right }: { title: string; right?: string }) {
+export function SectionHead({ title, right, first }: { title: string; right?: string; first?: boolean }) {
   return (
-    <View style={s.sec}>
+    <View style={[s.sec, first ? { marginTop: 0 } : null]}>
       <Mono size={11} color={C.ink} bold style={{ letterSpacing: 1.2 }}>
         {title}
       </Mono>
@@ -106,6 +106,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
   return <View style={[s.card, style]}>{children}</View>
 }
 
+/** Caixa branca para blocos de leitura: separa o texto do fundo de papel. */
+export function Sheet({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  return <View style={[s.card, { padding: 14, marginTop: 4 }, style]}>{children}</View>
+}
+
 export function Note({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ backgroundColor: C.note, borderWidth: 1, borderColor: '#E5D38A', borderRadius: 8, padding: 12, transform: [{ rotate: '-0.5deg' }] }}>
@@ -161,7 +166,7 @@ export function CoinGeckoCredit() {
 const s = StyleSheet.create({
   sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 26, marginBottom: 10, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.ink },
   btn: { height: 48, borderRadius: 8, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 12 },
+  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   raised: { borderColor: C.ink, borderWidth: 1.5, borderRightWidth: 4, borderBottomWidth: 4 },
   sunk: { borderRightWidth: 1.5, borderBottomWidth: 1.5, transform: [{ translateX: 2.5 }, { translateY: 2.5 }] },
 })

@@ -84,7 +84,7 @@ export default {
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
-    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
     if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
 
     if (env.LIMITER) {

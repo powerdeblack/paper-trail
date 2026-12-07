@@ -21,6 +21,11 @@ export const setLangNow = (l: Lang) => {
 const LOCALE: Record<Lang, string> = { en: 'en-US', pt: 'pt-BR', es: 'es-ES' }
 /** Código de localidade para números e datas. */
 export const loc = () => LOCALE[cur]
+/** Data curta para colunas: "16 DEZ" ou "16 DEZ 24", sem "de" nem ponto. */
+export function shortDate(d: Date, sameYear: boolean) {
+  const m = d.toLocaleDateString(loc(), { month: 'short' }).replace(/\./g, '').replace(/^de\s+/i, '').slice(0, 3)
+  return `${String(d.getDate()).padStart(2, '0')} ${m}${sameYear ? '' : ' ' + String(d.getFullYear()).slice(2)}`.toUpperCase()
+}
 
 const DICT: Record<Exclude<Lang, 'pt'>, Record<string, string>> = { en, es }
 

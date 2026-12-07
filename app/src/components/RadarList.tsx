@@ -45,7 +45,7 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
           <Text style={{ color: C.green }}>{FATO} </Text>
           {d.fact}
         </Text>
-        <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {t('PADRÃO DETECTADO PELO RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
+        <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {t('RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
       </View>
       <View style={{ justifyContent: 'center' }}>
         <Chevron />

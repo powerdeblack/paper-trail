@@ -26,7 +26,7 @@ export default function RaioX() {
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Anchor id="search" label={t('Busca')} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Mercado")}</Text>
-        <Body style={{ marginTop: S.xs }}>{t("O que está esquentando e esfriando na Solana. Busque um token pelo nome ou cole o endereço do contrato.")}</Body>
+        <Body style={{ marginTop: S.xs }}>{t("O que esquenta e o que esfria na Solana.")}</Body>
 
         <View style={{ marginTop: S.m }}>
           <TokenSearch onPick={open}>

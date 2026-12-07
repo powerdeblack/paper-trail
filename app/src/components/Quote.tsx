@@ -229,7 +229,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
                   : marks.length
                     ? t('{k} das 10 maiores carteiras de pessoas venderam {v} neste período, em {n} vendas. Cada ▼ é uma venda; o tamanho é o valor.', { k: sellers, v: usdShort(soldTotal), n: marks.length })
                     : t('Nenhuma das 10 maiores carteiras de pessoas vendeu neste período.')}
-              {top.ready && top.people ? ' ' + t('Pools, cofres, corretoras e programas ficam de fora. A CoinGecko guarda cerca de 7 dias de negócios de cada carteira.') : ''}
+              {top.ready && top.people ? ' ' + t('Só pessoas, cerca de 7 dias.') : ''}
             </Text>
           </View>
         </>

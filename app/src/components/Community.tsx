@@ -84,7 +84,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
             <Mono size={10.5}>/ 100 · {t('NOTA DA COMUNIDADE')} · {tp(sc.votes, '{n} VOTO', '{n} VOTOS')}</Mono>
           </View>
         ) : (
-          <Mono size={10.5} style={{ marginTop: 4 }}>{t('NOTA DA COMUNIDADE: APARECE COM 3 VOTOS ({n} ATÉ AGORA)', { n: sc.votes })}</Mono>
+          <Mono size={10.5} style={{ marginTop: 4 }}>{t('NOTA COM 3 VOTOS · {n} ATÉ AGORA', { n: sc.votes })}</Mono>
         )
       })() : null}
       {!compact ? (
@@ -92,11 +92,11 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
           {total >= 2 && top && top.n > 0
             ? tp(total, '{n} investigador marcou', '{n} investigadores marcaram') + (seekers ? ' · ' + tp(seekers, '✓ {n} com aparelho Seeker', '✓ {n} com aparelho Seeker') : '') + ' · ' + t('mais votado: {l} ({k})', { l: top.label, k: top.n })
             : kind === 'token'
-              ? t('Poucas marcações ainda. A sua marcação ajuda o próximo investigador a não cair.')
-              : t('Poucas marcações ainda. Se você sabe quem é, marque.')}
+              ? t('Poucas marcações. A sua ajuda o próximo a não cair.')
+              : t('Poucas marcações. Se sabe quem é, marque.')}
         </Text>
       ) : null}
-      {!compact ? <Mono size={10} color={C.gold} bold style={{ marginTop: 2 }}>{t('+10 EXP POR MARCAÇÃO · +25 SE ELA VIRAR A OPINIÃO DA MAIORIA')}</Mono> : null}
+      {!compact ? <Mono size={10} color={C.gold} bold style={{ marginTop: 2 }}>{t('+10 EXP POR MARCAÇÃO · +25 SE A MAIORIA CONCORDAR')}</Mono> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: S.s }}>
         {tags.map((x) => {
           const on = my === x.id
@@ -114,7 +114,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
       {need || (cm.signed === false && !compact) ? (
         <Tap onPress={() => router.push('/perfil')} style={{ marginTop: 6 }}>
           <Text style={{ fontFamily: F.sans, fontSize: 12, color: need ? C.red : C.mute }}>
-            {t('Para marcar, entre com a sua carteira no Perfil. Uma carteira, um voto.')} <Text style={{ textDecorationLine: 'underline' }}>{t('Entrar')} ›</Text>
+            {t('Uma carteira, um voto.')} <Text style={{ textDecorationLine: 'underline' }}>{t('Entrar')} ›</Text>
           </Text>
         </Tap>
       ) : !compact ? (

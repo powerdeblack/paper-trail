@@ -97,7 +97,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       </ScrollView>
 
       {cat ? (
-        <View style={{ marginTop: S.s }}>
+        <View style={{ marginTop: S.s, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 4 }}>
             <Mono size={10.5}>{t('ORDEM')}</Mono>
             {([['vol', t('Mais negociados')], ['liq', t('Mais liquidez')], ['up', t('Maior alta 24 h')]] as const).map(([k, label]) => (

@@ -227,8 +227,8 @@ export default function Perfil() {
           </Card>
         ) : (
           <>
-            <Body>{t('Entre com a carteira do celular. Você assina uma mensagem que prova que a carteira é sua: não é transação, não custa nada e não move fundos. Sem e-mail, sem senha.')}</Body>
-            <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>{t('A carteira vira a sua conta: o perfil fica salvo ligado a ela e volta em qualquer celular onde você entrar com ela.')}</Body>
+            <Body>{t('Assine uma mensagem com a carteira do celular: não é transação, não custa nada, não move fundos. Sem e-mail, sem senha.')}</Body>
+            <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>{t('O perfil fica ligado à carteira e volta em qualquer celular.')}</Body>
             <View style={{ marginTop: S.m }}>{busy ? <ActivityIndicator color={C.ink} /> : <Button label={t('Conectar e assinar')} onPress={enter} />}</View>
             {err ? <Body size={TS.small} color={C.red} style={{ marginTop: S.s }}>{err}</Body> : null}
           </>
@@ -325,10 +325,10 @@ export default function Perfil() {
           </View>
         ))}
         <Body size={TS.small} color={C.mute} style={{ marginTop: S.s }}>
-          {t('As notificações no celular chegam numa próxima versão: precisam de um serviço que acompanhe as carteiras o tempo todo. As regras já ficam salvas.')}
+          {t('Os avisos no celular chegam na próxima versão. As regras já ficam salvas.')}
         </Body>
         <SectionHead title={t('HISTÓRICO GUARDADO')} />
-        <Body size={TS.small}>{t('O livro de cada carteira que você abre fica guardado neste celular e cresce a cada visita, mesmo depois que a rede para de mostrar as transações antigas.')}</Body>
+        <Body size={TS.small}>{t('O livro de cada carteira fica neste celular e cresce a cada visita, mesmo quando a rede esquece as transações antigas.')}</Body>
         <Tap
           onPress={() => {
             forgetBooks().then(() => setForgot(true)).catch(() => {})

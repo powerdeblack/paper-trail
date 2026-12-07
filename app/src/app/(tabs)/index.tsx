@@ -6,7 +6,7 @@ import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
+import { Sheet, Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
 import { amountShort, pct, short, summarizeWallet, usd, usdShort, type Position } from '../../lib/analysis'
 import { ALL, NETWORK_NAME, isLive, loadWallet, networkOf, snapshot, useAsync, useWalletAddress } from '../../lib/data'
 import { loc, t, tp } from '../../lib/i18n'
@@ -164,7 +164,7 @@ function OneView({ address }: { address: string }) {
           <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }} accessibilityLabel={`${t('Valor de saída')} ${money(sum.exitUsd, 2)}`}>
             {money(sum.exitUsd, empty ? 2 : 0)}
           </Text>
-          <Mono size={9.5}>{CALC} {t('CALCULADO PELO PAPER TRAIL COM SALDO E LIQUIDEZ DA COINGECKO')}</Mono>
+          <Mono size={9.5}>{CALC} {t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
           {sum.gap > 0.005 ? (
             <Body>
               {t('A carteira mostra')} <Text style={{ fontFamily: F.mono, textDecorationLine: 'line-through', textDecorationColor: C.red }}>{usd(sum.shownUsd, empty ? 2 : 0)}</Text>. {t('Na real:')}{' '}
@@ -172,9 +172,9 @@ function OneView({ address }: { address: string }) {
               {sum.gap > 0.1 ? <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{' · ' + t('{p} some na venda', { p: pct(sum.gap) })}</Text> : null}
             </Body>
           ) : (
-            <Body>{t('Valor mostrado e valor de venda quase iguais: {v}.', { v: usd(sum.shownUsd, 2) })}</Body>
+            <Body>{t('Quase igual ao valor mostrado ({v}).', { v: usd(sum.shownUsd, 2) })}</Body>
           )}
-          <View style={{ marginTop: S.m }}>
+          <Sheet style={{ marginTop: S.m }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
               <Mono size={TS.label}>{t('POSIÇÃO')}</Mono>
               <Mono size={TS.label}>{t('MOSTRA → RECEBE')}</Mono>
@@ -188,7 +188,7 @@ function OneView({ address }: { address: string }) {
                 {tp(sum.hidden.length, '{n} token sem valor de venda fica oculto.', '{n} tokens sem valor de venda ficam ocultos.')}
               </Body>
             ) : null}
-          </View>
+          </Sheet>
         </>
       ) : (
         <>
@@ -202,12 +202,16 @@ function OneView({ address }: { address: string }) {
       )}
 
       <Part n="2" title={t('RASTRO')} sub={t('por onde o dinheiro passou')} />
-      <Rastro w={w.data} net={net} />
+      <Sheet>
+        <Rastro w={w.data} net={net} />
+      </Sheet>
 
       {net === 'solana' ? (
         <>
           <Part n="3" title={t('O LIVRO')} sub={t('o que chegou, trocou, ganhou e perdeu')} />
-          <WalletBook address={address} />
+          <Sheet>
+            <WalletBook address={address} />
+          </Sheet>
         </>
       ) : null}
 
@@ -248,7 +252,7 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
     <>
       <Part n="1" title={t('AGORA')} sub={t('somando as carteiras com saldo informado')} />
       <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }}>{money(exit, exit < 1 ? 2 : 0)}</Text>
-      <Mono size={9.5}>{CALC} {t('CALCULADO PELO PAPER TRAIL COM SALDO E LIQUIDEZ DA COINGECKO')}</Mono>
+      <Mono size={9.5}>{CALC} {t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
       <Body>{hasRonin ? t('Valor de saída das carteiras Solana. A Ronin entra no rastro, porque a CoinGecko não informa saldos dela.') : t('Valor de saída somado das carteiras do dossiê.')}</Body>
 
       <Part n="2" title={t('RASTRO')} sub={tp(wallets.length, 'o dinheiro na carteira', 'o dinheiro nas {n} carteiras')} />
@@ -316,7 +320,7 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
   return (
     <>
       <Body>
-        {tp(tr.moves, '{n} negócio', '{n} negócios')} {tp(tr.tokens, 'em {n} token', 'em {n} tokens')}. {t('Uma troca de um token por outro conta como uma venda e uma compra do mesmo dinheiro.')}
+        {tp(tr.moves, '{n} negócio', '{n} negócios')} {tp(tr.tokens, 'em {n} token', 'em {n} tokens')}. {t('Troca conta como venda + compra.')}
       </Body>
       <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
         <Ledger label={`${FATO} ${t('ENTROU · US$')}`} v={amountShort(tr.inUsd)} />
@@ -330,9 +334,9 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
       <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>
         {solana
           ? tr.heldCost > 0.005
-            ? t('Ainda tem: os tokens comprados que continuam na carteira custaram {c} e hoje valem {v}', { c: usdShort(tr.heldCost), v: usdShort(tr.heldNow) }) +
-              (tr.heldNow < tr.heldCost ? ` (${t('{v} a menos', { v: usdShort(tr.heldCost - tr.heldNow) })}).` : '.')
-            : t('Ainda tem: nada do que foi comprado continua na carteira.')
+            ? t('Ainda tem: custou {c}, vale {v} hoje', { c: usdShort(tr.heldCost), v: usdShort(tr.heldNow) }) +
+              (tr.heldNow < tr.heldCost ? ` (−${usdShort(tr.heldCost - tr.heldNow)}).` : '.')
+            : t('Ainda tem: nada do que comprou.')
           : t('Realizado: lucro ou perda nas vendas. O que ainda está na carteira não entra, porque a CoinGecko não informa saldos da {r}.', { r: NETWORK_NAME[net] })}
       </Body>
       <Origem />
@@ -476,7 +480,7 @@ function Row({ p, onPress }: { p: Position; onPress: () => void }) {
         </View>
         <Body size={11.5} color={C.mute}>
           {p.reserveUsd > 0 ? t('liquidez {v}', { v: usdShort(p.reserveUsd) }) : t('sem liquidez encontrada')}
-          {p.h24 ? ' · ' + t('{p} em 24h', { p: `${p.h24 > 0 ? '+' : ''}${p.h24.toFixed(0)}%` }) : ''}
+          {p.h24 && Math.round(p.h24) !== 0 ? ' · ' + t('{p} em 24h', { p: `${p.h24 > 0 ? '+' : '−'}${Math.abs(p.h24).toFixed(0)}%` }) : ''}
         </Body>
       </View>
       <View style={{ alignItems: 'flex-end' }}>

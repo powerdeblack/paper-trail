@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { short, usdShort } from '../lib/analysis'
 import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
-import { loc, t, tp } from '../lib/i18n'
+import { loc, shortDate, t, tp } from '../lib/i18n'
 import { C, F, S } from '../theme'
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg'
 import { Lockup } from './Logo'
@@ -36,7 +36,7 @@ type Pos = { mint: string; buyUsd: number; sellUsd: number; boughtAmt: number; s
 const dateOf = (ms: number) => {
   const d = new Date(ms)
   const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString(loc(), sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: '2-digit' }).toUpperCase()
+  return shortDate(d, sameYear)
 }
 const solTxt = (v: number) => `${v.toLocaleString(loc(), { maximumFractionDigits: v < 1 ? 3 : 2 })} SOL`
 
@@ -54,8 +54,7 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
     at: first,
     title: t('A primeira página'),
     lines: [
-      { mark: FATO, text: tp(evs.length, 'O livro começa aqui: {n} transação em {d} dias.', 'O livro começa aqui: {n} transações em {d} dias.', { d: days }) },
-      ...(more ? [{ mark: FATO, text: t('Há transações mais antigas que este livro não alcança (ele lê as 300 mais recentes).') }] : []),
+      { mark: FATO, text: more ? t('{n} transações em {d} dias (as mais recentes; há mais antigas).', { n: evs.length, d: days }) : tp(evs.length, '{n} transação em {d} dias.', '{n} transações em {d} dias.', { d: days }) },
       ...(kept ? [{ mark: FATO, text: tp(kept, '{n} delas a rede já não mostra: estava guardada neste celular.', '{n} delas a rede já não mostra: estavam guardadas neste celular.') }] : []),
     ],
   })
@@ -124,7 +123,7 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
     const lines: Line[] = [
       { mark: FATO, text: tp(swaps, '{n} troca. Onde: {w}.', '{n} trocas. Onde: {w}.', { w: srcs.map(([k, v]) => `${k} ${Math.round((v / swaps) * 100)}%`).join(' · ') }) },
     ]
-    if (busiest && busiest.n > 2) lines.push({ mark: FATO, text: t('Dia mais agitado: {d}, com {n} trocas.', { d: dateOf(busiest.at), n: busiest.n }) })
+    if (busiest && busiest.n > 2) lines.push({ mark: FATO, text: t('Dia mais agitado: {d}, com {n} trocas.', { d: dateOf(busiest.at).toLowerCase(), n: busiest.n }) })
     if (most && most[1] > 2) lines.push({ mark: FATO, text: t('Token mais negociado: {s} ({n} trocas).', { s: nameOf(most[0]), n: most[1] }) })
     list.push({ at: firstSwap[0] * 1000, title: t('As trocas'), lines, token: most && most[1] > 2 ? most[0] : undefined })
   }
@@ -241,7 +240,7 @@ export function WalletBook({ address }: { address: string }) {
   const shown = all ? list : list.slice(0, 4)
   return (
     <View style={{ marginBottom: S.m }}>
-      <SectionHead title={t('O LIVRO DA CARTEIRA')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
+      <SectionHead first title={t('O LIVRO DA CARTEIRA')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
       <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
         <Mono size={10} color={verdict.color} bold>{CALC} {t('RESUMO DO LIVRO')}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
@@ -255,7 +254,7 @@ export function WalletBook({ address }: { address: string }) {
       {shown.map((c, i) => (
         <Tap key={c.title + i} disabled={!c.token} onPress={() => c.token && router.push({ pathname: '/token/[addr]', params: { addr: c.token } })} style={{ flexDirection: 'row', gap: S.s }}>
           <View style={{ width: 54, alignItems: 'flex-end', paddingTop: 2 }}>
-            <Mono size={9.5} color={C.ink} bold>{dateOf(c.at)}</Mono>
+            <Mono size={9.5} color={C.ink} bold>{i > 0 && dateOf(shown[i - 1].at) === dateOf(c.at) ? '' : dateOf(c.at)}</Mono>
           </View>
           <View style={{ alignItems: 'center' }}>
             <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
