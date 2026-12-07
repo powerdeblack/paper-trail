@@ -20,12 +20,37 @@ const num = (x: any) => {
 const amount = (v: number) => (v >= 1e9 ? (v / 1e9).toLocaleString(loc(), { maximumFractionDigits: 2 }) + (getLang() === 'en' ? 'B' : getLang() === 'pt' ? ' bi' : ' mil M') : amountShort(v))
 
 /**
+ * Tipo do token pelas categorias da CoinGecko. Stablecoins, tokens de staking e tokens embrulhados
+ * têm emissor ou protocolo que cria e queima tokens conforme depósitos: isso é o funcionamento, não golpe.
+ * Mas o congelamento da stablecoin é real: o emissor pode bloquear uma carteira.
+ */
+export type TokenKind = 'stable' | 'staked' | 'wrapped' | null
+export function kindOf(r: TokenReport): TokenKind {
+  const c = (r.coin?.categories ?? []).map((x) => x.toLowerCase())
+  if (c.some((x) => x === 'stablecoins' || x.includes('stablecoin'))) return 'stable'
+  if (c.some((x) => x.includes('liquid staking') || x.includes('liquid staked'))) return 'staked'
+  if (c.some((x) => x.includes('wrapped') || x.includes('bridged') || x.includes('crypto-backed'))) return 'wrapped'
+  return null
+}
+
+/** Paridade de stablecoin em dólar: distância de US$ 1. Fora disso (euro, real etc.) não mede. */
+export function pegOf(r: TokenReport) {
+  if (kindOf(r) !== 'stable') return null
+  const c = (r.coin?.categories ?? []).map((x) => x.toLowerCase())
+  if (!c.includes('usd stablecoin')) return null
+  const p = r.market?.price ?? r.coin?.price
+  if (!p) return null
+  return { price: p, off: p - 1 }
+}
+
+/**
  * Alavancagem: dinheiro em apostas abertas (open interest) ÷ valor de mercado, e o lado que paga o funding.
  * O funding chega da CoinGecko em % por período de cada corretora: lido só como direção, nunca como número exato.
  */
 export function leverageOf(r: TokenReport) {
   const l = r.leverage
-  if (!l) return null
+  // Perpétuo de stablecoin mede a diferença entre dólares digitais, não aposta no token.
+  if (!l || kindOf(r) === 'stable') return null
   const mcap = r.market?.mcap || r.coin?.mcap || r.market?.fdv || 0
   const share = l.oi > 0 && mcap > 0 ? l.oi / mcap : null
   const level = share == null ? null : share >= 0.2 ? 'high' : share >= 0.05 ? 'mid' : 'low'
@@ -132,6 +157,11 @@ export function Anatomy({ r }: { r: TokenReport }) {
       <Power q={t('O criador pode fabricar mais tokens?')} a={mint} bad={t('Sim: pode aumentar a oferta e diluir quem tem.')} good={t('Não: ninguém pode criar mais.')} />
       <Power q={t('Alguém pode congelar a sua carteira?')} a={freeze} bad={t('Sim: o token pode ser travado na sua carteira.')} good={t('Não.')} />
       <Power q={t('Dá para vender depois de comprar?')} a={honey == null ? null : honey === 'yes' ? 'yes' : 'no'} bad={t('A CoinGecko marcou como honeypot: compra, mas não vende.')} good={t('Sim, não foi marcado como honeypot.')} />
+      {kindNote(r) ? (
+        <View style={{ backgroundColor: C.note, borderLeftWidth: 3, borderLeftColor: C.gold, padding: S.s, marginTop: 6, borderRadius: 3 }}>
+          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, lineHeight: 18 }}>{kindNote(r)}</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
         <Explain term="mint" />
         <Explain term="freeze" />
@@ -236,6 +266,43 @@ export function Anatomy({ r }: { r: TokenReport }) {
   )
 }
 
+/** O que mint e freeze significam neste tipo de token. */
+export function kindNote(r: TokenReport): string | null {
+  const k = kindOf(r)
+  const i = r.info
+  const freeze = power(i?.freeze_authority) === 'yes'
+  if (k === 'stable')
+    return (
+      t('Stablecoin: o emissor cria tokens quando alguém deposita dólares e queima no resgate, então a oferta sem teto é normal.') +
+      (freeze ? ' ' + t('Mas o emissor pode congelar qualquer carteira (já fez em hacks e sanções): o seu saldo não é 100% livre. O risco aqui é o emissor, não um golpe.') : '')
+    )
+  if (k === 'staked') return t('Token de staking: o protocolo cria tokens quando alguém deposita SOL e queima no saque. A oferta acompanha os depósitos.') + (freeze ? ' ' + t('O congelamento está ativo: o protocolo pode travar saldos.') : '')
+  if (k === 'wrapped') return t('Token embrulhado: quem guarda o ativo original cria e queima os tokens conforme depósitos e saques. O risco é quem guarda.') + (freeze ? ' ' + t('O congelamento está ativo: quem guarda pode travar saldos.') : '')
+  return null
+}
+
+/**
+ * Risco e recompensa com os números do próprio token: a mexida típica de um dia (mediana dos últimos 30 dias),
+ * multiplicada pela alavancagem, e quantos desses dias teriam zerado uma aposta aberta na abertura do dia.
+ * Aproximação: a liquidação real vem um pouco antes, por causa da margem de manutenção e das taxas.
+ */
+export function leverageMath(r: TokenReport) {
+  const d = (r.candles ?? []).slice(-30).filter((c) => c[1] > 0)
+  if (d.length < 10) return null
+  const moves = d.map((c) => Math.abs(c[4] / c[1] - 1)).sort((a, b) => a - b)
+  const typical = moves[Math.floor(moves.length / 2)]
+  const down = d.map((c) => (c[1] - c[3]) / c[1])
+  const up = d.map((c) => (c[2] - c[1]) / c[1])
+  const rows = [2, 5, 10, 20].map((L) => ({
+    L,
+    day: Math.min(typical * L, 1),
+    wipe: 1 / L,
+    longs: down.filter((x) => x >= 1 / L).length,
+    shorts: up.filter((x) => x >= 1 / L).length,
+  }))
+  return { days: d.length, typical, rows }
+}
+
 function Leverage({ r, n }: { r: TokenReport; n: number }) {
   const l = leverageOf(r)
   if (!l) return null
@@ -262,6 +329,7 @@ function Leverage({ r, n }: { r: TokenReport; n: number }) {
           {l.venues.map((v) => (
             <Row key={v.name} k={v.name} v={usdShort(v.oi) + (v.funding != null ? ` · funding ${v.funding > 0 ? '+' : ''}${v.funding.toLocaleString(loc(), { maximumFractionDigits: 4 })}%` : '')} />
           ))}
+          <RiskReward r={r} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m }}>
             <Explain term="oi" />
             <Explain term="funding" />
@@ -270,6 +338,40 @@ function Leverage({ r, n }: { r: TokenReport; n: number }) {
         </>
       )}
     </>
+  )
+}
+
+function RiskReward({ r }: { r: TokenReport }) {
+  const m = leverageMath(r)
+  if (!m) return null
+  const cell = { fontFamily: F.mono, fontSize: 11.5, color: C.ink, textAlign: 'right' as const }
+  const head = { fontFamily: F.mono, fontSize: 9.5, color: C.mute, textAlign: 'right' as const }
+  return (
+    <View style={{ marginTop: S.m }}>
+      <Mono size={TS.label} color={C.ink} bold>{t('RISCO E RECOMPENSA, COM OS NÚMEROS DESTE TOKEN')}</Mono>
+      <Body size={13} style={{ marginTop: 2 }}>
+        {CALC} {t('Num dia típico dos últimos {n} dias, o preço mexeu {p} (para cima ou para baixo). A alavancagem multiplica isso nos dois sentidos.', { n: m.days, p: pct(m.typical, 1) })}
+      </Body>
+      <View style={{ flexDirection: 'row', marginTop: S.s, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.line }}>
+        <Text style={[head, { width: 36, textAlign: 'left' }]}>{t('ALAV.')}</Text>
+        <Text style={[head, { flex: 1 }]}>{t('DIA TÍPICO')}</Text>
+        <Text style={[head, { flex: 1 }]}>{t('ZERA COM')}</Text>
+        <Text style={[head, { flex: 1 }]}>{t('LONG ZERADO')}</Text>
+        <Text style={[head, { flex: 1 }]}>{t('SHORT ZERADO')}</Text>
+      </View>
+      {m.rows.map((x) => (
+        <View key={x.L} style={{ flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.line }}>
+          <Text style={[cell, { width: 36, textAlign: 'left', fontFamily: F.monoBold }]}>{x.L}×</Text>
+          <Text style={[cell, { flex: 1 }]}>±{pct(x.day, 0)}</Text>
+          <Text style={[cell, { flex: 1 }]}>{pct(x.wipe, 0)}</Text>
+          <Text style={[cell, { flex: 1.2, color: x.longs ? C.red : C.ink }]}>{x.longs}/{m.days}</Text>
+          <Text style={[cell, { flex: 1.2, color: x.shorts ? C.red : C.ink }]}>{x.shorts}/{m.days}</Text>
+        </View>
+      ))}
+      <Body size={12} color={C.mute} style={{ marginTop: 4 }}>
+        {t('"Zera com": quanto o preço precisa ir contra a aposta. "Long/short zerado": em quantos dos últimos dias isso aconteceu, com a aposta aberta no começo do dia.')} {t('Na prática a corretora liquida um pouco antes (margem de manutenção e taxas). A recompensa é a mesma conta ao contrário, mas quem é liquidado não fica para ver a volta.')}
+      </Body>
+    </View>
   )
 }
 

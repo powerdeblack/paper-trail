@@ -9,7 +9,7 @@ import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '
 import { loc, t } from '../lib/i18n'
 import type { TokenReport, Trade } from '../lib/types'
 import { C, F, S, TS } from '../theme'
-import { issuanceLines, leverageOf, power, supplyOf } from './Anatomy'
+import { issuanceLines, kindNote, kindOf, leverageOf, pegOf, power, supplyOf } from './Anatomy'
 import { useKinds } from '../lib/kinds'
 import { Explain, type Term } from './Explain'
 import { flowOf } from './FlowReading'
@@ -46,11 +46,22 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
 
   // Poderes do criador e oferta (tokenomics da CoinGecko)
   if (power(r.info?.is_honeypot) === 'yes') ev.push({ pts: 3, color: C.red, term: 'honeypot', title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
-  if (power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
-  if (power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
+  const kind = kindOf(r)
+  const peg = pegOf(r)
+  if (peg && Math.abs(peg.off) >= 0.01)
+    ev.push({ pts: 3, color: C.red, title: t('Stablecoin fora da paridade'), fact: t('Vale {p} em vez de US$ 1: o mercado duvida que dê para resgatar 1 por 1.', { p: '$' + peg.price.toFixed(3) }) })
+  else if (peg && Math.abs(peg.off) >= 0.003)
+    ev.push({ pts: 0, color: C.gold, title: t('Paridade balançando'), fact: t('Vale {p} em vez de US$ 1.', { p: '$' + peg.price.toFixed(4) }) })
+  if (kind) {
+    // Emissor ou protocolo: criar e queimar é o funcionamento. O congelamento da stablecoin vira aviso, não ponto.
+    const note = kindNote(r)
+    if (note) ev.push({ pts: 0, color: C.gold, term: power(r.info?.freeze_authority) === 'yes' ? 'freeze' : 'mint', title: kind === 'stable' ? (power(r.info?.freeze_authority) === 'yes' ? t('O emissor pode congelar carteiras') : t('Stablecoin com emissor')) : kind === 'staked' ? t('Token de staking') : t('Token embrulhado'), fact: note })
+  }
+  if (!kind && power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
+  if (!kind && power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
   const sup = supplyOf(r)
   const is = issuanceLines(r)
-  if (sup && sup.share < 0.5)
+  if (!kind && sup && sup.share < 0.5)
     ev.push({
       pts: 1,
       color: C.gold,
@@ -61,7 +72,9 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
         ' ' + is.capLine +
         (is.rateLine ? ' ' + is.rateLine + (is.flat ? ' ' + t('O resto está travado e pode ser liberado depois.') : '') : ' ' + t('O resto pode entrar no mercado depois.')),
     })
-  if (is.rate30 != null && is.rate30 >= 0.05)
+  if (kind) {
+    // oferta segue depósitos e resgates: sem evidência de emissão
+  } else if (is.rate30 != null && is.rate30 >= 0.05)
     ev.push({ pts: 1, color: C.red, title: t('Emissão acelerada'), fact: is.rateLine ?? '' })
   else if (is.cap === 'infinite' && !(sup && sup.share < 0.5)) ev.push({ pts: 0, color: C.gold, title: t('Emissão sem teto'), fact: is.capLine + (is.rateLine ? ' ' + is.rateLine : '') })
 
@@ -72,12 +85,14 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
 
   // Giro
   const tv = turnoverOf(r)
-  if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, term: 'wash', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
-  else if (tv && tv.v.color === '#B5651D') ev.push({ pts: 1, color: '#B5651D', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+  if (kind === 'stable') {
+    // stablecoin gira muito por natureza (é o dinheiro dos negócios): giro não é evidência
+  } else if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, term: 'wash', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+  else if (tv && tv.v.color === '#B5651D' && !kind) ev.push({ pts: 1, color: '#B5651D', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
 
   // Fluxo recente
   const liq = (r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)
-  const f = trades.length >= 8 ? flowOf(trades, liq) : null
+  const f = trades.length >= 8 && kind !== 'stable' ? flowOf(trades, liq) : null
   const when = spanH ? t('nas últimas {h} h', { h: spanH }) : t('no período')
   if (f && f.concentrated)
     ev.push({ pts: 1, color: C.red, title: t('Poucas mãos vendendo'), fact: t('{p}% das vendas {w} vieram de {n} carteiras.', { p: f.pct(f.conc), w: when, n: f.topSell.length }), rows: f.topSell.map((x) => ({ address: x.address, v: '−' + usdShort(x.sell), share: f.pct(x.sell / (f.sells || 1)) + '%' })), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
