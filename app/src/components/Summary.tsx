@@ -18,7 +18,7 @@ import { tokenUrl, xLength } from '../lib/links'
 import { ShareCase } from './ShareCase'
 import { CALC, FATO, Link, Mono, Stamp, Tap } from './ui'
 
-type Ev = { pts: number; color: string; title: string; fact: string; term?: Term; rows?: { address: string; v: string; share: string }[]; bars?: { label: string; p: number; color: string }[]; next?: { label: string; wallets: string[]; title: string } }
+type Ev = { id: string; pts: number; color: string; title: string; fact: string; term?: Term; rows?: { address: string; v: string; share: string }[]; bars?: { label: string; p: number; color: string }[]; next?: { label: string; wallets: string[]; title: string } }
 
 export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null; token: string; onInvestigate?: (wallets: string[], title: string) => void }) {
   const ev: Ev[] = []
@@ -27,80 +27,93 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const kinds = useKinds(h.map((x) => x.address), Object.fromEntries(h.map((x) => [x.address, x.label])))
   const dev = r.info?.developer_address ?? null
 
-  // Criador
+  // Peso proporcional ao tamanho: 1 = vale olhar, 2 = forte, 3 = muito forte. Cada título já diz o número.
+  const tier = (x: number, a: number, b: number, c: number) => (x >= c ? 3 : x >= b ? 2 : x >= a ? 1 : 0)
+  const liq = (r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)
+  const ofPool = (v: number) => (liq ? ' ' + t('Isso é {p} do dinheiro que está hoje na pool ({l}).', { p: pct(v / liq, v / liq < 0.1 ? 1 : 0), l: usdShort(liq) }) : '')
+  const kind = kindOf(r)
+
+  // Criador: o peso vem do quanto a venda pesa na pool, não do simples fato de vender.
   const moves = devMoves(r.devTrades ?? [], token)
   const dsell = devSellAfterGraduation(moves, r.info?.launchpad_details?.completed_at ?? undefined)
   const devSold = moves.filter((m) => m.kind === 'sell').reduce((s, m) => s + m.usd, 0)
   const devBought = moves.filter((m) => m.kind === 'buy').reduce((s, m) => s + m.usd, 0)
-  if (dev && dsell && dsell.seconds < 3600)
-    ev.push({ pts: 2, color: C.red, term: 'graduar', title: t('O criador vendeu logo depois de graduar'), fact: t('{n} depois da graduação, vendeu {v}.', { n: dsell.seconds < 120 ? t('{n} s', { n: dsell.seconds }) : t('{n} min', { n: Math.round(dsell.seconds / 60) }), v: usdShort(dsell.usd) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+  const devNext = dev ? { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } : undefined
+  const devShare = (v: number) => (liq ? v / liq : 0)
+  if (dev && dsell && dsell.seconds < 3600 && dsell.usd >= 100)
+    ev.push({ id: 'devgrad', pts: Math.max(1, tier(devShare(dsell.usd), 0.005, 0.02, 0.1)), color: C.red, term: 'graduar', title: t('O criador vendeu {v} {n} depois de graduar', { v: usdShort(dsell.usd), n: dsell.seconds < 120 ? t('{n} s', { n: dsell.seconds }) : t('{n} min', { n: Math.round(dsell.seconds / 60) }) }), fact: t('Vender logo que o token sai da curva e ganha pool é o padrão de quem lançou para sair.') + ofPool(dsell.usd), next: devNext })
   else if (dev && devSold >= 1000 && devSold >= devBought * 3) {
     const firstBuy = moves.find((m) => m.kind === 'buy')
     const firstSell = moves.find((m) => m.kind === 'sell')
     const mins = firstBuy && firstSell ? Math.max(0, Math.round((Date.parse(firstSell.ts) - Date.parse(firstBuy.ts)) / 60000)) : null
-    ev.push({ pts: 2, color: C.red, title: t('O criador saiu com muito mais do que pôs'), fact: t('Comprou {a} e vendeu {b}.', { a: usdShort(devBought), b: usdShort(devSold) }) + (mins != null && mins <= 120 ? ' ' + (mins < 1 ? t('A primeira venda veio em menos de 1 minuto.') : t('A primeira venda veio {n} min depois da primeira compra.', { n: mins })) : ''), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
-  } else if (dev && devSold > 0)
-    ev.push({ pts: devSold >= 100 ? 1 : 0, color: C.gold, title: t('O criador vendeu parte'), fact: t('Vendas do criador vistas: {v}.', { v: usdShort(devSold) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+    ev.push({ id: 'devexit', pts: Math.max(1, tier(devShare(devSold - devBought), 0.005, 0.02, 0.1)), color: C.red, title: devBought > 0 ? t('O criador pôs {a} e tirou {b}', { a: usdShort(devBought), b: usdShort(devSold) }) : t('O criador tirou {b} sem comprar', { b: usdShort(devSold) }), fact: (mins != null && mins <= 120 ? (mins < 1 ? t('A primeira venda veio em menos de 1 minuto.') : t('A primeira venda veio {n} min depois da primeira compra.', { n: mins })) : t('Saiu com muito mais do que pôs.')) + ofPool(devSold - devBought), next: devNext })
+  } else if (dev && devSold >= 100)
+    ev.push({ id: 'devsold', pts: tier(devShare(devSold), 0.01, 0.05, 0.2), color: C.gold, title: t('O criador vendeu {v}', { v: usdShort(devSold) }), fact: t('Comprou {a} e vendeu {b} no que foi visto.', { a: usdShort(devBought), b: usdShort(devSold) }) + ofPool(devSold), next: devNext })
   const dh = parseFloat(r.info?.developer_holding_percentage ?? '')
-  if (dev && dh >= 5) ev.push({ pts: 1, color: C.gold, title: t('O criador ainda tem muito'), fact: t('{p}% do total está com o criador: se ele vender, o preço sente.', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+  if (dev && dh >= 5) ev.push({ id: 'devhold', pts: tier(dh, 5, 20, 50), color: C.gold, title: t('O criador ainda tem {p}% do total', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), fact: t('Se ele vender, o preço sente.') + (liq && r.market?.price && r.market.supply ? ' ' + t('A parte dele vale {v}, {k} o dinheiro da pool.', { v: usdShort((dh / 100) * r.market.supply * r.market.price), k: times(((dh / 100) * r.market.supply * r.market.price) / liq) }) : ''), next: devNext })
 
   // Poderes do criador e oferta (tokenomics da CoinGecko)
-  if (power(r.info?.is_honeypot) === 'yes') ev.push({ pts: 3, color: C.red, term: 'honeypot', title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
-  const kind = kindOf(r)
+  if (power(r.info?.is_honeypot) === 'yes') ev.push({ id: 'honeypot', pts: 3, color: C.red, term: 'honeypot', title: t('Marcado como honeypot'), fact: t('A CoinGecko indica que quem compra não consegue vender.') })
   const peg = pegOf(r)
   if (peg && Math.abs(peg.off) >= 0.01)
-    ev.push({ pts: 3, color: C.red, title: t('Stablecoin fora da paridade'), fact: t('Vale {p} em vez de US$ 1: o mercado duvida que dê para resgatar 1 por 1.', { p: '$' + peg.price.toFixed(3) }) })
+    ev.push({ id: 'peg', pts: 3, color: C.red, title: t('Stablecoin vale {p}, não US$ 1', { p: '$' + peg.price.toFixed(3) }), fact: t('O mercado duvida que dê para resgatar 1 por 1.') })
   else if (peg && Math.abs(peg.off) >= 0.003)
-    ev.push({ pts: 0, color: C.gold, title: t('Paridade balançando'), fact: t('Vale {p} em vez de US$ 1.', { p: '$' + peg.price.toFixed(4) }) })
+    ev.push({ id: 'pegwobble', pts: 0, color: C.gold, title: t('Paridade balançando'), fact: t('Vale {p} em vez de US$ 1.', { p: '$' + peg.price.toFixed(4) }) })
   if (kind) {
     // Emissor ou protocolo: criar e queimar é o funcionamento. O congelamento da stablecoin vira aviso, não ponto.
     const note = kindNote(r)
-    if (note) ev.push({ pts: 0, color: C.gold, term: power(r.info?.freeze_authority) === 'yes' ? 'freeze' : 'mint', title: kind === 'stable' ? (power(r.info?.freeze_authority) === 'yes' ? t('O emissor pode congelar carteiras') : t('Stablecoin com emissor')) : kind === 'staked' ? t('Token de staking') : t('Token embrulhado'), fact: note })
+    if (note) ev.push({ id: 'kind', pts: 0, color: C.gold, term: power(r.info?.freeze_authority) === 'yes' ? 'freeze' : 'mint', title: kind === 'stable' ? (power(r.info?.freeze_authority) === 'yes' ? t('O emissor pode congelar carteiras') : t('Stablecoin com emissor')) : kind === 'staked' ? t('Token de staking') : t('Token embrulhado'), fact: note })
   }
-  if (!kind && power(r.info?.mint_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
-  if (!kind && power(r.info?.freeze_authority) === 'yes') ev.push({ pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
+  if (!kind && power(r.info?.mint_authority) === 'yes') ev.push({ id: 'mint', pts: 2, color: C.red, term: 'mint', title: t('O criador pode fabricar mais tokens'), fact: t('A autoridade de criação (mint) não foi renunciada: a oferta pode crescer a qualquer momento.') })
+  if (!kind && power(r.info?.freeze_authority) === 'yes') ev.push({ id: 'freeze', pts: 2, color: C.red, term: 'freeze', title: t('Carteiras podem ser congeladas'), fact: t('A autoridade de congelamento (freeze) está ativa: o token pode ser travado na carteira de quem tem.') })
   const sup = supplyOf(r)
   const is = issuanceLines(r)
   if (!kind && sup && sup.share < 0.5)
     ev.push({
-      pts: 1,
+      id: 'supply',
+      pts: sup.share < 0.2 ? 2 : 1,
       color: C.gold,
       term: 'fdv',
-      title: t('A maior parte ainda não circula'),
+      title: t('Só {p} da oferta circula', { p: pct(sup.share, 0) }),
       fact:
-        t('Só {p} da oferta circula.', { p: pct(sup.share, 0) }) +
-        ' ' + is.capLine +
+        is.capLine +
         (is.rateLine ? ' ' + is.rateLine + (is.flat ? ' ' + t('O resto está travado e pode ser liberado depois.') : '') : ' ' + t('O resto pode entrar no mercado depois.')),
     })
   if (kind) {
     // oferta segue depósitos e resgates: sem evidência de emissão
   } else if (is.rate30 != null && is.rate30 >= 0.05)
-    ev.push({ pts: 1, color: C.red, title: t('Emissão acelerada'), fact: is.rateLine ?? '' })
-  else if (is.cap === 'infinite' && !(sup && sup.share < 0.5)) ev.push({ pts: 0, color: C.gold, title: t('Emissão sem teto'), fact: is.capLine + (is.rateLine ? ' ' + is.rateLine : '') })
+    ev.push({ id: 'issue', pts: tier(is.rate30, 0.05, 0.2, 0.5), color: C.red, title: t('A oferta cresceu {p} em 30 dias', { p: pct(is.rate30, 0) }), fact: (is.rateLine ?? '') + ' ' + t('Mais tokens no mercado dividem o mesmo valor.') })
+  else if (is.cap === 'infinite' && !(sup && sup.share < 0.5)) ev.push({ id: 'nocap', pts: 0, color: C.gold, title: t('Emissão sem teto'), fact: is.capLine + (is.rateLine ? ' ' + is.rateLine : '') })
 
   // Bloco 0
   const b0 = block0(r.curveTrades ?? [], dev)
   if (b0 && b0.buyers.length >= 3 && b0.soldLater >= b0.buyers.length / 2)
-    ev.push({ pts: 1, color: C.gold, term: 'bloco0', title: t('Quem entrou no lançamento já saiu'), fact: t('{a} de {b} carteiras que compraram no primeiro bloco já venderam.', { a: b0.soldLater, b: b0.buyers.length }), next: { label: t('Investigar o bloco 0'), wallets: b0.buyers, title: t('Quem comprou no bloco do lançamento') } })
+    ev.push({ id: 'block0', pts: b0.buyers.length >= 5 && b0.soldLater === b0.buyers.length ? 2 : 1, color: C.gold, term: 'bloco0', title: t('{a} de {b} que compraram no lançamento já venderam', { a: b0.soldLater, b: b0.buyers.length }), fact: t('Quem compra no mesmo bloco da criação costuma ser o próprio criador ou robôs avisados antes.'), next: { label: t('Investigar o bloco 0'), wallets: b0.buyers, title: t('Quem comprou no bloco do lançamento') } })
 
-  // Giro
+  // Giro: só pontua quando passa muito do normal. Euforia espalhada por muita gente fica como informação.
   const tv = turnoverOf(r)
   if (kind === 'stable') {
     // stablecoin gira muito por natureza (é o dinheiro dos negócios): giro não é evidência
-  } else if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, term: 'wash', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
-  else if (tv && tv.v.color === '#B5651D' && !kind) ev.push({ pts: 1, color: '#B5651D', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+  } else if (tv && tv.ratio24 >= 1) {
+    const red = tv.v.color === C.red
+    const own = tv.vsOwn != null && tv.vsOwn >= 3 && tv.vsOwn <= 50 ? ' ' + t('É {k} a média dos dias anteriores.', { k: times(tv.vsOwn) }) : ''
+    ev.push({ id: 'turnover', pts: kind ? 0 : red ? Math.max(1, tier(tv.ratio24, 10, 50, 200)) : 0, color: red ? C.red : '#B5651D', term: 'wash', title: t('Girou {k} o próprio valor em 24 h', { k: times(tv.ratio24) }), fact: tv.v.text + own })
+  }
 
-  // Fluxo recente
-  const liq = (r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)
+  // Fluxo recente: conta só quando o dinheiro é grande perto da pool.
   const f = trades.length >= 8 && kind !== 'stable' ? flowOf(trades, liq) : null
   const when = spanH ? t('nas últimas {h} h', { h: spanH }) : t('no período')
-  if (f && f.concentrated)
-    ev.push({ pts: 1, color: C.red, title: t('Poucas mãos vendendo'), fact: t('{p}% das vendas {w} vieram de {n} carteiras.', { p: f.pct(f.conc), w: when, n: f.topSell.length }), rows: f.topSell.map((x) => ({ address: x.address, v: '−' + usdShort(x.sell), share: f.pct(x.sell / (f.sells || 1)) + '%' })), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
-  if (f && f.net < 0 && liq && -f.net / liq >= 0.05) ev.push({ pts: 1, color: C.red, title: t('Pressão de venda'), fact: t('Saiu {v} a mais do que entrou {w}: {p}% da pool.', { v: usdShort(-f.net), w: when, p: f.pct(-f.net / liq) }) })
+  const topSum = f ? f.topSell.reduce((s, x) => s + x.sell, 0) : 0
+  const fewPts = f && f.concentrated && liq ? tier(topSum / liq, 0.05, 0.15, 0.4) : 0
+  if (f && f.concentrated && fewPts)
+    ev.push({ id: 'fewsell', pts: kind === 'wrapped' ? 0 : fewPts, color: C.red, title: t('{n} carteiras venderam {v} {w}', { n: f.topSell.length, v: usdShort(topSum), w: when }), fact: t('Foram {p}% de todas as vendas.', { p: f.pct(f.conc) }) + ofPool(topSum), rows: f.topSell.map((x) => ({ address: x.address, v: '−' + usdShort(x.sell), share: f.pct(x.sell / (f.sells || 1)) + '%' })), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
+  const out = f && f.net < 0 && liq ? -f.net / liq : 0
+  if (out >= 0.05) ev.push({ id: 'outflow', pts: tier(out, 0.05, 0.15, 0.3), color: C.red, title: t('Saíram {v} a mais do que entraram', { v: usdShort(-f!.net) }), fact: t('{w}, vendas menos compras: {p}% da pool. Venda sem compra do outro lado derruba o preço.', { w: when.charAt(0).toUpperCase() + when.slice(1), p: f!.pct(out) }) })
 
   // Donos: as 10 maiores, separadas pelo tipo de conta (pool, cofre, corretora, criador, carteira comum)
   const top10 = h.reduce((s, x) => s + parseFloat(x.percentage || '0'), 0)
-  const known = h.some((x) => kinds[x.address])
+  // Só separa pessoas quando a rede confirmou o tipo de quase todas as 10 (sem resposta, uma conta de cofre pareceria pessoa).
+  const known = h.length > 0 && h.filter((x) => kinds[x.address]).length >= Math.min(h.length, 8)
   const part = { pool: 0, locked: 0, exchange: 0, dev: 0, people: 0 }
   for (const x of h) {
     const p = parseFloat(x.percentage || '0')
@@ -125,25 +138,30 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
     const holders = part.people + part.dev
     const next = { label: t('Investigar as 10 maiores'), wallets: h.map((x) => x.address), title: t('As 10 maiores carteiras') }
     if (known && holders < 25)
-      ev.push({ pts: 0, color: C.green, title: t('As 10 maiores são quase todas pools e cofres'), fact: t('As 10 maiores têm {p}, mas só {q} está com pessoas (carteiras comuns e criador). O resto não é de ninguém vender de uma vez.', { p: n1(top10), q: n1(holders) }), bars, next })
+      ev.push({ id: 'top10', pts: 0, color: C.green, title: t('As 10 maiores são quase todas pools e cofres'), fact: t('As 10 maiores têm {p}, mas só {q} está com pessoas (carteiras comuns e criador). O resto não é de ninguém vender de uma vez.', { p: n1(top10), q: n1(holders) }), bars, next })
+    else if (known) {
+      // Tesouraria e time ficam em contas que a rede mostra como carteira comum. Se a concentração cabe na parte que
+      // ainda não circula, é essa reserva (já contada em "Só X da oferta circula"): vira informação, sem ponto.
+      const reserve = !kind && sup && sup.share < 0.6 && holders <= (1 - sup.share) * 100 + 10
+      ev.push({ id: 'top10', pts: kind === 'wrapped' || reserve ? 0 : tier(holders, 25, 50, 75), color: C.gold, title: t('{q} do token está em 10 carteiras comuns', { q: n1(holders) }), fact: t('As 10 maiores têm {p}; tirando pools, cofres e corretoras, sobram {q} com carteiras comuns e o criador, que podem vender a qualquer hora.', { p: n1(top10), q: n1(holders) }) + (reserve ? ' ' + t('Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.', { c: pct(1 - sup!.share, 0) }) : ''), bars, next })
+    }
     else
-      ev.push({ pts: 1, color: C.gold, title: t('Poucas carteiras têm muito'), fact: known ? t('As 10 maiores têm {p}; {q} disso está com pessoas (carteiras comuns e criador), que podem vender a qualquer hora.', { p: n1(top10), q: n1(holders) }) : t('As 10 maiores têm {p}% (pools incluídas).', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), bars, next })
+      ev.push({ id: 'top10', pts: kind === 'wrapped' ? 0 : top10 >= 80 ? 1 : 0, color: C.gold, title: t('As 10 maiores têm {p}', { p: n1(top10) }), fact: t('Pools incluídas: ainda não deu para separar quem é pool, cofre ou pessoa.'), bars, next })
   }
 
   // Alavancagem
   const lv = leverageOf(r)
   if (lv && lv.share != null && lv.level !== 'low') {
-    const fact = t('{v} em apostas alavancadas abertas, {p} do valor do token.', { v: usdShort(lv.oi), p: pct(lv.share, lv.share < 0.1 ? 1 : 0) }) + (lv.sideLine ? ' ' + lv.sideLine : '')
-    if (lv.level === 'high') ev.push({ pts: 1, color: C.red, term: 'oi', title: t('Muita alavancagem'), fact: fact + ' ' + t('Uma queda pode virar efeito dominó de liquidações.') })
-    else ev.push({ pts: 0, color: C.gold, term: 'oi', title: t('Há apostas alavancadas'), fact })
+    const fact = t('{v} em apostas alavancadas abertas.', { v: usdShort(lv.oi) }) + (lv.sideLine ? ' ' + lv.sideLine : '')
+    const title = t('Apostas alavancadas valem {p} do token', { p: pct(lv.share, lv.share < 0.1 ? 1 : 0) })
+    if (lv.level === 'high') ev.push({ id: 'lev', pts: lv.share >= 0.5 ? 2 : 1, color: C.red, term: 'oi', title, fact: fact + ' ' + t('Uma queda pode virar efeito dominó de liquidações.') })
+    else ev.push({ id: 'lev', pts: 0, color: C.gold, term: 'oi', title, fact })
   }
 
   // Preço
   const { ch } = lineOf(r, days)
-  if (ch != null && ch <= -0.5) ev.push({ pts: 1, color: C.red, title: t('Preço desabou'), fact: t('{c} em {d} dias.', { c: '−' + pct(Math.abs(ch), 0), d: days }) })
+  if (ch != null && ch <= -0.5) ev.push({ id: 'price', pts: ch <= -0.8 ? 2 : 1, color: C.red, title: t('O preço caiu {c} em {d} dias', { c: pct(Math.abs(ch), 0), d: days }), fact: ch <= -0.8 ? t('Quem comprou no começo do período perdeu mais de 80%.') : t('Quem comprou no começo do período perdeu mais da metade.') })
 
-  // Token embrulhado: quem guarda o lastro e os arbitradores concentram saldo e vendas por natureza. Fica como informação, sem ponto.
-  if (kind === 'wrapped') for (const e of ev) if (e.title === t('Poucas carteiras têm muito') || e.title === t('Poucas mãos vendendo')) e.pts = 0
   const score = ev.reduce((s, x) => s + x.pts, 0)
   const level = score >= 4 ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
   ev.sort((a, b) => b.pts - a.pts)
@@ -164,10 +182,15 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
       </View>
 
       {ev.map((e, i) => (
-        <View key={e.title} style={{ flexDirection: 'row', gap: S.s, marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
+        <View key={e.id} style={{ flexDirection: 'row', gap: S.s, marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
           <View style={{ width: 26, alignItems: 'center' }}>
             <Text style={{ fontFamily: F.serif, fontSize: 18, color: e.color }}>{i + 1}</Text>
             {e.pts ? <Mono size={9.5} color={e.color} bold>+{e.pts}</Mono> : null}
+            {e.pts ? (
+              <View style={{ flexDirection: 'row', gap: 2, marginTop: 2 }} accessibilityLabel={e.pts === 1 ? t('peso 1 de 3') : t('peso {n} de 3', { n: e.pts })}>
+                {[1, 2, 3].map((k) => <View key={k} style={{ width: 5, height: 5, borderRadius: 1, backgroundColor: k <= e.pts ? e.color : C.line }} />)}
+              </View>
+            ) : null}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{e.title}</Text>

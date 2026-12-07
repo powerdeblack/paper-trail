@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { TokenIcon } from '../../components/TokenIcon'
 import { useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -352,6 +353,7 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
           <View key={s.address} style={{ paddingVertical: S.s + 2, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, flexShrink: 1 }}>
+                <TokenIcon uri={w?.balances?.find((x) => x.address === s.address)?.img} label={s.symbol} size={22} />
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{s.symbol}</Text>
                 <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t('Etiqueta de {s}', { s: s.symbol })} hitSlop={8}>
                   {tags[s.address] ? <Tag text={tags[s.address].toUpperCase()} color={C.purple} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.mute, textDecorationLine: 'underline' }}>+ {t('etiqueta')}</Text>}
@@ -471,6 +473,7 @@ function Row({ p, onPress }: { p: Position; onPress: () => void }) {
     <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <TokenIcon uri={p.img} label={p.symbol} size={22} />
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{p.symbol}</Text>
           {p.isPump ? <Tag text="PUMP.FUN" color={C.purple} /> : null}
         </View>

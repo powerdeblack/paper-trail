@@ -24,6 +24,7 @@ export type Position = {
   reserveUsd: number
   h24: number
   isPump: boolean
+  img?: string
 }
 
 export function toPosition(b: Balance): Position {
@@ -40,6 +41,7 @@ export function toPosition(b: Balance): Position {
     reserveUsd,
     h24: num(b.h24_price_change_percentage),
     isPump: b.address.endsWith('pump'),
+    img: b.img,
   }
 }
 
@@ -267,6 +269,8 @@ function groupEvents(ev: OpEvent[]): OpEvent[] {
 /** Valor curto sem "US$" para caber em colunas estreitas: 48,4 mil / 394 / 1,66 */
 export function amountShort(v: number) {
   const a = Math.abs(v)
+  if (a >= 1e12) return (a / 1e12).toLocaleString(loc(), { maximumFractionDigits: 1 }) + (getLang() === 'en' ? 'T' : getLang() === 'pt' ? ' tri' : ' billones')
+  if (a >= 1e9) return (a / 1e9).toLocaleString(loc(), { maximumFractionDigits: a >= 1e11 ? 0 : 2 }) + BI()
   if (a >= 1e6) return (a / 1e6).toLocaleString(loc(), { maximumFractionDigits: 1 }) + M()
   if (a >= 1e3) return (a / 1e3).toLocaleString(loc(), { maximumFractionDigits: 1 }) + K()
   return a.toLocaleString(loc(), { maximumFractionDigits: a < 10 ? 2 : 0 })

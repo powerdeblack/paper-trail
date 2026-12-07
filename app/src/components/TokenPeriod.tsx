@@ -157,7 +157,6 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
         {v.color === C.red ? <Explain term="wash" /> : null}
       </View>
-      <PoolYield r={r} />
       <Mono size={9.5} style={{ marginTop: S.xs }}>
         {t('GIRO, VALOR E CARTEIRAS: COINGECKO · CONTAS E LEITURA: PAPER TRAIL · É UM SINAL, NÃO UMA PROVA')}
       </Mono>
@@ -180,7 +179,7 @@ export function poolYieldOf(r: TokenReport) {
   return { pool: p, turn }
 }
 
-function PoolYield({ r }: { r: TokenReport }) {
+export function PoolYield({ r }: { r: TokenReport }) {
   const y = poolYieldOf(r)
   if (!y) return null
   return (

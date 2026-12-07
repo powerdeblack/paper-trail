@@ -10,6 +10,8 @@ export type Balance = {
   value_usd: string | null
   h24_price_change_percentage: string | null
   total_reserve_in_usd: string | null
+  /** Ícone do token (CoinGecko), quando conhecido. */
+  img?: string
 }
 export type PnlStat = {
   address: string
@@ -42,6 +44,7 @@ export type TokenReport = {
   info: {
     name: string
     symbol: string
+    image_url?: string | null
     developer_address?: string | null
     developer_holding_percentage?: string | null
     launchpad_details?: { graduation_percentage: number | null; completed: boolean; completed_at?: string; migrated_destination_pool_address?: string } | null

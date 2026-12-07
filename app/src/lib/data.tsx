@@ -3,6 +3,7 @@ import snapshotJson from '../data/snapshot.json'
 import type { Candle, CoinFacts, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
 import solanaCoins from '../data/solana-coins.json'
 import { t } from './i18n'
+import { devMoves } from './analysis'
 
 export const snapshot = snapshotJson as unknown as Snapshot
 const PROXY = process.env.EXPO_PUBLIC_PROXY_URL
@@ -54,6 +55,19 @@ async function walletTrades(net: string, address: string): Promise<any[]> {
   return out
 }
 
+/** Vendas deste token feitas por algumas carteiras (as maiores donas), dos negócios que a CoinGecko guarda (cerca de 7 dias). */
+export type HolderSell = { ts: number; usd: number; wallet: string; rank: number }
+export async function holderSells(token: string, wallets: { address: string; rank: number }[]): Promise<HolderSell[]> {
+  const all = await Promise.all(
+    wallets.map((w) =>
+      cg<any>(`/onchain/networks/solana/wallets/${w.address}/trades`)
+        .then((r) => devMoves(r?.data ?? [], token).filter((m) => m.kind === 'sell' && m.usd > 0).map((m) => ({ ts: Date.parse(m.ts) / 1000, usd: m.usd, wallet: w.address, rank: w.rank })))
+        .catch(() => [] as HolderSell[]),
+    ),
+  )
+  return all.flat().sort((a, b) => a.ts - b.ts)
+}
+
 export async function loadWallet(address: string): Promise<WalletData> {
   assertAddress(address)
   if (isLive) {
@@ -62,7 +76,15 @@ export async function loadWallet(address: string): Promise<WalletData> {
       net === 'solana' ? cg<any>(`/onchain/wallets/${address}/balances?networks=solana`).catch(() => null) : Promise.resolve(null),
       cg<any>(`/onchain/wallets/${address}/pnl?networks=${net}`).catch(() => null),
     ])
-    const trades = await walletTrades(net, address)
+    // Ícones: a lista de saldos não traz imagem; a ficha de vários tokens de uma vez traz (até 30 por chamada).
+    const bals: any[] = bal?.data?.attributes?.balances ?? []
+    const top = bals.filter((b) => isAddress(b.address)).sort((a, b) => parseFloat(b.value_usd ?? '0') - parseFloat(a.value_usd ?? '0')).slice(0, 30)
+    const [trades, multi] = await Promise.all([
+      walletTrades(net, address),
+      top.length ? cg<any>(`/onchain/networks/${net}/tokens/multi/${top.map((b) => b.address).join(',')}`).catch(() => null) : Promise.resolve(null),
+    ])
+    const img = new Map<string, string>((multi?.data ?? []).map((x: any) => [x.attributes?.address, x.attributes?.image_url]).filter((x: any) => typeof x[1] === 'string' && x[1].startsWith('https://')))
+    for (const b of bals) if (img.has(b.address)) b.img = img.get(b.address)
     if (!bal && !pnl) {
       if (snapshot.wallets[address]) return snapshot.wallets[address]
       throw new Error(t('Não consegui ler esta carteira agora. Tente de novo em instantes.'))
@@ -198,11 +220,12 @@ export async function loadToken(address: string): Promise<TokenReport> {
     main ? cg<any>(`/onchain/networks/solana/pools/${main.address}/ohlcv/day?limit=31&currency=usd`).catch(() => null) : Promise.resolve(null),
     coinId ? cg<any>(`/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`).catch(() => null) : Promise.resolve(null),
     // Pool com poucos dias: uma vela por dia não mostra nada, então lê velas de 15 min (até 2 dias) ou de 1 hora.
-    young
+    // Também alimenta o gráfico de cotação (24 h e 7 dias).
+    main
       ? cg<any>(
-          Date.now() - Date.parse(main.createdAt) < 2 * 86400_000
+          young && Date.now() - Date.parse(main.createdAt) < 2 * 86400_000
             ? `/onchain/networks/solana/pools/${main.address}/ohlcv/minute?aggregate=15&limit=192&currency=usd`
-            : `/onchain/networks/solana/pools/${main.address}/ohlcv/hour?limit=96&currency=usd`,
+            : `/onchain/networks/solana/pools/${main.address}/ohlcv/hour?limit=168&currency=usd`,
         ).catch(() => null)
       : Promise.resolve(null),
     cg<any>(`/onchain/networks/solana/tokens/multi/${address}`).catch(() => null),

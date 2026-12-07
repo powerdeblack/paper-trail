@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { TokenIcon } from '../../components/TokenIcon'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -12,6 +13,7 @@ import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
+import { Quote } from '../../components/Quote'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
 import { FEATURED_TOKEN, NETWORK_NAME, loadToken, loadWalletInToken, networkOf, symbolOf, tradeWindow, useAsync, walletFeed, type FeedItem, type WalletInToken } from '../../lib/data'
@@ -89,7 +91,7 @@ function TokenMode({ initial }: { initial?: string }) {
     <>
       <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={t('Trocar token')}
         style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', gap: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s + 2, backgroundColor: C.card }}>
-        <Text style={{ fontSize: 16, color: C.ink }}>⌕</Text>
+        {r?.info ? <TokenIcon uri={r.info.image_url} label={r.info.symbol} size={30} /> : <Text style={{ fontSize: 16, color: C.ink }}>⌕</Text>}
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>
             {r?.info?.symbol ?? '…'}
@@ -112,6 +114,7 @@ function TokenMode({ initial }: { initial?: string }) {
 
       {f && r ? (
         <>
+          <Quote r={r} token={token} />
           <Periods days={days} onPick={setDays} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
           <CommunityTags target={token} kind="token" />

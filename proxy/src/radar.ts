@@ -31,14 +31,17 @@ export type Clue = {
   sellersH1: number
   firstSeen: string
   seenAt: string
+  /** Token icon (CoinGecko), https only. */
+  img?: string
   /** Other patterns the same pool fired. */
   also?: ClueKind[]
 }
 /** Tokens quentes do dia: o ranking de tendência de 24 h da CoinGecko, um token por linha (a maior pool dele). */
-export type Hot = { token: string; name: string; pool: string; dex: string; createdAt: string; reserveUsd: number; vol24: number; price24: number; buyers24: number; sellers24: number; cap: number; trades24: number; traders24: number }
+export type Hot = { token: string; img?: string; name: string; pool: string; dex: string; createdAt: string; reserveUsd: number; vol24: number; price24: number; buyers24: number; sellers24: number; cap: number; trades24: number; traders24: number }
 export type Radar = { at: string; runs: number; scanned: number; clues: Clue[]; all?: Clue[]; base?: Baseline; hot?: Hot[] }
 
 type Pool = {
+  img?: string
   address: string
   name: string
   dex: string
@@ -68,12 +71,19 @@ const n = (v: unknown) => {
 }
 
 async function pools(env: RadarEnv, path: string): Promise<Pool[]> {
-  const r = await fetch(`${UPSTREAM}${path}`, { headers: { accept: 'application/json', 'x-cg-pro-api-key': env.COINGECKO_API_KEY } })
+  const r = await fetch(`${UPSTREAM}${path}${path.includes('?') ? '&' : '?'}include=base_token`, { headers: { accept: 'application/json', 'x-cg-pro-api-key': env.COINGECKO_API_KEY } })
   if (!r.ok) return []
-  const j = (await r.json()) as { data?: any[] }
+  const j = (await r.json()) as { data?: any[]; included?: any[] }
+  // Ícone de cada token, vindo junto (include=base_token). Só https e sem a imagem padrão de "sem ícone".
+  const imgs = new Map<string, string>()
+  for (const x of j.included ?? []) {
+    const u = String(x?.attributes?.image_url ?? '')
+    if (/^https:\/\/[^\s"']{8,300}$/.test(u) && !/missing/i.test(u)) imgs.set(String(x.id), u)
+  }
   return (j.data ?? []).map((p) => {
     const a = p.attributes ?? {}
     return {
+      img: imgs.get(String(p.relationships?.base_token?.data?.id ?? '')),
       address: String(a.address ?? ''),
       name: String(a.name ?? '').slice(0, 60),
       dex: String(p.relationships?.dex?.data?.id ?? ''),
@@ -156,6 +166,7 @@ export async function runRadar(env: RadarEnv): Promise<Radar> {
         sellersH1: p.sellersH1,
         firstSeen: before?.firstSeen ?? iso,
         seenAt: iso,
+        img: p.img ?? before?.img,
       })
     }
   }
@@ -200,7 +211,7 @@ export async function runRadar(env: RadarEnv): Promise<Radar> {
   for (const p of [...day1, ...day2]) {
     if (SKIP.has(p.token) || hotSeen.has(p.token)) continue
     hotSeen.add(p.token)
-    hot.push({ token: p.token, name: p.name, pool: p.address, dex: p.dex, createdAt: p.createdAt, reserveUsd: Math.round(p.reserve), vol24: Math.round(p.volH24), price24: p.priceH24, buyers24: p.buyers24, sellers24: p.sellers24, cap: Math.round(p.cap), trades24: p.trades24, traders24: p.traders24 })
+    hot.push({ token: p.token, img: p.img, name: p.name, pool: p.address, dex: p.dex, createdAt: p.createdAt, reserveUsd: Math.round(p.reserve), vol24: Math.round(p.volH24), price24: p.priceH24, buyers24: p.buyers24, sellers24: p.sellers24, cap: Math.round(p.cap), trades24: p.trades24, traders24: p.traders24 })
     if (hot.length >= 25) break
   }
 

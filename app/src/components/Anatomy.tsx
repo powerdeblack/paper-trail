@@ -267,7 +267,6 @@ export function Anatomy({ r }: { r: TokenReport }) {
         </>
       ) : null}
 
-      <Leverage r={r} n={score != null ? 5 : 4} />
     </>
   )
 }
@@ -309,13 +308,13 @@ export function leverageMath(r: TokenReport) {
   return { days: d.length, typical, rows }
 }
 
-function Leverage({ r, n }: { r: TokenReport; n: number }) {
+export function Leverage({ r, n }: { r: TokenReport; n?: number }) {
   const l = leverageOf(r)
   if (!l) return null
   const color = l.level === 'high' ? C.red : l.level === 'mid' ? ORANGE : C.ink
   return (
     <>
-      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>{n} · {t('APOSTAS ALAVANCADAS')}</Mono>
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: n ? S.l : S.s }}>{n ? `${n} · ` : ''}{t('APOSTAS ALAVANCADAS')}</Mono>
       {l.oi <= 0 ? (
         <Body size={13} style={{ marginTop: 2 }}>{t('Sem contratos perpétuos na Binance ou na Hyperliquid: o preço se move só com compra e venda de verdade.')}</Body>
       ) : (
@@ -347,7 +346,7 @@ function Leverage({ r, n }: { r: TokenReport; n: number }) {
   )
 }
 
-function RiskReward({ r }: { r: TokenReport }) {
+export function RiskReward({ r }: { r: TokenReport }) {
   const m = leverageMath(r)
   if (!m) return null
   const cell = { fontFamily: F.mono, fontSize: 11.5, color: C.ink, textAlign: 'right' as const }

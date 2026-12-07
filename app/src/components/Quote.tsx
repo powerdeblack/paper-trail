@@ -1,0 +1,334 @@
+/**
+ * Cotação: o preço agora, um gráfico que se toca para ler cada ponto (24 H · 7 D · 30 D) com o volume embaixo,
+ * a faixa de 24 h e os números do token ao lado (valor de mercado, FDV, volume, apostas abertas, oferta).
+ * Tudo vem da CoinGecko: as velas são da maior pool do token na Solana.
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { Text, View, useWindowDimensions } from 'react-native'
+import Svg, { Line, Path, Rect, Circle, Polygon } from 'react-native-svg'
+import { amountShort, pct, price, short, usdShort } from '../lib/analysis'
+import { holderSells, type HolderSell } from '../lib/data'
+import { loadKinds } from '../lib/kinds'
+import { loc, t } from '../lib/i18n'
+import type { Candle, TokenReport } from '../lib/types'
+import { C, F, S, TS } from '../theme'
+import { Leverage, leverageMath, leverageOf, RiskReward } from './Anatomy'
+import { dexName, PoolYield, times } from './TokenPeriod'
+import { FATO, Mono, Tap } from './ui'
+
+type Range = '24h' | '7d' | '30d'
+
+function seriesOf(r: TokenReport, range: Range): Candle[] {
+  const now = Date.now() / 1000
+  const hourly = r.hourly ?? []
+  const daily = r.candles ?? []
+  if (range === '24h') return hourly.filter((x) => x[0] >= now - 86400)
+  if (range === '7d') {
+    const h = hourly.filter((x) => x[0] >= now - 7 * 86400)
+    return h.length && h[0][0] <= now - 3 * 86400 ? h : daily.slice(-8)
+  }
+  return daily.slice(-31)
+}
+
+/** Preço no eixo: sem o símbolo da moeda, para caber na coluna. */
+const axis = (v: number) => price(v).replace(/^US\$\s?|^\$/, '')
+
+const NOT_PEOPLE = new Set(['pool', 'curve', 'lock', 'stake', 'vault', 'multisig', 'program', 'exchange'])
+
+/** As 10 maiores carteiras de pessoas (sem pools, cofres, corretoras e programas) e as vendas delas do token. */
+function useTopSells(r: TokenReport, token: string) {
+  const h = (r.holders ?? []).slice(0, 10)
+  const key = h.map((x) => x.address).join(',')
+  const [state, setState] = useState<{ sells: HolderSell[] | null; people: number; ready: boolean }>({ sells: null, people: 0, ready: false })
+  useEffect(() => {
+    let live = true
+    setState({ sells: null, people: 0, ready: false })
+    if (!h.length) return
+    // Sem resposta da rede sobre o tipo de conta, a carteira entra: pool e cofre não fazem negócios próprios, então não aparecem.
+    loadKinds(h.map((x) => x.address), Object.fromEntries(h.map((x) => [x.address, x.label])))
+      .catch(() => ({}) as Record<string, { kind: string }>)
+      .then((kinds) => {
+        const people = h.filter((x) => !NOT_PEOPLE.has(kinds[x.address]?.kind ?? '')).map((x) => ({ address: x.address, rank: x.rank }))
+        if (!live) return
+        setState({ sells: people.length ? null : [], people: people.length, ready: true })
+        if (people.length) holderSells(token, people).then((sells) => live && setState({ sells, people: people.length, ready: true }))
+      })
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, token])
+  return state
+}
+
+export function Quote({ r, token }: { r: TokenReport; token: string }) {
+  const { width: screen } = useWindowDimensions()
+  const top = useTopSells(r, token)
+  const ranges = useMemo(() => (['24h', '7d', '30d'] as Range[]).filter((k) => seriesOf(r, k).length >= 3), [r])
+  const [range, setRange] = useState<Range | null>(null)
+  const cur = range && ranges.includes(range) ? range : ranges[0]
+  const [w, setW] = useState(0)
+  const [pick, setPick] = useState<number | null>(null)
+  const [tool, setTool] = useState<'long' | 'short' | 'pools' | null>(null)
+  const [L, setL] = useState(5)
+  const m = r.market
+  const co = r.coin
+  if (!m?.price) return null
+  const line = cur ? seriesOf(r, cur) : []
+  const now = m.price
+
+  // Faixa de 24 h: mínima e máxima das velas do último dia.
+  const day = (r.hourly ?? []).filter((x) => x[0] >= Date.now() / 1000 - 86400)
+  const lo24 = day.length ? Math.min(...day.map((x) => x[3]), now) : null
+  const hi24 = day.length ? Math.max(...day.map((x) => x[2]), now) : null
+  const ch24 = day.length && day[0][1] ? now / day[0][1] - 1 : null
+
+  const H = 150
+  const VH = 34
+  const hi = line.length ? Math.max(...line.map((x) => x[2])) : 0
+  const lo = line.length ? Math.min(...line.map((x) => x[3])) : 0
+  const span = Math.max(hi - lo, hi * 1e-9)
+  const yOf = (v: number) => H - 8 - ((v - lo) / span) * (H - 16)
+  const G = 58 // coluna dos preços à direita, fora da linha (como na CoinGecko)
+  const pw = Math.max(0, w - G)
+  const pts = line.map((x, i) => [(i / Math.max(1, line.length - 1)) * pw, yOf(x[4])] as const)
+  const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const vmax = Math.max(1, ...line.map((x) => x[5]))
+  // Vendas das maiores carteiras dentro do período do gráfico: posição pelo horário, no ponto do preço mais próximo.
+  const t0 = line[0]?.[0] ?? 0
+  const t1 = line[line.length - 1]?.[0] ?? 0
+  const step = line.length > 1 ? (t1 - t0) / (line.length - 1) : 0
+  const idxOf = (ts: number) => Math.max(0, Math.min(line.length - 1, Math.round((ts - t0) / Math.max(1, step))))
+  const marks = (top.sells ?? []).filter((x) => x.ts >= t0 - step && x.ts <= t1 + step && line.length > 1)
+  const smax = Math.max(1, ...marks.map((x) => x.usd))
+  const soldTotal = marks.reduce((a, x) => a + x.usd, 0)
+  const sellers = new Set(marks.map((x) => x.wallet)).size
+  const atPick = pick != null ? marks.filter((x) => idxOf(x.ts) === pick) : []
+  // Simulador: onde uma aposta alavancada aberta agora seria zerada (sem taxas nem margem de manutenção).
+  const side = tool === 'long' || tool === 'short' ? tool : null
+  const liqP = side ? (side === 'long' ? now * (1 - 1 / L) : now * (1 + 1 / L)) : null
+  const liqIn = liqP != null && liqP >= lo && liqP <= hi
+  const lm = side ? leverageMath(r) : null
+  const lrow = lm?.rows.find((x) => x.L === L)
+  const hits = lrow ? (side === 'long' ? lrow.longs : lrow.shorts) : null
+  const first = line[0]?.[1] ?? 0
+  const sel = pick != null && line[pick] ? line[pick] : null
+  const shown = sel ? sel[4] : now
+  const chg = first ? (sel ? sel[4] : line[line.length - 1]?.[4] ?? now) / first - 1 : null
+  const col = (chg ?? 0) >= 0 ? C.green : C.red
+  const when = (sec: number) =>
+    new Date(sec * 1000).toLocaleString(loc(), cur === '30d' ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '')
+  const onTouch = (x: number) => {
+    if (!w || line.length < 2) return
+    setPick(Math.max(0, Math.min(line.length - 1, Math.round((Math.min(x, pw) / Math.max(1, pw)) * (line.length - 1)))))
+  }
+  const labelOf: Record<Range, string> = { '24h': t('24 H'), '7d': t('7 D'), '30d': t('30 D') }
+
+  const mcap = m.mcap ?? co?.mcap ?? null
+  const stats: { k: string; v: string; hot?: boolean }[] = [
+    ...(mcap ? [{ k: t('Valor de mercado'), v: usdShort(mcap) }] : []),
+    ...(m.fdv ? [{ k: t('Valor com toda a oferta (FDV)'), v: usdShort(m.fdv) }] : []),
+    { k: t('Volume 24 h nas pools da Solana'), v: usdShort(m.vol24) },
+    ...(r.leverage?.oi ? [{ k: t('Apostas alavancadas abertas'), v: usdShort(r.leverage.oi) }] : []),
+    ...((r.pools ?? []).length ? [{ k: t('Liquidez nas pools'), v: usdShort((r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)) }] : []),
+    ...(co?.circ ? [{ k: t('Em circulação'), v: amountShort(co.circ) }] : []),
+    ...(co?.total || m.supply ? [{ k: t('Oferta total'), v: amountShort(co?.total || m.supply) }] : []),
+    ...(co?.max ? [{ k: t('Oferta máxima'), v: amountShort(co.max) }] : co?.maxInfinite ? [{ k: t('Oferta máxima'), v: t('sem teto') }] : []),
+    ...(co?.ath ? [{ k: t('Recorde de preço'), v: price(co.ath) + (co.athChange != null ? ` · ${co.athChange >= 0 ? '+' : '−'}${pct(Math.abs(co.athChange) / 100, 0)}` : ''), hot: (co.athChange ?? 0) <= -80 }] : []),
+  ]
+  const wide = screen >= 720
+
+  const chart = (
+    <View style={{ flex: wide ? 1.4 : undefined }}>
+      {ranges.length ? (
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: S.s }}>
+          {ranges.map((k) => (
+            <Tap key={k} onPress={() => { setRange(k); setPick(null) }} accessibilityRole="button" accessibilityState={{ selected: k === cur }}
+              style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: k === cur ? C.ink : C.line, backgroundColor: k === cur ? C.ink : 'transparent' }}>
+              <Mono size={11} bold color={k === cur ? C.paper : C.ink}>{labelOf[k]}</Mono>
+            </Tap>
+          ))}
+        </View>
+      ) : null}
+      {line.length >= 2 ? (
+        <>
+          <View
+            onLayout={(e) => setW(e.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={(e) => onTouch(e.nativeEvent.locationX)}
+            onResponderMove={(e) => onTouch(e.nativeEvent.locationX)}
+            onResponderRelease={() => setPick(null)}
+            style={{ height: H + VH + 4, marginTop: S.s }}
+            accessibilityLabel={t('Gráfico de preço')}>
+            {w > 0 ? (
+              <Svg width={w} height={H + VH + 4}>
+                {[0, 0.5, 1].map((f) => <Line key={f} x1={0} x2={pw} y1={8 + f * (H - 16)} y2={8 + f * (H - 16)} stroke={C.line} strokeDasharray="3 5" />)}
+                <Path d={`${path} L${pts[pts.length - 1][0]},${H} L0,${H} Z`} fill={col} opacity={0.1} />
+                <Path d={path} stroke={col} strokeWidth={2} fill="none" />
+                {line.map((x, i) => {
+                  const bw = Math.max(1, pw / line.length - 1)
+                  const bh = Math.max(1, (x[5] / vmax) * VH)
+                  return <Rect key={x[0]} x={(i / line.length) * pw} y={H + 4 + VH - bh} width={bw} height={bh} fill={C.ink} opacity={i === pick ? 0.6 : 0.18} />
+                })}
+                {liqP != null && liqIn ? <Line x1={0} x2={pw} y1={yOf(liqP)} y2={yOf(liqP)} stroke={C.red} strokeWidth={1.5} strokeDasharray="6 4" /> : null}
+                {marks.map((x, j) => {
+                  const i = idxOf(x.ts)
+                  const cx = pw * Math.max(0, Math.min(1, (x.ts - t0) / Math.max(1, t1 - t0)))
+                  const cy = Math.max(10, pts[i][1] - 7)
+                  const z = 3.5 + 4.5 * Math.sqrt(x.usd / smax)
+                  return <Polygon key={j} points={`${cx - z},${cy - z} ${cx + z},${cy - z} ${cx},${cy + z * 0.6}`} fill={C.red} stroke={C.card} strokeWidth={1} opacity={pick == null || i === pick ? 0.95 : 0.35} />
+                })}
+                {sel ? (
+                  <>
+                    <Line x1={pts[pick!][0]} x2={pts[pick!][0]} y1={0} y2={H + VH + 4} stroke={C.ink} strokeWidth={1} />
+                    <Circle cx={pts[pick!][0]} cy={pts[pick!][1]} r={4} fill={col} stroke={C.card} strokeWidth={1.5} />
+                  </>
+                ) : (
+                  <Circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={3.5} fill={col} />
+                )}
+              </Svg>
+            ) : null}
+            {w > 0
+              ? [hi, (hi + lo) / 2, lo].map((v, k) => (
+                  <View key={k} pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: 8 + k * 0.5 * (H - 16) - 7 }}>
+                    <Mono size={9} style={{ textAlign: 'right' }}>{axis(v)}</Mono>
+                  </View>
+                ))
+              : null}
+            {w > 0 && !sel ? (
+              <View pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: Math.max(0, Math.min(H - 16, pts[pts.length - 1][1] - 8)), backgroundColor: col, borderRadius: 3, paddingVertical: 1 }}>
+                <Mono size={9} bold color={C.paper} style={{ textAlign: 'center' }}>{axis(line[line.length - 1][4])}</Mono>
+              </View>
+            ) : null}
+            {w > 0 && liqP != null ? (
+              <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: liqIn ? Math.max(0, yOf(liqP) - 18) : liqP < lo ? H - 18 : 0, backgroundColor: C.card, paddingHorizontal: 3 }}>
+                <Mono size={9.5} bold color={C.red}>{liqIn ? '' : liqP < lo ? '↓ ' : '↑ '}{t('{s} {L}× zerado em {p}', { s: side === 'long' ? 'LONG' : 'SHORT', L, p: price(liqP) })}</Mono>
+              </View>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3, marginRight: 58 }}>
+            <Mono size={9.5}>{when(line[0][0])}</Mono>
+            <Mono size={9.5}>{when(line[line.length - 1][0])}</Mono>
+          </View>
+          <Mono size={10} color={sel ? C.ink : C.mute} bold={!!sel} style={{ marginTop: 2, textAlign: 'center' }}>{sel ? when(sel[0]) + ' · ' + t('vol. {v}', { v: usdShort(sel[5]) }) : t('toque no gráfico para ler cada ponto')}</Mono>
+          {atPick.length ? (
+            <View style={{ marginTop: 4 }}>
+              {atPick.slice(0, 4).map((x, j) => (
+                <Mono key={j} size={10.5} color={C.red} bold>▼ {t('{n}ª maior carteira ({a}) vendeu {v}', { n: x.rank, a: short(x.wallet), v: usdShort(x.usd) })}</Mono>
+              ))}
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6 }}>
+            <Text style={{ color: C.red, fontSize: 12 }}>▼</Text>
+            <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, color: C.body, lineHeight: 16 }}>
+              {!top.ready || (top.people && top.sells == null)
+                ? t('Lendo as vendas das 10 maiores carteiras…')
+                : !top.people
+                  ? t('As 10 maiores são pools, cofres e corretoras: não há pessoas entre elas para marcar.')
+                  : marks.length
+                    ? t('{k} das 10 maiores carteiras de pessoas venderam {v} neste período, em {n} vendas. Cada ▼ é uma venda; o tamanho é o valor.', { k: sellers, v: usdShort(soldTotal), n: marks.length })
+                    : t('Nenhuma das 10 maiores carteiras de pessoas vendeu neste período.')}
+              {top.ready && top.people ? ' ' + t('Pools, cofres, corretoras e programas ficam de fora. A CoinGecko guarda cerca de 7 dias de negócios de cada carteira.') : ''}
+            </Text>
+          </View>
+        </>
+      ) : (
+        <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute, marginTop: S.s }}>{t('A CoinGecko ainda não tem o histórico de preço deste token.')}</Text>
+      )}
+    </View>
+  )
+
+  const sidePanel = (
+    <View style={{ flex: wide ? 1 : undefined, marginTop: wide ? 0 : S.m }}>
+      {lo24 != null && hi24 != null && hi24 > lo24 ? (
+        <View style={{ marginBottom: S.s }}>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+            <View style={{ height: 6, width: `${Math.round(((now - lo24) / (hi24 - lo24)) * 100)}%`, backgroundColor: ch24 != null && ch24 < 0 ? C.red : C.green }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
+            <Mono size={10} color={C.ink} bold>{price(lo24)}</Mono>
+            <Mono size={10}>{t('FAIXA DE 24 H')}</Mono>
+            <Mono size={10} color={C.ink} bold>{price(hi24)}</Mono>
+          </View>
+        </View>
+      ) : null}
+      {stats.map((s, i) => (
+        <View key={s.k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.s, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, flexShrink: 1 }}>{FATO} {s.k}</Text>
+          <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: s.hot ? C.red : C.ink }}>{s.v}</Text>
+        </View>
+      ))}
+    </View>
+  )
+
+  const toolsPanel = (
+    <>
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('FERRAMENTAS NO GRÁFICO')}</Mono>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+        {([['long', t('Simular long')], ['short', t('Simular short')], ['pools', t('Ganho das pools')]] as const).map(([k, label]) => (
+          <Tap key={k} onPress={() => setTool(tool === k ? null : k)} accessibilityRole="button" accessibilityState={{ selected: tool === k }}
+            style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : C.line, backgroundColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : 'transparent' }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: tool === k ? C.paper : C.ink }}>{k === 'long' ? '▲ ' : k === 'short' ? '▼ ' : '≋ '}{label}</Text>
+          </Tap>
+        ))}
+      </View>
+      {side ? (
+        <View style={{ marginTop: S.s }}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Mono size={10.5}>{t('ALAVANCAGEM')}</Mono>
+            {[2, 5, 10, 20].map((k) => (
+              <Tap key={k} onPress={() => setL(k)} accessibilityRole="button" accessibilityState={{ selected: k === L }}
+                style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 5, borderWidth: 1, borderColor: k === L ? C.ink : C.line, backgroundColor: k === L ? C.ink : 'transparent' }}>
+                <Mono size={11} bold color={k === L ? C.paper : C.ink}>{k}×</Mono>
+              </Tap>
+            ))}
+          </View>
+          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 6, lineHeight: 18 }}>
+            {side === 'long'
+              ? t('Um long de {L}× aberto agora em {a} é zerado se o preço cair {p}, para {b}. Cada 1% de alta vira {L}% de ganho; cada 1% de queda, {L}% de perda.', { L, a: price(now), p: pct(1 / L, 0), b: price(liqP!) })
+              : t('Um short de {L}× aberto agora em {a} é zerado se o preço subir {p}, para {b}. Cada 1% de queda vira {L}% de ganho; cada 1% de alta, {L}% de perda.', { L, a: price(now), p: pct(1 / L, 0), b: price(liqP!) })}
+            {hits != null && lm ? ' ' + t('Nos últimos {d} dias, uma aposta assim aberta no começo do dia teria sido zerada em {n} deles.', { d: lm.days, n: hits }) : ''}
+          </Text>
+          {leverageOf(r) ? <Leverage r={r} /> : <RiskReward r={r} />}
+        </View>
+      ) : null}
+      {tool === 'pools' ? (
+        <View style={{ marginTop: S.s }}>
+          {[...(r.pools ?? [])].sort((a, b) => b.reserveUsd - a.reserveUsd).slice(0, 6).map((p, i) => (
+            <View key={p.address} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink }} numberOfLines={1}>{p.name}</Text>
+                <Mono size={10}>{dexName(p.dex)} · {t('liquidez {v}', { v: usdShort(p.reserveUsd) })}</Mono>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: C.ink }}>{p.reserveUsd > 0 ? (p.volume24h / p.reserveUsd >= 1 ? times(p.volume24h / p.reserveUsd) : pct(p.volume24h / p.reserveUsd, 0)) : '—'}</Text>
+                <Mono size={10}>{t('giro 24 h')}</Mono>
+              </View>
+            </View>
+          ))}
+          <PoolYield r={r} />
+        </View>
+      ) : null}
+    </>
+  )
+
+  return (
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: S.m }}>
+      <Mono size={TS.label}>{FATO} {t('COTAÇÃO')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 32, color: C.ink, letterSpacing: -0.5 }}>{price(shown)}</Text>
+        {chg != null ? (
+          <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: col }}>
+            {chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)} <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.mute }}>({cur ? labelOf[cur] : ''})</Text>
+          </Text>
+        ) : null}
+      </View>
+      {wide ? <View style={{ flexDirection: 'row', gap: S.l }}>{chart}{sidePanel}</View> : <>{chart}{toolsPanel}{sidePanel}</>}
+      {wide ? toolsPanel : null}
+      <Mono size={9.5} style={{ marginTop: S.s }}>
+        {t('PREÇO E VOLUME DO GRÁFICO: MAIOR POOL ({p}, {d}) · NÚMEROS: COINGECKO', { p: r.mainPool?.name ?? '', d: dexName(r.mainPool?.dex ?? '').toUpperCase() })}
+      </Mono>
+    </View>
+  )
+}

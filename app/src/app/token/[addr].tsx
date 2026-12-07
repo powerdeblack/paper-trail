@@ -1,8 +1,10 @@
 import { Star } from '../../components/Star'
+import { TokenIcon } from '../../components/TokenIcon'
 import { Anatomy } from '../../components/Anatomy'
 import { Explain } from '../../components/Explain'
 import { CommunityTags } from '../../components/Community'
 import { Summary } from '../../components/Summary'
+import { Quote } from '../../components/Quote'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
@@ -83,6 +85,7 @@ export default function Ficha() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <TokenIcon uri={info.image_url} label={info.symbol} size={34} />
                   <Text style={{ fontFamily: F.serif, fontSize: 36, color: C.ink, letterSpacing: -0.6 }}>{info.symbol}</Text>
                   {isPump ? <Tag text="PUMP.FUN" color={C.purple} /> : null}
                 </View>
@@ -118,6 +121,7 @@ export default function Ficha() {
               </Body>
             ) : null}
 
+            {r ? <Quote r={r} token={addr} /> : null}
             <Periods days={days} onPick={setDays} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
             {r ? <CommunityTags target={addr} kind="token" /> : null}
