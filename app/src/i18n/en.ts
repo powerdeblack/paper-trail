@@ -1058,6 +1058,19 @@ const en: Record<string, string> = {
   "FALTAM {n} PARA {r}": "{n} MORE TO {r}",
   "PATENTE MÁXIMA": "TOP RANK",
   "nível {n} de 3": "level {n} of 3",
-  "CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO (I), CHEIA (II), FUNDO PRETO (III). A PATENTE SOMA OS NÍVEIS. FICA SÓ NO SEU APARELHO.": "EACH BADGE HAS 3 LEVELS: OUTLINE (I), FILLED (II), BLACK BACKGROUND (III). YOUR RANK ADDS UP THE LEVELS. IT STAYS ON YOUR DEVICE."
+  "CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO (I), CHEIA (II), FUNDO PRETO (III). A PATENTE SOMA OS NÍVEIS. FICA SÓ NO SEU APARELHO.": "EACH BADGE HAS 3 LEVELS: OUTLINE (I), FILLED (II), BLACK BACKGROUND (III). YOUR RANK ADDS UP THE LEVELS. IT STAYS ON YOUR DEVICE.",
+  "ENTROU · US$": "IN · US$",
+  "SAIU · US$": "OUT · US$",
+  "LUCRO NAS VENDAS": "PROFIT ON SALES",
+  "Ganhou {v} no que já vendeu": "Made {v} on what was already sold",
+  "Perdeu {v} no que já vendeu": "Lost {v} on what was already sold",
+  "(recebeu na venda menos o que tinha pago por aquela parte).": "(what the sale brought in minus what was paid for that part).",
+  "Entrou e saiu quase empatam porque trocar um token por outro conta como uma venda e uma compra ao mesmo tempo.": "In and out nearly match because swapping one token for another counts as a sale and a purchase at the same time.",
+  "RESULTADO = LUCRO NAS VENDAS + DIFERENÇA DO QUE AINDA TEM · ETIQUETAS SÃO SUAS E FICAM NO SEU PERFIL": "RESULT = PROFIT ON SALES + CHANGE IN WHAT IS STILL HELD · TAGS ARE YOURS AND STAY IN YOUR PROFILE",
+  "+10 EXP POR MARCAÇÃO · +25 SE ELA VIRAR A OPINIÃO DA MAIORIA": "+10 EXP PER TAG · +25 IF IT BECOMES THE MAJORITY VIEW",
+  "marcações que viraram a opinião da maioria": "tags that became the majority view",
+  "níveis de insígnia": "badge levels",
+  "FALTAM {n} EXP PARA {r}": "{n} EXP TO {r}",
+  "EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.": "EXP: COMMUNITY TAG +10, TAG THAT BECOMES THE MAJORITY VIEW +25, NOTE +5, SHARE +8, INVESTIGATE +2, EACH BADGE LEVEL +20. EACH BADGE HAS 3 LEVELS: OUTLINE, FILLED, BLACK BACKGROUND."
 }
 export default en

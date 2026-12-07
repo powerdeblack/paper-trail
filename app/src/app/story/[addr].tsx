@@ -84,7 +84,7 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
       <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
         <Cell label={`${FATO} ${t('COLOCOU · US$')}`} value={amountShort(op.buyUsd)} />
         <Cell label={`${FATO} ${t('TIROU · US$')}`} value={amountShort(op.sellUsd)} border />
-        <Cell label={op.verified ? `${CALC} ${t('RESULTADO · US$')}` : `${FATO} ${t('REALIZADO · US$')}`} value={(result < 0 ? '−' : '+') + amountShort(result)} color={result >= 0 ? C.green : C.red} border />
+        <Cell label={op.verified ? `${CALC} ${t('RESULTADO · US$')}` : `${FATO} ${t('LUCRO NAS VENDAS')}`} value={(result < 0 ? '−' : '+') + amountShort(result)} color={result >= 0 ? C.green : C.red} border />
       </View>
       <Legend />
 

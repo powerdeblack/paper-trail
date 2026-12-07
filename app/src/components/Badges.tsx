@@ -52,16 +52,18 @@ function Medal({ shape, color, level, size = 52 }: { shape: Shape; color: string
 
 const RANKS = () => [
   { min: 0, name: t('Novato') },
-  { min: 3, name: t('Farejador') },
-  { min: 7, name: t('Detetive') },
-  { min: 12, name: t('Perito') },
-  { min: 17, name: t('Inspetor-chefe') },
+  { min: 50, name: t('Farejador') },
+  { min: 200, name: t('Detetive') },
+  { min: 600, name: t('Perito') },
+  { min: 1500, name: t('Inspetor-chefe') },
 ]
+/** EXP por ação. Contribuir com a comunidade vale mais que consumir; acertar com a maioria vale mais ainda. */
+const XP = { open: 2, star: 3, note: 5, follow: 3, vote: 10, agreed: 25, share: 8, level: 20, special: 50 }
 
 export function Badges({ member, seeker, signed }: { member: number | null; seeker: number | null; signed: boolean }) {
   const { profile } = useProfile()
   const stats = useStats()
-  const votes = useMyVotes()
+  const { n: votes, agreed } = useMyVotes()
   const stars = profile.stars ?? []
   const notes = stars.filter((s) => s.note).length + Object.keys(profile.notes ?? {}).length
   const list: B[] = [
@@ -78,21 +80,37 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
     { id: 'founder', name: t('Fundador'), what: t('investigador entre os 500 primeiros'), on: !!member && member <= 500, shape: 'circle', color: YELLOW },
     { id: 'seeker', name: 'Seeker', what: t('tem o Token Gênesis do Seeker'), on: !!seeker, shape: 'triangle', color: '#6A4BC4' },
   ]
-  const total = list.reduce((s, b) => s + lvl(b), 0) + specials.filter((x) => x.on).length
+  const levels = list.reduce((s, b) => s + lvl(b), 0)
+  const parts = [
+    { k: t('marcações na comunidade'), v: votes * XP.vote },
+    { k: t('marcações que viraram a opinião da maioria'), v: agreed * XP.agreed },
+    { k: t('anotações e carteiras apontadas'), v: notes * XP.note },
+    { k: t('trilhas compartilhadas no X'), v: stats.shares * XP.share },
+    { k: t('tokens investigados'), v: stats.opened.length * XP.open },
+    { k: t('casos salvos'), v: stars.length * XP.star },
+    { k: t('carteiras seguidas'), v: profile.follows.length * XP.follow },
+    { k: t('níveis de insígnia'), v: levels * XP.level + specials.filter((x) => x.on).length * XP.special },
+  ].filter((x) => x.v > 0)
+  const total = parts.reduce((s, x) => s + x.v, 0)
   const ranks = RANKS()
   const rank = [...ranks].reverse().find((r) => total >= r.min)!
   const next = ranks.find((r) => r.min > total)
+  const from = rank.min
+  const to = next?.min ?? total
 
   return (
     <View style={{ marginBottom: S.l }}>
-      <SectionHead title={t('INSÍGNIAS')} right={t('{n} NÍVEIS', { n: total })} />
+      <SectionHead title={t('INSÍGNIAS')} right={`${total.toLocaleString()} EXP`} />
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink }}>{rank.name}</Text>
-        {next ? <Mono size={10.5}>{t('FALTAM {n} PARA {r}', { n: next.min - total, r: next.name.toUpperCase() })}</Mono> : <Mono size={10.5} color={C.green} bold>{t('PATENTE MÁXIMA')}</Mono>}
+        {next ? <Mono size={10.5}>{t('FALTAM {n} EXP PARA {r}', { n: next.min - total, r: next.name.toUpperCase() })}</Mono> : <Mono size={10.5} color={C.green} bold>{t('PATENTE MÁXIMA')}</Mono>}
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 6, overflow: 'hidden' }}>
-        <View style={{ height: 6, backgroundColor: C.ink, width: `${Math.min(100, (total / 21) * 100)}%` }} />
+        <View style={{ height: 6, backgroundColor: C.ink, width: `${to > from ? Math.min(100, ((total - from) / (to - from)) * 100) : 100}%` }} />
       </View>
+      {parts.length ? (
+        <Mono size={10} style={{ marginTop: 4 }}>{parts.slice(0, 4).map((x) => `+${x.v} ${x.k}`).join(' · ').toUpperCase()}</Mono>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: S.m, rowGap: S.m }}>
         {list.map((b) => {
           const l = lvl(b)
@@ -113,7 +131,7 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
           </View>
         ))}
       </View>
-      <Mono size={9.5} style={{ marginTop: S.m }}>{t('CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO (I), CHEIA (II), FUNDO PRETO (III). A PATENTE SOMA OS NÍVEIS. FICA SÓ NO SEU APARELHO.')}</Mono>
+      <Mono size={9.5} style={{ marginTop: S.m }}>{t('EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.')}</Mono>
     </View>
   )
 }

@@ -1058,6 +1058,19 @@ const es: Record<string, string> = {
   "FALTAM {n} PARA {r}": "FALTAN {n} PARA {r}",
   "PATENTE MÁXIMA": "RANGO MÁXIMO",
   "nível {n} de 3": "nivel {n} de 3",
-  "CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO (I), CHEIA (II), FUNDO PRETO (III). A PATENTE SOMA OS NÍVEIS. FICA SÓ NO SEU APARELHO.": "CADA INSIGNIA TIENE 3 NIVELES: CONTORNO (I), LLENA (II), FONDO NEGRO (III). EL RANGO SUMA LOS NIVELES. QUEDA SOLO EN TU DISPOSITIVO."
+  "CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO (I), CHEIA (II), FUNDO PRETO (III). A PATENTE SOMA OS NÍVEIS. FICA SÓ NO SEU APARELHO.": "CADA INSIGNIA TIENE 3 NIVELES: CONTORNO (I), LLENA (II), FONDO NEGRO (III). EL RANGO SUMA LOS NIVELES. QUEDA SOLO EN TU DISPOSITIVO.",
+  "ENTROU · US$": "ENTRÓ · US$",
+  "SAIU · US$": "SALIÓ · US$",
+  "LUCRO NAS VENDAS": "GANANCIA EN VENTAS",
+  "Ganhou {v} no que já vendeu": "Ganó {v} en lo que ya vendió",
+  "Perdeu {v} no que já vendeu": "Perdió {v} en lo que ya vendió",
+  "(recebeu na venda menos o que tinha pago por aquela parte).": "(lo que recibió en la venta menos lo que había pagado por esa parte).",
+  "Entrou e saiu quase empatam porque trocar um token por outro conta como uma venda e uma compra ao mesmo tempo.": "Entró y salió casi empatan porque cambiar un token por otro cuenta como una venta y una compra al mismo tiempo.",
+  "RESULTADO = LUCRO NAS VENDAS + DIFERENÇA DO QUE AINDA TEM · ETIQUETAS SÃO SUAS E FICAM NO SEU PERFIL": "RESULTADO = GANANCIA EN VENTAS + DIFERENCIA DE LO QUE AÚN TIENE · LAS ETIQUETAS SON TUYAS Y QUEDAN EN TU PERFIL",
+  "+10 EXP POR MARCAÇÃO · +25 SE ELA VIRAR A OPINIÃO DA MAIORIA": "+10 EXP POR MARCA · +25 SI SE VUELVE LA OPINIÓN DE LA MAYORÍA",
+  "marcações que viraram a opinião da maioria": "marcas que se volvieron la opinión de la mayoría",
+  "níveis de insígnia": "niveles de insignia",
+  "FALTAM {n} EXP PARA {r}": "FALTAN {n} EXP PARA {r}",
+  "EXP: MARCAR NA COMUNIDADE +10, MARCAÇÃO QUE VIRA OPINIÃO DA MAIORIA +25, ANOTAR +5, COMPARTILHAR +8, INVESTIGAR +2, CADA NÍVEL DE INSÍGNIA +20. CADA INSÍGNIA TEM 3 NÍVEIS: CONTORNO, CHEIA, FUNDO PRETO.": "EXP: MARCAR EN LA COMUNIDAD +10, MARCA QUE SE VUELVE OPINIÓN DE LA MAYORÍA +25, ANOTAR +5, COMPARTIR +8, INVESTIGAR +2, CADA NIVEL DE INSIGNIA +20. CADA INSIGNIA TIENE 3 NIVELES: CONTORNO, LLENA, FONDO NEGRO."
 }
 export default es

@@ -108,11 +108,33 @@ export function useMember() {
   return member
 }
 
-/** Quantas marcações esta carteira já fez na comunidade. */
+/**
+ * As marcações desta carteira na comunidade e quantas viraram a opinião da maioria
+ * (a etiqueta dela é a mais votada no alvo, com pelo menos 3 votos). Alimenta a EXP.
+ */
 export function useMyVotes() {
   useTick()
+  const keys = Object.keys(mine)
+  const key = keys.slice(0, 30).join(',')
   useEffect(() => {
-    if (cloud.cloudOn) loadMe()
-  }, [])
-  return Object.keys(mine).length
+    if (!cloud.cloudOn) return
+    loadMe()
+    const need = keys.slice(0, 30).filter((x) => !counts.has(x))
+    if (need.length)
+      cloud
+        .communityCounts(need)
+        .then((r) => {
+          for (const x of need) counts.set(x, { at: Date.now(), c: r[x] ?? { tags: {}, watch: 0 } })
+          emit()
+        })
+        .catch(() => {})
+  }, [key])
+  const agreed = keys.filter((x) => {
+    const c = counts.get(x)?.c
+    if (!c) return false
+    const total = Object.values(c.tags).reduce((a, b) => a + b, 0)
+    const top = Object.entries(c.tags).sort((a, b) => b[1] - a[1])[0]
+    return total >= 3 && top?.[0] === mine[x]
+  }).length
+  return { n: keys.length, agreed }
 }

@@ -86,6 +86,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
               : t('Poucas marcações ainda. Se você sabe quem é, marque.')}
         </Text>
       ) : null}
+      {!compact ? <Mono size={10} color={C.gold} bold style={{ marginTop: 2 }}>{t('+10 EXP POR MARCAÇÃO · +25 SE ELA VIRAR A OPINIÃO DA MAIORIA')}</Mono> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: S.s }}>
         {tags.map((x) => {
           const on = my === x.id

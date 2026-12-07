@@ -266,10 +266,16 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
 
       <Part n="2" title={t('RASTRO')} sub={tp(wallets.length, 'o dinheiro na carteira', 'o dinheiro nas {n} carteiras')} />
       <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${FATO} ${t('COMPROU · US$')}`} v={amountShort(tot.inUsd)} />
-        <Ledger label={`${FATO} ${t('VENDEU · US$')}`} v={amountShort(tot.outUsd)} color={C.green} border />
-        <Ledger label={`${FATO} ${t('REALIZADO · US$')}`} v={(tot.realized < 0 ? '−' : '+') + amountShort(tot.realized)} color={tot.realized >= 0 ? C.green : C.red} border />
+        <Ledger label={`${FATO} ${t('ENTROU · US$')}`} v={amountShort(tot.inUsd)} />
+        <Ledger label={`${FATO} ${t('SAIU · US$')}`} v={amountShort(tot.outUsd)} color={C.green} border />
+        <Ledger label={`${FATO} ${t('LUCRO NAS VENDAS')}`} v={(tot.realized < 0 ? '−' : '+') + amountShort(tot.realized)} color={tot.realized >= 0 ? C.green : C.red} border />
       </View>
+      <Body size={TS.small} style={{ marginTop: S.xs }}>
+        <Text style={{ fontFamily: F.sansSemi, color: tot.realized >= 0 ? C.green : C.red }}>
+          {tot.realized >= 0 ? t('Ganhou {v} no que já vendeu', { v: usdShort(tot.realized) }) : t('Perdeu {v} no que já vendeu', { v: usdShort(-tot.realized) })}
+        </Text>{' '}
+        {t('(recebeu na venda menos o que tinha pago por aquela parte).')} {Math.abs(tot.outUsd - tot.inUsd) < Math.max(tot.inUsd, 1) * 0.2 ? t('Entrou e saiu quase empatam porque trocar um token por outro conta como uma venda e uma compra ao mesmo tempo.') : ''}
+      </Body>
       {tot.stuck < -0.005 ? (
         <Body size={TS.small} style={{ marginTop: S.xs }}>
           <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{t('Perda no que ficou')}: −{usdShort(-tot.stuck)}</Text> {t('em tokens que ainda estão nas carteiras Solana (conferido no saldo).')}
@@ -324,12 +330,12 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
         {tp(tr.moves, '{n} negócio', '{n} negócios')} {tp(tr.tokens, 'em {n} token', 'em {n} tokens')}. {t('Uma troca de um token por outro conta como uma venda e uma compra do mesmo dinheiro.')}
       </Body>
       <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${FATO} ${t('COMPROU · US$')}`} v={amountShort(tr.inUsd)} />
-        <Ledger label={`${FATO} ${t('VENDEU · US$')}`} v={amountShort(tr.outUsd)} color={C.green} border />
+        <Ledger label={`${FATO} ${t('ENTROU · US$')}`} v={amountShort(tr.inUsd)} />
+        <Ledger label={`${FATO} ${t('SAIU · US$')}`} v={amountShort(tr.outUsd)} color={C.green} border />
         {solana ? (
           <Ledger label={`${CALC} ${t('AINDA TEM · US$')}`} v={amountShort(tr.heldNow)} color={tr.heldNow < tr.heldCost * 0.9 ? C.red : C.ink} border />
         ) : (
-          <Ledger label={`${FATO} ${t('REALIZADO · US$')}`} v={(tr.realized < 0 ? '−' : '+') + amountShort(tr.realized)} color={tr.realized >= 0 ? C.green : C.red} border />
+          <Ledger label={`${FATO} ${t('LUCRO NAS VENDAS')}`} v={(tr.realized < 0 ? '−' : '+') + amountShort(tr.realized)} color={tr.realized >= 0 ? C.green : C.red} border />
         )}
       </View>
       <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>
@@ -426,7 +432,7 @@ function Groups({ groups, solana }: { groups: Group[]; solana: boolean }) {
           </View>
         )
       })}
-      <Mono size={9.5} style={{ marginTop: 4 }}>{t('RESULTADO = REALIZADO NAS VENDAS + DIFERENÇA DO QUE AINDA TEM · ETIQUETAS SÃO SUAS E FICAM NO SEU PERFIL')}</Mono>
+      <Mono size={9.5} style={{ marginTop: 4 }}>{t('RESULTADO = LUCRO NAS VENDAS + DIFERENÇA DO QUE AINDA TEM · ETIQUETAS SÃO SUAS E FICAM NO SEU PERFIL')}</Mono>
     </View>
   )
 }
