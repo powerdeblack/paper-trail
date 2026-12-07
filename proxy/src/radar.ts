@@ -34,7 +34,9 @@ export type Clue = {
   /** Other patterns the same pool fired. */
   also?: ClueKind[]
 }
-export type Radar = { at: string; runs: number; scanned: number; clues: Clue[]; all?: Clue[]; base?: Baseline }
+/** Tokens quentes do dia: o ranking de tendência de 24 h da CoinGecko, um token por linha (a maior pool dele). */
+export type Hot = { token: string; name: string; pool: string; dex: string; createdAt: string; reserveUsd: number; vol24: number; price24: number; buyers24: number; sellers24: number; cap: number; trades24: number; traders24: number }
+export type Radar = { at: string; runs: number; scanned: number; clues: Clue[]; all?: Clue[]; base?: Baseline; hot?: Hot[] }
 
 type Pool = {
   address: string
@@ -48,6 +50,9 @@ type Pool = {
   priceH1: number
   buyersH1: number
   sellersH1: number
+  priceH24: number
+  buyers24: number
+  sellers24: number
   /** For the baseline: value of the token and 24 h trading. */
   cap: number
   trades24: number
@@ -80,6 +85,9 @@ async function pools(env: RadarEnv, path: string): Promise<Pool[]> {
       priceH1: n(a.price_change_percentage?.h1),
       buyersH1: n(a.transactions?.h1?.buyers),
       sellersH1: n(a.transactions?.h1?.sellers),
+      priceH24: n(a.price_change_percentage?.h24),
+      buyers24: n(a.transactions?.h24?.buyers),
+      sellers24: n(a.transactions?.h24?.sellers),
       cap: n(a.market_cap_usd) || n(a.fdv_usd),
       trades24: n(a.transactions?.h24?.buys) + n(a.transactions?.h24?.sells),
       traders24: n(a.transactions?.h24?.unique_traders) || n(a.transactions?.h24?.buyers) + n(a.transactions?.h24?.sellers),
@@ -108,12 +116,15 @@ function rules(p: Pool, prev: number | undefined, now: number): [ClueKind, numbe
 export async function runRadar(env: RadarEnv): Promise<Radar> {
   const now = Date.now()
   const iso = new Date(now).toISOString()
-  const [fresh, trending, trending2, top] = await Promise.all([
+  const [fresh, trending, trending2, top, day1, day2] = await Promise.all([
     pools(env, '/new_pools?page=1'),
     pools(env, '/trending_pools?duration=1h&page=1'),
     pools(env, '/trending_pools?duration=1h&page=2'),
     // Top pools by volume: they keep the baseline from being only the hottest tokens.
     pools(env, '/pools?page=1&sort=h24_volume_usd_desc'),
+    // Tokens quentes do dia: tendência de 24 h.
+    pools(env, '/trending_pools?duration=24h&page=1'),
+    pools(env, '/trending_pools?duration=24h&page=2'),
   ])
   const all = new Map<string, Pool>()
   for (const p of [...fresh, ...trending, ...trending2]) all.set(p.address, p)
@@ -182,7 +193,18 @@ export async function runRadar(env: RadarEnv): Promise<Radar> {
   }
   const base: Baseline | undefined = samples.length >= 30 ? { n: samples.length, at: iso, ratio: q(samples.map((x) => x[0])), perTrader: q(samples.map((x) => x[1])), tradesPer: q(samples.map((x) => x[2])) } : old.base
 
-  const radar: Radar = { at: iso, runs: old.runs + 1, scanned: all.size, clues, all: ranked.slice(0, 80), base }
+  // Um token por linha, na ordem da CoinGecko; fora SOL e stablecoins (são o outro lado dos negócios).
+  const SKIP = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'])
+  const hotSeen = new Set<string>()
+  const hot: Hot[] = []
+  for (const p of [...day1, ...day2]) {
+    if (SKIP.has(p.token) || hotSeen.has(p.token)) continue
+    hotSeen.add(p.token)
+    hot.push({ token: p.token, name: p.name, pool: p.address, dex: p.dex, createdAt: p.createdAt, reserveUsd: Math.round(p.reserve), vol24: Math.round(p.volH24), price24: p.priceH24, buyers24: p.buyers24, sellers24: p.sellers24, cap: Math.round(p.cap), trades24: p.trades24, traders24: p.traders24 })
+    if (hot.length >= 25) break
+  }
+
+  const radar: Radar = { at: iso, runs: old.runs + 1, scanned: all.size, clues, all: ranked.slice(0, 80), base, hot: hot.length ? hot : old.hot }
   await Promise.all([env.PROFILES.put('radar:latest', JSON.stringify(radar)), env.PROFILES.put('radar:seen', JSON.stringify(seen)), env.PROFILES.put('radar:samples', JSON.stringify(samples))])
   return radar
 }

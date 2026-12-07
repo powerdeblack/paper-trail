@@ -20,6 +20,7 @@ export type CloudProfile = {
   follows: { address: string; label: string }[]
   notes?: Record<string, { label: string; note?: string }>
   stars?: { address: string; symbol: string; name: string }[]
+  tags?: Record<string, string>
   alerts: Record<string, boolean>
   updatedAt: number
 }

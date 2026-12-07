@@ -44,7 +44,7 @@ export type TokenReport = {
     symbol: string
     developer_address?: string | null
     developer_holding_percentage?: string | null
-    launchpad_details?: { graduation_percentage: number; completed: boolean; completed_at?: string; migrated_destination_pool_address?: string } | null
+    launchpad_details?: { graduation_percentage: number | null; completed: boolean; completed_at?: string; migrated_destination_pool_address?: string } | null
     holders?: { count: number; distribution_percentage?: { top_10?: string; '11_20'?: string; '21_40'?: string; rest?: string } }
     /** Quem ainda pode criar tokens novos ou congelar carteiras ("no" quando ninguém pode). */
     mint_authority?: string | null

@@ -111,7 +111,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
     <View style={{ marginTop: S.l, borderTopWidth: 1, borderTopColor: C.line, paddingTop: S.m }}>
       <Mono size={TS.label} color={C.ink} bold>{t('GIRO × TAMANHO DO TOKEN')}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, marginTop: S.s }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 40, color: v.color, letterSpacing: -1 }}>{times(ratio24)}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 40, color: v.color, letterSpacing: -1 }}>{ratio24 >= 1 ? times(ratio24) : pct(ratio24, ratio24 < 0.01 ? 1 : 0)}</Text>
         <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 14, color: C.ink, lineHeight: 19 }}>
           {ratio24 >= 1
             ? t('Em 24 h passou pelas pools {k} o valor do token inteiro.', { k: times(ratio24) })
@@ -157,9 +157,42 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
         {v.color === C.red ? <Explain term="wash" /> : null}
       </View>
+      <PoolYield r={r} />
       <Mono size={9.5} style={{ marginTop: S.xs }}>
         {t('GIRO, VALOR E CARTEIRAS: COINGECKO · CONTAS E LEITURA: PAPER TRAIL · É UM SINAL, NÃO UMA PROVA')}
       </Mono>
+    </View>
+  )
+}
+
+/**
+ * Para quem põe liquidez: quanto cada dólar da maior pool girou em 24 h (giro ÷ liquidez, dados da CoinGecko).
+ * O rendimento em taxas é esse giro × a taxa da pool; a CoinGecko não informa a taxa, então não supomos nenhuma.
+ * Ao lado, a perda impermanente, que é só matemática de pool 50/50: se o token cai 50%, a parte vale √0,5 ≈ 71%.
+ */
+export function poolYieldOf(r: TokenReport) {
+  const p = [...(r.pools ?? [])].filter((x) => x.dex !== 'pump-fun' && x.reserveUsd >= 1000).sort((a, b) => b.reserveUsd - a.reserveUsd)[0]
+  if (!p || !p.volume24h) return null
+  return { pool: p, turn: p.volume24h / p.reserveUsd }
+}
+
+function PoolYield({ r }: { r: TokenReport }) {
+  const y = poolYieldOf(r)
+  if (!y) return null
+  return (
+    <View style={{ marginTop: S.m, borderTopWidth: 1, borderTopColor: C.line, paddingTop: S.m }}>
+      <Mono size={TS.label} color={C.ink} bold>{t('PARA QUEM PÕE LIQUIDEZ NA POOL')}</Mono>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: 2 }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink }}>{times(y.turn)}</Text>
+        <Mono size={TS.label} bold>{t('GIRO DA POOL EM 24 H')}</Mono>
+      </View>
+      <Body size={13} style={{ marginTop: 2 }}>
+        {CALC} {t('Na maior pool ({d}) há {l} de liquidez e giraram {v} em 24 h: cada US$ 1 da pool girou {k}. Quem põe liquidez ganha a taxa da pool sobre esse giro: rendimento do dia = taxa da pool × {n}.', { d: y.pool.dex, l: usdShort(y.pool.reserveUsd), v: usdShort(y.pool.volume24h), k: times(y.turn), n: y.turn.toLocaleString(loc(), { maximumFractionDigits: 2 }) })}
+      </Body>
+      <Body size={13} color={C.red} style={{ marginTop: 4 }}>
+        {t('O outro lado: se o token cair 50%, a sua parte na pool vale ≈ 71% do que você pôs (perda impermanente). As taxas precisam cobrir isso.')}
+      </Body>
+      <Body size={12} color={C.mute} style={{ marginTop: 4 }}>{t('A CoinGecko não informa a taxa de cada pool: confira na DEX antes. Giro alto atrai liquidez, mas giro falso some de um dia para o outro.')}</Body>
     </View>
   )
 }
@@ -289,9 +322,11 @@ export function Story({ r }: { r: TokenReport }) {
   const facts: { k: string; v: string; term?: Term }[] = []
   const born = (r.pools ?? []).map((p) => p.createdAt).filter(Boolean).sort()[0]
   if (born) facts.push({ k: t('NASCEU'), v: t('primeira pool em {d}', { d: date(born) }) })
-  const lp = r.info?.launchpad_details
+  const lpRaw = r.info?.launchpad_details
+  // A CoinGecko às vezes manda os dados da curva vazios (sem porcentagem e sem graduação): aí não há curva para mostrar.
+  const lp = lpRaw && (lpRaw.completed || typeof lpRaw.graduation_percentage === 'number') ? lpRaw : null
   if (lp?.completed && lp.completed_at) facts.push({ term: 'graduar', k: t('GRADUOU'), v: t('saiu da curva da pump.fun em {d}', { d: date(lp.completed_at) }) })
-  else if (lp && !lp.completed) facts.push({ term: 'curva', k: t('NA CURVA'), v: t('{p}% do caminho para graduar na pump.fun', { p: Math.round(lp.graduation_percentage) }) })
+  else if (lp && !lp.completed) facts.push({ term: 'curva', k: t('NA CURVA'), v: t('{p}% do caminho para graduar na pump.fun', { p: Math.round(lp.graduation_percentage ?? 0) }) })
   const co = r.coin
   if (co?.ath && co.athDate) {
     facts.push({ k: t('PICO'), v: t('{p} em {d}', { p: price(co.ath), d: date(co.athDate) }) + (co.athChange != null ? ' · ' + t('hoje {c}% abaixo', { c: Math.abs(co.athChange).toLocaleString(loc(), { maximumFractionDigits: 0 }) }) : '') })

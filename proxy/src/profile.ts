@@ -142,6 +142,8 @@ export type CloudProfile = {
   notes: Record<string, { label: string; note?: string }>
   /** Tokens the user starred. */
   stars: { address: string; symbol: string; name: string }[]
+  /** The user's own labels on their purchases: token address → group name. */
+  tags: Record<string, string>
   alerts: Record<string, boolean>
   updatedAt: number
 }
@@ -173,11 +175,17 @@ export function clean(input: unknown): CloudProfile | null {
     .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as Record<string, unknown>).address === 'string' && SOL.test((x as Record<string, unknown>).address as string))
     .slice(0, 50)
     .map((x) => ({ address: x.address as string, symbol: str(x.symbol, 20), name: str(x.name, 40) }))
+  const tags: Record<string, string> = {}
+  if (p.tags && typeof p.tags === 'object' && !Array.isArray(p.tags))
+    for (const [a, v] of Object.entries(p.tags as Record<string, unknown>).slice(0, 200)) {
+      const l = str(v, 24)
+      if ((SOL.test(a) || isAddr(a)) && l) tags[a] = l
+    }
   const alerts: Record<string, boolean> = {}
   if (p.alerts && typeof p.alerts === 'object')
     for (const [k, v] of Object.entries(p.alerts as Record<string, unknown>).slice(0, 10)) if (/^[a-zA-Z]{1,20}$/.test(k) && typeof v === 'boolean') alerts[k] = v
   const updatedAt = typeof p.updatedAt === 'number' && Number.isFinite(p.updatedAt) ? Math.min(p.updatedAt, Date.now()) : Date.now()
-  return { name: str(p.name, 40), ...(photo ? { photo } : {}), lang, wallets, follows, notes, stars, alerts, updatedAt }
+  return { name: str(p.name, 40), ...(photo ? { photo } : {}), lang, wallets, follows, notes, stars, tags, alerts, updatedAt }
 }
 
 export async function readBody(req: Request): Promise<unknown> {

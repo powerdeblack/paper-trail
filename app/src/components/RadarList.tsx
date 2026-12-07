@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router'
 import { Text, View } from 'react-native'
-import { t } from '../lib/i18n'
-import { describe, tagOf, type Clue } from '../lib/radar'
+import { loc, t } from '../lib/i18n'
+import { describe, tagOf, type Clue, type Hot } from '../lib/radar'
+import { usdShort } from '../lib/analysis'
 import { C, F, S, TS } from '../theme'
 import { Chevron, FATO, CALC, Mono, Tag, Tap } from './ui'
 
@@ -40,6 +41,48 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
           {d.fact}
         </Text>
         <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {t('PADRÃO DETECTADO PELO RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
+      </View>
+      <View style={{ justifyContent: 'center' }}>
+        <Chevron />
+      </View>
+    </Tap>
+  )
+}
+
+/**
+ * Uma linha dos tokens quentes do dia. A posição é a da CoinGecko (tendência de 24 h).
+ * Os selos são só contas sobre os números dela: pool nova, giro acima do valor do token, mais vendedores que compradores.
+ */
+export function HotRow({ h, rank }: { h: Hot; rank: number }) {
+  const router = useRouter()
+  const sym = h.name.split(' / ')[0]
+  const up = h.price24 >= 0
+  const ageH = (Date.now() - Date.parse(h.createdAt)) / 3600_000
+  const turn = h.cap > 0 ? h.vol24 / h.cap : null
+  const tags: { text: string; color: string }[] = []
+  if (ageH >= 0 && ageH < 24) tags.push({ text: t('NOVA · {n} H', { n: Math.max(1, Math.round(ageH)) }), color: C.purple })
+  if (turn != null && turn >= 1) tags.push({ text: t('GIRO {k}×', { k: turn >= 10 ? Math.round(turn) : turn.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), color: turn >= 10 ? C.red : COLOR.orange })
+  if (h.sellers24 > h.buyers24 * 1.2) tags.push({ text: t('MAIS VENDEDORES'), color: C.red })
+  return (
+    <Tap onPress={() => router.push({ pathname: '/pistas', params: { token: h.token } })} accessibilityRole="button" accessibilityLabel={sym}
+      style={{ flexDirection: 'row', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+      <Text style={{ width: 30, fontFamily: F.serif, fontSize: 22, color: rank <= 3 ? C.red : C.ink, textAlign: 'center' }}>{rank}</Text>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: S.s }}>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 16, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{sym}</Text>
+          <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: up ? C.green : C.red }}>{up ? '▲' : '▼'} {Math.abs(h.price24).toLocaleString(loc(), { maximumFractionDigits: 0 })}%</Text>
+        </View>
+        <Mono size={10.5} style={{ marginTop: 2 }}>
+          {FATO} {t('valor {c} · giro 24 h {v} · liquidez {l}', { c: h.cap ? usdShort(h.cap) : '—', v: usdShort(h.vol24), l: usdShort(h.reserveUsd) })}
+        </Mono>
+        <Mono size={10.5}>
+          {FATO} {t('{b} compradores · {s} vendedores · {d}', { b: h.buyers24.toLocaleString(loc()), s: h.sellers24.toLocaleString(loc()), d: h.dex.toUpperCase() })}
+        </Mono>
+        {tags.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: 4 }}>
+            {tags.map((x) => <Tag key={x.text} text={x.text} color={x.color} />)}
+          </View>
+        ) : null}
       </View>
       <View style={{ justifyContent: 'center' }}>
         <Chevron />

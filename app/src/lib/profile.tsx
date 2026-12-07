@@ -29,6 +29,8 @@ export type Profile = {
   notes?: Record<string, WalletNote>
   /** Tokens marcados com estrela, guardados no Raio-X. */
   stars?: StarToken[]
+  /** Etiquetas da pessoa nas próprias compras: endereço do token → nome do grupo ("Longo prazo", "Aposta"…). */
+  tags?: Record<string, string>
   /** Hora da última mudança: na sincronização, o mais novo vence. */
   updatedAt?: number
 }
@@ -46,6 +48,7 @@ function toCloud(p: Profile): cloud.CloudProfile {
     follows: p.follows,
     notes: p.notes ?? {},
     stars: p.stars ?? [],
+    tags: p.tags ?? {},
     alerts: p.alerts,
     updatedAt: p.updatedAt ?? Date.now(),
   }
@@ -71,6 +74,8 @@ type Ctx = {
   setNote: (address: string, n: WalletNote | null) => void
   /** Liga ou desliga a estrela de um token. */
   toggleStar: (tk: StarToken) => void
+  /** Põe (ou tira, com null) uma etiqueta numa compra. */
+  setTag: (token: string, label: string | null) => void
   /** Entrou assinando. Com a nuvem: traz o perfil salvo (se for mais novo) ou envia o deste aparelho. */
   signIn: (address: string, signed: string, synced: boolean) => Promise<void>
   signOut: () => void
@@ -174,6 +179,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
               follows: remote.follows ?? [],
               notes: remote.notes ?? {},
               stars: remote.stars ?? [],
+              tags: remote.tags ?? {},
               wallets: (remote.wallets ?? []).map((w) => ({ ...w, signed: signedHere.get(w.address) })),
               updatedAt: remote.updatedAt,
             }),
@@ -199,6 +205,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       follow: (address, label) =>
         save((p) => (p.follows.some((f) => f.address === address) ? p : { ...p, follows: [...p.follows, { address, label: label || '' }].slice(-20) })),
       unfollow: (address) => save((p) => ({ ...p, follows: p.follows.filter((f) => f.address !== address) })),
+      setTag: (token, label) =>
+        save((p) => {
+          const tags = { ...(p.tags ?? {}) }
+          const l = (label ?? '').trim().slice(0, 24)
+          if (l) tags[token] = l
+          else delete tags[token]
+          return { ...p, tags: Object.fromEntries(Object.entries(tags).slice(-200)) }
+        }),
       toggleStar: (tk) =>
         save((p) => {
           const stars = p.stars ?? []

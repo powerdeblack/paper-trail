@@ -23,7 +23,9 @@ export default function Ficha() {
   const r = rep.data
   const info = r?.info
   const isPump = addr.endsWith('pump')
-  const lp = info?.launchpad_details
+  const lpRaw = info?.launchpad_details
+  // A CoinGecko às vezes manda os dados da curva vazios (sem porcentagem e sem graduação): aí não há curva para mostrar.
+  const lp = lpRaw && (lpRaw.completed || typeof lpRaw.graduation_percentage === 'number') ? lpRaw : null
   const swap = r ? [...r.pools].filter((p) => p.dex === 'pumpswap').sort((a, b) => b.reserveUsd - a.reserveUsd)[0] : undefined
   const bestPool = r ? [...r.pools].sort((a, b) => b.reserveUsd - a.reserveUsd)[0] : undefined
   const b0 = r ? block0(r.curveTrades, info?.developer_address) : null
@@ -96,10 +98,10 @@ export default function Ficha() {
               <Card style={{ marginTop: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Body size={12} color={C.ink}>{t("Curva da pump.fun")}</Body>
-                  <Mono size={11} color={lp.completed ? C.green : C.ink} bold>{lp.completed ? '100% · ' + t('graduou') : `${lp.graduation_percentage.toFixed(0)}%`}</Mono>
+                  <Mono size={11} color={lp.completed ? C.green : C.ink} bold>{lp.completed ? '100% · ' + t('graduou') : `${(lp.graduation_percentage ?? 0).toFixed(0)}%`}</Mono>
                 </View>
                 <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4DCCD', marginTop: 6 }}>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: C.ink, width: `${Math.min(100, lp.graduation_percentage)}%` }} />
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: C.ink, width: `${Math.min(100, lp.graduation_percentage ?? 0)}%` }} />
                 </View>
                 <Explain term={lp.completed ? 'graduar' : 'curva'} />
                 <Mono size={10.5} style={{ marginTop: 6 }}>

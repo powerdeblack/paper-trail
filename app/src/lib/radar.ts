@@ -30,7 +30,9 @@ export type Clue = {
 }
 /** Retrato atual das pools da Solana (quantis a cada 5%), para comparar um token com os outros. */
 export type Baseline = { n: number; at: string; ratio: number[]; perTrader: number[]; tradesPer: number[] }
-export type Radar = { at: string; runs: number; scanned: number; clues: Clue[]; base?: Baseline }
+/** Tokens quentes do dia: ranking de tendência de 24 h da CoinGecko, um token por linha. */
+export type Hot = { token: string; name: string; pool: string; dex: string; createdAt: string; reserveUsd: number; vol24: number; price24: number; buyers24: number; sellers24: number; cap: number; trades24: number; traders24: number }
+export type Radar = { at: string; runs: number; scanned: number; clues: Clue[]; base?: Baseline; hot?: Hot[] }
 
 const SAFE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 

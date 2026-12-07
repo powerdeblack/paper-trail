@@ -1,9 +1,9 @@
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ClueRow, ago } from '../components/RadarList'
-import { Body, CALC, Foot, Mono, SectionHead, Tag, Tap } from '../components/ui'
+import { ClueRow, HotRow, ago } from '../components/RadarList'
+import { Body, CALC, FATO, Foot, Mono, SectionHead, Tag, Tap } from '../components/ui'
 import { t } from '../lib/i18n'
 import { fetchRadar, RULES, type Radar } from '../lib/radar'
 import { C, F, S, TS } from '../theme'
@@ -16,6 +16,8 @@ export default function RadarScreen() {
   const router = useRouter()
   const [r, setR] = useState<Radar | null>(null)
   const [err, setErr] = useState('')
+  const params = useLocalSearchParams<{ tab?: string }>()
+  const [tab, setTab] = useState<'clues' | 'hot'>(params.tab === 'hot' ? 'hot' : 'clues')
 
   useFocusEffect(
     useCallback(() => {
@@ -50,9 +52,27 @@ export default function RadarScreen() {
           </View>
         ) : null}
 
-        <SectionHead title={t('PISTAS QUENTES')} right={r ? String(r.clues.length) : undefined} />
+        <View style={{ flexDirection: 'row', marginTop: S.l, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, overflow: 'hidden' }}>
+          {(['clues', 'hot'] as const).map((k) => (
+            <Tap key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: tab === k ? C.ink : 'transparent' }}>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: tab === k ? C.paper : C.ink }}>{k === 'clues' ? t('Pistas quentes') : t('Tokens do dia')}</Text>
+            </Tap>
+          ))}
+        </View>
         {!r && !err ? <ActivityIndicator color={C.ink} style={{ marginTop: S.l }} /> : null}
         {err ? <Body color={C.red}>{err}</Body> : null}
+
+        {tab === 'hot' ? (
+          <>
+            <SectionHead title={t('TOKENS QUENTES DO DIA')} right={`${FATO} COINGECKO · 24 H`} />
+            <Body size={13}>{t('Os tokens em alta nas últimas 24 h na Solana, na ordem da CoinGecko. Os selos são contas do Paper Trail sobre esses números. Toque para abrir o caso.')}</Body>
+            {r && !(r.hot ?? []).length ? <Body color={C.mute}>{t('O ranking do dia aparece na próxima leitura do radar.')}</Body> : null}
+            {(r?.hot ?? []).map((h, i) => <HotRow key={h.token} h={h} rank={i + 1} />)}
+            <Foot>{t('RANKING, PREÇO, VOLUME, LIQUIDEZ E CARTEIRAS: COINGECKO · SELOS: PAPER TRAIL · NÃO É RECOMENDAÇÃO')}</Foot>
+          </>
+        ) : (
+          <>
+        <SectionHead title={t('PISTAS QUENTES')} right={r ? String(r.clues.length) : undefined} />
         {r && r.clues.length === 0 ? <Body color={C.mute}>{t('Nenhum padrão disparou nas últimas horas. O radar continua olhando.')}</Body> : null}
         {r?.clues.map((c, i) => <ClueRow key={c.id} c={c} rank={i + 1} />)}
 
@@ -69,6 +89,8 @@ export default function RadarScreen() {
           {t('O calor junta o tamanho do sinal e o quanto ele é recente: uma pista não confirmada perde metade do calor a cada 2 horas. Padrão não é prova: é um lugar para olhar.')}
         </Body>
         <Foot>{t('POOLS, LIQUIDEZ, VOLUME E COMPRADORES: COINGECKO · PADRÕES E CALOR: CALCULADOS PELO PAPER TRAIL · NÃO É RECOMENDAÇÃO')}</Foot>
+          </>
+        )}
       </ScrollView>
     </View>
   )
