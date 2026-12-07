@@ -3,14 +3,14 @@
 // public Solana node. Same rule as @solana-mobile/skr-genesis-token, without trusting names or metadata.
 // Cached 6 h per wallet in the edge cache (no KV writes).
 
-import { RPCS, type KindsEnv } from './kinds'
+import { rpcList, type KindsEnv } from './kinds'
 
 const SGT_GROUP = 'GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te'
 const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 
 async function rpc<T>(env: KindsEnv, method: string, params: unknown[]): Promise<T | null> {
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
-  for (const url of env.SOLANA_RPC ? [env.SOLANA_RPC, ...RPCS] : RPCS) {
+  for (const url of rpcList(env)) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
       if (!r.ok) continue

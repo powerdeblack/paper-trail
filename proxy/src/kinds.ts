@@ -10,6 +10,27 @@ export interface KindsEnv {
 export type Kind = 'wallet' | 'pool' | 'curve' | 'stake' | 'lock' | 'multisig' | 'program' | 'vault' | 'empty'
 
 // Free public nodes, tried in order (the official one refuses requests from Cloudflare).
+/** O segredo SOLANA_RPC pode ser o endereço completo ou só a chave da Helius. Devolve sempre um endereço válido (ou nada). */
+export function rpcList(env: { SOLANA_RPC?: string }): string[] {
+  const v = (env.SOLANA_RPC ?? '').trim().replace(/^["']|["']$/g, '')
+  let mine: string | null = null
+  if (/^https:\/\//.test(v)) {
+    try {
+      mine = new URL(v).toString()
+    } catch {
+      mine = null
+    }
+  } else if (/^[A-Za-z0-9-]{20,80}$/.test(v)) mine = `https://mainnet.helius-rpc.com/?api-key=${v}`
+  return mine ? [mine, ...RPCS] : RPCS
+}
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).host
+  } catch {
+    return '?'
+  }
+}
+
 export const RPCS = [
   'https://solana-rpc.publicnode.com',
   'https://solana.api.onfinality.io/public',
@@ -66,11 +87,11 @@ export async function kinds(env: KindsEnv, list: string[]): Promise<Record<strin
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getMultipleAccounts', params: [todo, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }] })
   let vals: ({ owner: string; executable: boolean } | null)[] | undefined
   let why = ''
-  for (const url of env.SOLANA_RPC ? [env.SOLANA_RPC, ...RPCS] : RPCS) {
+  for (const url of rpcList(env)) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
       if (!r.ok) {
-        why += `${new URL(url).host} ${r.status} ${(await r.text()).slice(0, 50)}; `
+        why += `${hostOf(url)} ${r.status} ${(await r.text()).slice(0, 50)}; `
         continue
       }
       const j = (await r.json()) as { result?: { value: ({ owner: string; executable: boolean } | null)[] } }
@@ -78,9 +99,9 @@ export async function kinds(env: KindsEnv, list: string[]): Promise<Record<strin
         vals = j.result.value
         break
       }
-      why += `${new URL(url).host} bad ${JSON.stringify(j).slice(0, 60)}; `
+      why += `${hostOf(url)} bad ${JSON.stringify(j).slice(0, 60)}; `
     } catch (e) {
-      why += `${new URL(url).host} ${(e as Error).message}; `
+      why += `${hostOf(url)} ${(e as Error).message}; `
     }
   }
   // Sem RPC agora: devolve o que já se sabe (lista conhecida e cache) e deixa o resto sem tipo.
