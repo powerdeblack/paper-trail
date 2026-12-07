@@ -849,4 +849,5 @@ T2 = [
 ('SHORT', 'SHORT', 'SHORT'),
 ('{q} do token está em 10 carteiras comuns', '{q} of the token is in 10 regular wallets', '{q} del token está en 10 billeteras comunes'),
 ('Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.', "Since {c} of the supply does not circulate yet, much of this is likely the project's reserve (team, treasury), which the network shows as a regular wallet.", 'Como {c} de la oferta aún no circula, buena parte de esto debe ser la reserva del proyecto (equipo, tesorería), que la red muestra como billetera común.'),
+('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.', 'LEVEL = SUM OF POINTS (0–1 LOW · 2–3 MEDIUM · 4+ HIGH, OR ONE WEIGHT-3 PIECE OF EVIDENCE). IT IS A GUIDE FOR INVESTIGATING, NOT AN ACCUSATION.', 'NIVEL = SUMA DE PUNTOS (0–1 BAJA · 2–3 MEDIA · 4+ ALTA, O UNA EVIDENCIA DE PESO 3). ES UNA GUÍA DE INVESTIGACIÓN, NO UNA ACUSACIÓN.'),
 ]

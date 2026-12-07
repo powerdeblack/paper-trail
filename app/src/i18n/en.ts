@@ -954,6 +954,7 @@ const en: Record<string, string> = {
   "LONG": "LONG",
   "SHORT": "SHORT",
   "{q} do token está em 10 carteiras comuns": "{q} of the token is in 10 regular wallets",
-  "Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.": "Since {c} of the supply does not circulate yet, much of this is likely the project's reserve (team, treasury), which the network shows as a regular wallet."
+  "Como {c} da oferta ainda não circula, boa parte disso deve ser a reserva do projeto (time, tesouraria), que a rede mostra como carteira comum.": "Since {c} of the supply does not circulate yet, much of this is likely the project's reserve (team, treasury), which the network shows as a regular wallet.",
+  "NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.": "LEVEL = SUM OF POINTS (0–1 LOW · 2–3 MEDIUM · 4+ HIGH, OR ONE WEIGHT-3 PIECE OF EVIDENCE). IT IS A GUIDE FOR INVESTIGATING, NOT AN ACCUSATION."
 }
 export default en

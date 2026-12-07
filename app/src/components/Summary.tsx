@@ -163,7 +163,8 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   if (ch != null && ch <= -0.5) ev.push({ id: 'price', pts: ch <= -0.8 ? 2 : 1, color: C.red, title: t('O preço caiu {c} em {d} dias', { c: pct(Math.abs(ch), 0), d: days }), fact: ch <= -0.8 ? t('Quem comprou no começo do período perdeu mais de 80%.') : t('Quem comprou no começo do período perdeu mais da metade.') })
 
   const score = ev.reduce((s, x) => s + x.pts, 0)
-  const level = score >= 4 ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
+  // Uma evidência de peso 3 (honeypot, criador que saiu com muito, stablecoin fora da paridade…) basta para ALTA.
+  const level = score >= 4 || ev.some((e) => e.pts >= 3) ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
   ev.sort((a, b) => b.pts - a.pts)
   const nEv = ev.filter((e) => e.pts > 0).length
 
@@ -262,7 +263,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           }}
         />
       ) : null}
-      <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
+      <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA, OU UMA EVIDÊNCIA DE PESO 3). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
     </View>
   )
 }
