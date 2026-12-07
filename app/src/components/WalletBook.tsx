@@ -11,6 +11,7 @@ import { short, usdShort } from '../lib/analysis'
 import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
 import { loc, t, tp } from '../lib/i18n'
 import { C, F, S } from '../theme'
+import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg'
 import { Lockup } from './Logo'
 import { ShareCase } from './ShareCase'
 import { CALC, FATO, Mono, SectionHead, Tap, Fine } from './ui'
@@ -303,11 +304,13 @@ function gainPost(s: GainStats) {
 /** A imagem do ganho: número grande, melhor tacada e placar. Formato 4:5. */
 function GainCard({ s }: { s: GainStats }) {
   const [w, setW] = useState(0)
+  const [h, setH] = useState(0)
   const up = s.total >= 0
   const col = up ? C.green : C.red
   const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: C.paper, padding: 20, minHeight: w ? w * 1.25 : undefined, borderRadius: 6 }}>
+    <View onLayout={(e) => { setW(e.nativeEvent.layout.width); setH(e.nativeEvent.layout.height) }} style={{ backgroundColor: C.paper, padding: 20, minHeight: w ? w * 1.25 : undefined, borderRadius: 6, overflow: 'hidden' }}>
+      {w && h ? <Texture w={w} h={h} col={col} up={up} /> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Lockup size={22} />
         <Mono size={8.5} color={C.ink} bold style={{ letterSpacing: 1 }}>{today.toUpperCase()}</Mono>
@@ -343,5 +346,37 @@ function GainCard({ s }: { s: GainStats }) {
       <View style={{ height: 1, backgroundColor: C.ink, marginTop: 8 }} />
       <Mono size={7.5} style={{ marginTop: 4 }}>✓ {t('BLOCKCHAIN SOLANA')} · ≈ {t('CONTA DO PAPER TRAIL, PREÇOS: COINGECKO API')}</Mono>
     </View>
+  )
+}
+
+/** Fundo do card: grade de pontos de papel milimetrado e a trilha do preço, bem apagada. */
+function Texture({ w, h, col, up }: { w: number; h: number; col: string; up: boolean }) {
+  // uma trilha em degraus que sobe (ou desce) de um canto ao outro
+  const n = 14
+  const pts = Array.from({ length: n + 1 }, (_, i) => {
+    const x = (i / n) * w
+    const k = i / n
+    const wob = Math.sin(i * 2.1) * 0.06 + Math.cos(i * 1.3) * 0.04
+    const yk = up ? 0.88 - k * 0.62 + wob : 0.26 + k * 0.62 + wob
+    return [x, yk * h]
+  })
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const area = `${line} L${w},${h} L0,${h} Z`
+  const last = pts[n - 2]
+  return (
+    <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+      <Defs>
+        <Pattern id="dots" width={12} height={12} patternUnits="userSpaceOnUse">
+          <Circle cx={1.2} cy={1.2} r={0.9} fill={C.ink} opacity={0.13} />
+        </Pattern>
+        <Pattern id="hatch" width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <Rect width={1.2} height={7} fill={col} opacity={0.16} />
+        </Pattern>
+      </Defs>
+      <Rect width={w} height={h} fill="url(#dots)" />
+      <Path d={area} fill="url(#hatch)" />
+      <Path d={line} stroke={col} strokeWidth={2.5} strokeOpacity={0.28} fill="none" strokeLinejoin="round" />
+      <Circle cx={last[0]} cy={last[1]} r={5} fill={col} opacity={0.35} />
+    </Svg>
   )
 }
