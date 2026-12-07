@@ -1,0 +1,170 @@
+// Paper Trail proxy: keeps the CoinGecko API key on the server, so the APK ships without it.
+// The app calls  https://<worker>/cg/<coingecko path>?<query>  and this forwards to
+// https://pro-api.coingecko.com/api/v3/<path> with the key, caching responses at the edge.
+//
+// Hardening (so the key cannot be used as a free, open CoinGecko proxy):
+// - only the exact endpoints the app uses are forwarded, with every path segment validated;
+// - only known query parameters are kept, each validated, and the query is rebuilt;
+// - per-IP rate limit (Workers Rate Limiting binding);
+// - GET only, no request headers forwarded, no cookies, CORS only for local previews.
+
+import { ICON_PNG_B64 } from './icon'
+import { kinds, type KindsEnv } from './kinds'
+import { runRadar, type Radar } from './radar'
+import { challenge, clean, readBody, session, verify, type ProfileEnv } from './profile'
+
+export interface Env extends ProfileEnv, KindsEnv {
+  COINGECKO_API_KEY: string
+  /** Optional shared token the app sends in x-app-token. */
+  APP_TOKEN?: string
+  /** Workers Rate Limiting binding (see wrangler.toml). */
+  LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> }
+  LIMITER_ALL?: { limit(o: { key: string }): Promise<{ success: boolean }> }
+}
+
+const UPSTREAM = 'https://pro-api.coingecko.com/api/v3'
+
+const SOL = '[1-9A-HJ-NP-Za-km-z]{32,44}'
+const EVM = '0x[0-9a-fA-F]{40}'
+const ADDR = `(?:${SOL}|${EVM})`
+const NET = '(?:solana|ronin)'
+
+type Rule = { re: RegExp; params: Record<string, RegExp>; ttl: number }
+const CURSOR = /^[A-Za-z0-9_\-=+/.]{1,1000}$/
+const RULES: Rule[] = [
+  { re: /^\/search$/, params: { query: /^[^\u0000-\u001f]{1,64}$/ }, ttl: 300 },
+  { re: /^\/simple\/price$/, params: { ids: /^[a-z0-9-]{1,60}$/, vs_currencies: /^usd$/, include_market_cap: /^true$/, include_24hr_change: /^true$/ }, ttl: 60 },
+  { re: new RegExp(`^/onchain/networks/${NET}/tokens/multi/${ADDR}(?:,${ADDR}){0,29}$`), params: {}, ttl: 600 },
+  { re: new RegExp(`^/onchain/networks/${NET}/wallets/${ADDR}/trades$`), params: { cursor: CURSOR }, ttl: 20 },
+  { re: new RegExp(`^/onchain/wallets/${ADDR}/(?:balances|pnl)$`), params: { networks: /^(?:solana|ronin)$/ }, ttl: 60 },
+  { re: new RegExp(`^/onchain/networks/solana/tokens/${SOL}/(?:info|top_holders|pools|trades)$`), params: { holders: /^\d{1,3}$/, page: /^\d{1,2}$/, cursor: CURSOR }, ttl: 60 },
+  { re: new RegExp(`^/onchain/networks/${NET}/pools/${ADDR}/trades$`), params: { cursor: CURSOR }, ttl: 60 },
+  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour|minute)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|15)$/ }, ttl: 600 },
+  { re: /^\/coins\/[a-z0-9-]{1,80}$/, params: { localization: /^(true|false)$/, tickers: /^(true|false)$/, market_data: /^(true|false)$/, community_data: /^(true|false)$/, developer_data: /^(true|false)$/, sparkline: /^(true|false)$/ }, ttl: 600 },
+]
+
+const BASE_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'cache-control': 'no-store',
+}
+
+/** CORS only for the local web preview (the Android app sends no Origin). */
+function cors(req: Request): Record<string, string> {
+  const o = req.headers.get('origin') ?? ''
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)
+    ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'x-app-token, authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', vary: 'origin' }
+    : {}
+}
+
+function json(req: Request, status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...BASE_HEADERS, ...cors(req) } })
+}
+
+export default {
+  /** The radar robot runs on a schedule (wrangler.toml [triggers]). */
+  async scheduled(_e: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runRadar(env).then(() => undefined))
+  },
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) })
+    const url = new URL(req.url)
+    if (url.pathname === '/health') return json(req, 200, { ok: true })
+    if (url.pathname === '/icon.png' && req.method === 'GET')
+      return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
+    const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile'
+    if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/kinds' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 600)) return json(req, 404, { error: 'not found' })
+    if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
+
+    if (env.LIMITER) {
+      const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
+      const { success } = await env.LIMITER.limit({ key: ip })
+      if (!success) return json(req, 429, { error: 'too many requests' })
+    }
+    if (env.LIMITER_ALL && !(await env.LIMITER_ALL.limit({ key: 'all' })).success) return json(req, 429, { error: 'busy, try again soon' })
+
+    if (isAccount) return account(req, env, url.pathname)
+    if (url.pathname === '/radar') {
+      const r = ((await env.PROFILES.get('radar:latest', 'json')) as Radar | null) ?? (await runRadar(env))
+      return new Response(JSON.stringify({ ...r, all: undefined }), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=30', 'x-data-source': 'CoinGecko API', ...cors(req) } })
+    }
+
+    if (url.pathname === '/kinds') {
+      const list = (url.searchParams.get('a') ?? '').split(',').slice(0, 50)
+      try {
+        const k = await kinds(env, list)
+        return new Response(JSON.stringify(k), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=3600', 'x-data-source': 'Solana RPC', ...cors(req) } })
+      } catch (e) {
+        return json(req, 502, { error: 'solana rpc unavailable', why: String((e as Error).message).slice(0, 200) })
+      }
+    }
+
+    const path = url.pathname.slice(3) // keeps the leading slash
+    const rule = RULES.find((r) => r.re.test(path))
+    if (!rule) return json(req, 403, { error: 'path not allowed' })
+
+    // Rebuild the query from known, valid parameters only.
+    const q = new URLSearchParams()
+    for (const [k, v] of url.searchParams) {
+      const ok = rule.params[k]
+      if (!ok || !ok.test(v)) return json(req, 400, { error: `bad parameter: ${k.slice(0, 20)}` })
+      q.set(k, v)
+    }
+    const qs = q.toString()
+    const target = `${UPSTREAM}${path}${qs ? `?${qs}` : ''}`
+
+    const cache = caches.default
+    const cacheKey = new Request(target, { method: 'GET' })
+    const hit = await cache.match(cacheKey)
+    if (hit) return new Response(hit.body, { status: hit.status, headers: { ...Object.fromEntries(hit.headers), ...cors(req) } })
+
+    const upstream = await fetch(target, { headers: { accept: 'application/json', 'x-cg-pro-api-key': env.COINGECKO_API_KEY } })
+    const headers = {
+      'content-type': 'application/json',
+      ...BASE_HEADERS,
+      'cache-control': upstream.ok ? `public, max-age=${rule.ttl}` : 'no-store',
+      'x-data-source': 'CoinGecko API',
+    }
+    // Upstream errors are not passed through verbatim.
+    if (!upstream.ok) return json(req, upstream.status === 404 ? 404 : 502, { error: `coingecko ${upstream.status}` })
+    const res = new Response(upstream.body, { status: 200, headers })
+    ctx.waitUntil(cache.put(cacheKey, res.clone()))
+    return new Response(res.body, { status: 200, headers: { ...headers, ...cors(req) } })
+  },
+}
+
+/** Wallet sign-in and the profile linked to it. */
+async function account(req: Request, env: Env, path: string): Promise<Response> {
+  try {
+    if (path === '/auth/challenge' && req.method === 'POST') return json(req, 200, await challenge(env))
+    if (path === '/auth/verify' && req.method === 'POST') {
+      const b = (await readBody(req)) as Record<string, unknown>
+      if (typeof b.address !== 'string' || typeof b.message !== 'string' || typeof b.signature !== 'string') return json(req, 400, { error: 'bad request' })
+      const r = await verify(env, b.address, b.message, b.signature)
+      return r ? json(req, 200, r) : json(req, 401, { error: 'signature not accepted' })
+    }
+    if (path === '/profile') {
+      const who = await session(env, req)
+      if (!who) return json(req, 401, { error: 'sign in again' })
+      const key = `p:${who}`
+      if (req.method === 'GET') {
+        const p = await env.PROFILES.get(key, 'json')
+        return json(req, 200, { profile: p ?? null })
+      }
+      if (req.method === 'PUT') {
+        const p = clean(await readBody(req))
+        if (!p) return json(req, 400, { error: 'bad profile' })
+        await env.PROFILES.put(key, JSON.stringify(p))
+        return json(req, 200, { ok: true, updatedAt: p.updatedAt })
+      }
+      if (req.method === 'DELETE') {
+        await env.PROFILES.delete(key)
+        return json(req, 200, { ok: true })
+      }
+    }
+    return json(req, 404, { error: 'not found' })
+  } catch {
+    return json(req, 400, { error: 'bad request' })
+  }
+}

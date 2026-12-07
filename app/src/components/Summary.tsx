@@ -1,0 +1,106 @@
+/**
+ * Quadro do caso: a investigação de um token numa página só. Cada sinal que o Paper Trail achou vira
+ * uma evidência numerada, com os pontos que soma ao nível de atenção e o próximo passo para investigar.
+ * O nível é a soma dos pontos, à vista: não é acusação nem recomendação.
+ */
+import { Text, View } from 'react-native'
+import { block0, devMoves, devSellAfterGraduation, pct, short, usdShort } from '../lib/analysis'
+import { loc, t } from '../lib/i18n'
+import type { TokenReport, Trade } from '../lib/types'
+import { C, F, S, TS } from '../theme'
+import { flowOf } from './FlowReading'
+import { lineOf, times, turnoverOf } from './TokenPeriod'
+import { CALC, FATO, Link, Mono, Stamp } from './ui'
+
+type Ev = { pts: number; color: string; title: string; fact: string; next?: { label: string; wallets: string[]; title: string } }
+
+export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: TokenReport; days: number; trades: Trade[]; spanH?: number | null; token: string; onInvestigate?: (wallets: string[], title: string) => void }) {
+  const ev: Ev[] = []
+  const dev = r.info?.developer_address ?? null
+
+  // Criador
+  const moves = devMoves(r.devTrades ?? [], token)
+  const dsell = devSellAfterGraduation(moves, r.info?.launchpad_details?.completed_at ?? undefined)
+  const devSold = moves.filter((m) => m.kind === 'sell').reduce((s, m) => s + m.usd, 0)
+  const devBought = moves.filter((m) => m.kind === 'buy').reduce((s, m) => s + m.usd, 0)
+  if (dev && dsell && dsell.seconds < 3600)
+    ev.push({ pts: 2, color: C.red, title: t('O criador vendeu logo depois de graduar'), fact: t('{n} depois da graduação, vendeu {v}.', { n: dsell.seconds < 120 ? t('{n} s', { n: dsell.seconds }) : t('{n} min', { n: Math.round(dsell.seconds / 60) }), v: usdShort(dsell.usd) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+  else if (dev && devSold >= 1000 && devSold >= devBought * 3) {
+    const firstBuy = moves.find((m) => m.kind === 'buy')
+    const firstSell = moves.find((m) => m.kind === 'sell')
+    const mins = firstBuy && firstSell ? Math.max(0, Math.round((Date.parse(firstSell.ts) - Date.parse(firstBuy.ts)) / 60000)) : null
+    ev.push({ pts: 2, color: C.red, title: t('O criador saiu com muito mais do que pôs'), fact: t('Comprou {a} e vendeu {b}.', { a: usdShort(devBought), b: usdShort(devSold) }) + (mins != null && mins <= 120 ? ' ' + (mins < 1 ? t('A primeira venda veio em menos de 1 minuto.') : t('A primeira venda veio {n} min depois da primeira compra.', { n: mins })) : ''), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+  } else if (dev && devSold > 0)
+    ev.push({ pts: 1, color: C.gold, title: t('O criador vendeu parte'), fact: t('Vendas do criador vistas: {v}.', { v: usdShort(devSold) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+  const dh = parseFloat(r.info?.developer_holding_percentage ?? '')
+  if (dev && dh >= 5) ev.push({ pts: 1, color: C.gold, title: t('O criador ainda tem muito'), fact: t('{p}% do total está com o criador: se ele vender, o preço sente.', { p: dh.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar o criador'), wallets: [dev], title: t('O criador do token') } })
+
+  // Bloco 0
+  const b0 = block0(r.curveTrades ?? [], dev)
+  if (b0 && b0.buyers.length >= 3 && b0.soldLater >= b0.buyers.length / 2)
+    ev.push({ pts: 1, color: C.gold, title: t('Quem entrou no lançamento já saiu'), fact: t('{a} de {b} carteiras que compraram no primeiro bloco já venderam.', { a: b0.soldLater, b: b0.buyers.length }), next: { label: t('Investigar o bloco 0'), wallets: b0.buyers, title: t('Quem comprou no bloco do lançamento') } })
+
+  // Giro
+  const tv = turnoverOf(r)
+  if (tv && tv.v.color === C.red) ev.push({ pts: 2, color: C.red, title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+  else if (tv && tv.v.color === '#B5651D') ev.push({ pts: 1, color: '#B5651D', title: tv.v.title, fact: `${times(tv.ratio24)} ${t('o valor do token em 24 h')}` })
+
+  // Fluxo recente
+  const liq = (r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)
+  const f = trades.length >= 8 ? flowOf(trades, liq) : null
+  const when = spanH ? t('nas últimas {h} h', { h: spanH }) : t('no período')
+  if (f && f.concentrated)
+    ev.push({ pts: 1, color: C.red, title: t('Poucas mãos vendendo'), fact: t('{p}% das vendas {w} vieram de {n} carteiras.', { p: f.pct(f.conc), w: when, n: f.topSell.length }), next: { label: t('Investigar quem mais vendeu'), wallets: f.topSell.map((x) => x.address), title: t('Quem mais vendeu') } })
+  if (f && f.net < 0 && liq && -f.net / liq >= 0.05) ev.push({ pts: 1, color: C.red, title: t('Pressão de venda'), fact: t('Saiu {v} a mais do que entrou {w}: {p}% da pool.', { v: usdShort(-f.net), w: when, p: f.pct(-f.net / liq) }) })
+
+  // Donos
+  const h = (r.holders ?? []).slice(0, 10)
+  const top10 = h.reduce((s, x) => s + parseFloat(x.percentage || '0'), 0)
+  if (top10 >= 50) ev.push({ pts: 1, color: C.gold, title: t('Poucas carteiras têm muito'), fact: t('As 10 maiores têm {p}% (pools incluídas).', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) }), next: { label: t('Investigar as 10 maiores'), wallets: h.map((x) => x.address), title: t('As 10 maiores carteiras') } })
+
+  // Preço
+  const { ch } = lineOf(r, days)
+  if (ch != null && ch <= -0.5) ev.push({ pts: 1, color: C.red, title: t('Preço desabou'), fact: t('{c} em {d} dias.', { c: '−' + pct(Math.abs(ch), 0), d: days }) })
+
+  const score = ev.reduce((s, x) => s + x.pts, 0)
+  const level = score >= 4 ? { text: t('ATENÇÃO ALTA'), color: C.red } : score >= 2 ? { text: t('ATENÇÃO MÉDIA'), color: C.gold } : { text: t('ATENÇÃO BAIXA'), color: C.green }
+  ev.sort((a, b) => b.pts - a.pts)
+
+  return (
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')} · {short(token).toUpperCase()}</Mono>
+          <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 2 }}>
+            {ev.length ? (ev.length === 1 ? t('1 evidência') : t('{n} evidências', { n: ev.length })) : t('Nada fora do comum')}
+          </Text>
+          <Mono size={9.5}>{CALC} {t('{s} pontos · somados pelo Paper Trail', { s: score })}</Mono>
+        </View>
+        <Stamp text={level.text} color={level.color} rotate={-4} />
+      </View>
+
+      {ev.map((e, i) => (
+        <View key={e.title} style={{ flexDirection: 'row', gap: S.s, marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
+          <View style={{ width: 26, alignItems: 'center' }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 18, color: e.color }}>{i + 1}</Text>
+            <Mono size={9.5} color={e.color} bold>+{e.pts}</Mono>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{e.title}</Text>
+            <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 1 }}>
+              <Text style={{ color: C.green }}>{FATO} </Text>
+              {e.fact}
+            </Text>
+            {e.next && onInvestigate ? <Link label={e.next.label} onPress={() => onInvestigate(e.next!.wallets, e.next!.title)} style={{ marginTop: 2 }} /> : null}
+          </View>
+        </View>
+      ))}
+      {!ev.length ? (
+        <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: S.s }}>
+          {t('O criador não vendeu, o giro está dentro do comum, as vendas recentes não vêm de poucas mãos e nenhuma carteira domina. Os detalhes estão abaixo.')}
+        </Text>
+      ) : null}
+      <Mono size={9.5} style={{ marginTop: S.m }}>{t('NÍVEL = SOMA DOS PONTOS (0–1 BAIXA · 2–3 MÉDIA · 4+ ALTA). É UM ROTEIRO DE INVESTIGAÇÃO, NÃO UMA ACUSAÇÃO.')}</Mono>
+    </View>
+  )
+}

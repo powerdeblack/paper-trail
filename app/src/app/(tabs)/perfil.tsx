@@ -1,0 +1,305 @@
+import { getBase58Decoder, getBase64Decoder, getBase64Encoder } from '@solana/kit'
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import * as ImagePicker from 'expo-image-picker'
+import { useState } from 'react'
+import { ActivityIndicator, Image, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Body, Button, Card, Foot, Mono, SectionHead, Stamp, Tap } from '../../components/ui'
+import { short } from '../../lib/analysis'
+import { NETWORK_NAME } from '../../lib/data'
+import { LANGS, t } from '../../lib/i18n'
+import * as cloud from '../../lib/cloud'
+import { useProfile } from '../../lib/profile'
+import { Notebook } from '../../components/Notebook'
+import { IDENTITY, transact, useMobileWallet } from '../../lib/wallet'
+import { C, F, S, TS } from '../../theme'
+
+const RULES = [
+  { id: 'creator', t: 'O criador de um token meu vender', s: 'qualquer venda do criador depois de graduar', on: true },
+  { id: 'liq', t: 'A liquidez de um token meu cair', s: 'mais de 30% em 24h', on: true },
+  { id: 'whale', t: 'Uma das 10 maiores carteiras vender', s: 'mais de 5% do total do token', on: true },
+  { id: 'exit', t: 'Meu valor de saída cair', s: 'mais de 20% contra ontem', on: false },
+]
+const isAddr = (a: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) || /^0x[0-9a-fA-F]{40}$/.test(a)
+
+/** Texto no formato do "Entrar com Solana" (SIWS), igual ao que a carteira monta. */
+function siwsText(f: cloud.SignInFields, address: string) {
+  return `${f.domain} wants you to sign in with your Solana account:\n${address}\n\n${f.statement}\n\nURI: ${f.uri}\nVersion: ${f.version}\nChain ID: mainnet\nNonce: ${f.nonce}\nIssued At: ${f.issuedAt}`
+}
+
+/** Campos locais, para entrar só neste aparelho quando o servidor não responde. */
+function localFields(): cloud.SignInFields {
+  const n = Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
+  return { domain: 'geckobrain.gustacria.workers.dev', uri: 'https://geckobrain.gustacria.workers.dev', statement: t('Esta carteira é minha e entra no meu dossiê.'), version: '1', chainId: 'solana:mainnet', nonce: n, issuedAt: new Date().toISOString() }
+}
+
+/**
+ * Conecta e assina numa tela só da carteira ("Entrar com Solana", padrão do Mobile Wallet Adapter).
+ * Não é transação: não custa nada e não move fundos. Se a carteira não tiver esse recurso,
+ * faz o mesmo numa única sessão: autoriza e assina a mensagem no mesmo formato.
+ * Devolve endereço, assinatura (base58) e se a nuvem aceitou.
+ */
+export function useWalletSignIn() {
+  const { signIn, chain } = useMobileWallet() as any
+  return async () => {
+    let fields: cloud.SignInFields | null = null
+    if (cloud.cloudOn) fields = await cloud.challenge().catch(() => null)
+    const f = fields ?? localFields()
+    let address: string
+    let bytes: Uint8Array
+    let sig: Uint8Array
+    try {
+      const r = await signIn({ domain: f.domain, uri: f.uri, statement: f.statement, version: f.version, chainId: f.chainId, nonce: f.nonce, issuedAt: f.issuedAt })
+      address = String(r.account.address)
+      bytes = r.signedMessage
+      sig = r.signature
+    } catch (e: any) {
+      if (/declin|cancel|reject|denied/i.test(String(e?.message))) throw e
+      const out = await transact(async (wallet: any) => {
+        const auth = await wallet.authorize({ chain: chain ?? 'solana:mainnet', identity: IDENTITY })
+        const b64: string = auth.accounts[0].address
+        const addr = getBase58Decoder().decode(getBase64Encoder().encode(b64))
+        const msg = new TextEncoder().encode(siwsText(f, addr))
+        const [signed] = await wallet.signMessages({ addresses: [b64], payloads: [msg] })
+        const raw: Uint8Array = typeof signed === 'string' ? getBase64Encoder().encode(signed) as Uint8Array : signed
+        return { addr, msg, s: raw.slice(-64) }
+      })
+      address = out.addr
+      bytes = out.msg
+      sig = out.s
+    }
+    const signature = getBase58Decoder().decode(sig)
+    let synced = false
+    if (fields) {
+      try {
+        await cloud.verify(address, getBase64Decoder().decode(bytes), signature)
+        synced = true
+      } catch {}
+    }
+    return { address, signature, synced }
+  }
+}
+
+/** Foto pequena (256 px, JPEG) guardada no próprio perfil, para viajar com ele para outro aparelho. */
+async function smallPhoto(uri: string) {
+  const ctx = ImageManipulator.manipulate(uri)
+  ctx.resize({ width: 256, height: 256 })
+  const img = await ctx.renderAsync()
+  const out = await img.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true })
+  return out.base64 ? `data:image/jpeg;base64,${out.base64}` : out.uri
+}
+
+export default function Perfil() {
+  const insets = useSafeAreaInsets()
+  const { profile, update, addWallet, removeWallet, signIn, signOut, eraseCloud, cloudState } = useProfile()
+  const walletSignIn = useWalletSignIn()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [addr, setAddr] = useState('')
+  const [label, setLabel] = useState('')
+  const owner = profile.wallets.find((w) => w.address === profile.owner)
+
+  async function enter() {
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await walletSignIn()
+      await signIn(r.address, r.signature, r.synced)
+    } catch (e: any) {
+      setErr(t('A carteira não assinou. Tente de novo.') + (e?.message ? ` (${e.message})` : ''))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function pickPhoto() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 })
+    if (r.canceled || !r.assets[0]) return
+    try {
+      update({ photo: await smallPhoto(r.assets[0].uri) })
+    } catch {
+      update({ photo: r.assets[0].uri })
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+        <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Perfil')}</Text>
+
+        {/* Quem é você */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.l, marginTop: S.l }}>
+          <Tap onPress={pickPhoto} accessibilityLabel={t('Trocar foto')} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {profile.photo ? (
+              <Image source={{ uri: profile.photo }} style={{ width: 76, height: 76 }} />
+            ) : (
+              <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink }}>{(profile.name || 'P').slice(0, 1).toUpperCase()}</Text>
+            )}
+          </Tap>
+          <View style={{ flex: 1 }}>
+            <Mono size={TS.label}>{t('NOME')}</Mono>
+            <TextInput
+              value={profile.name}
+              onChangeText={(v) => update({ name: v })}
+              placeholder={t('Como quer ser chamado')}
+              placeholderTextColor={C.mute}
+              style={{ fontFamily: F.serifSemi, fontSize: 20, color: C.ink, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: 4 }}
+            />
+            <Tap onPress={pickPhoto} style={{ marginTop: S.xs, alignSelf: 'flex-start' }}>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{profile.photo ? t('Trocar foto') : t('Escolher foto')} ›</Text>
+            </Tap>
+          </View>
+        </View>
+
+        {/* Entrar com a carteira */}
+        <SectionHead title={t('ENTRAR')} />
+        {owner ? (
+          <Card style={{ borderColor: C.green, borderWidth: 1.5 }}>
+            <Stamp text={t('ASSINADO PELA CARTEIRA')} color={C.green} rotate={-2} />
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, marginTop: S.s }}>{owner.label} · {short(owner.address)}</Text>
+            <Mono size={TS.label}>{t('assinatura')} {owner.signed?.slice(0, 8)}…{owner.signed?.slice(-6)}</Mono>
+            <View style={{ marginTop: S.s, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
+              <Mono size={TS.label} color={cloudState === 'error' ? C.red : cloudState === 'off' ? C.mute : C.green}>
+                {cloudState === 'saved'
+                  ? `☁ ${t('PERFIL SALVO NA NUVEM, LIGADO A ESTA CARTEIRA')}`
+                  : cloudState === 'saving'
+                    ? `☁ ${t('SALVANDO NA NUVEM…')}`
+                    : cloudState === 'error'
+                      ? `☁ ${t('NÃO CONSEGUI SALVAR NA NUVEM. TENTO DE NOVO NA PRÓXIMA MUDANÇA.')}`
+                      : `☁ ${t('SÓ NESTE APARELHO. ENTRE DE NOVO PARA SALVAR NA NUVEM.')}`}
+              </Mono>
+              <Body size={12} color={C.mute} style={{ marginTop: 2 }}>
+                {t('Em outro celular, entre com esta mesma carteira e o perfil volta. Só quem assina com ela consegue ler.')}
+              </Body>
+            </View>
+            <View style={{ flexDirection: 'row', gap: S.l, marginTop: S.s, flexWrap: 'wrap' }}>
+              {cloudState === 'off' ? (
+                <Tap onPress={enter}>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Entrar de novo')} ›</Text>
+                </Tap>
+              ) : null}
+              <Tap onPress={signOut}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Sair')} ›</Text>
+              </Tap>
+              {cloudState !== 'off' ? (
+                <Tap
+                  onPress={async () => {
+                    setBusy(true)
+                    try {
+                      await eraseCloud()
+                    } catch {
+                      setErr(t('Não consegui apagar agora. Tente de novo.'))
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Apagar da nuvem')} ›</Text>
+                </Tap>
+              ) : null}
+            </View>
+            {busy ? <ActivityIndicator color={C.ink} style={{ marginTop: S.s }} /> : null}
+            {err ? <Body size={TS.small} color={C.red} style={{ marginTop: S.s }}>{err}</Body> : null}
+          </Card>
+        ) : (
+          <>
+            <Body>{t('Entre com a carteira do celular. Você assina uma mensagem que prova que a carteira é sua: não é transação, não custa nada e não move fundos. Sem e-mail, sem senha.')}</Body>
+            <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>{t('A carteira vira a sua conta: o perfil fica salvo ligado a ela e volta em qualquer celular onde você entrar com ela.')}</Body>
+            <View style={{ marginTop: S.m }}>{busy ? <ActivityIndicator color={C.ink} /> : <Button label={t('Conectar e assinar')} onPress={enter} />}</View>
+            {err ? <Body size={TS.small} color={C.red} style={{ marginTop: S.s }}>{err}</Body> : null}
+          </>
+        )}
+
+        {/* Dossiê */}
+        <SectionHead title={t('MEU DOSSIÊ')} right={String(profile.wallets.length)} />
+        {profile.wallets.length === 0 ? <Body color={C.mute}>{t('Nenhuma carteira ainda. Entre com a carteira ou cole um endereço abaixo.')}</Body> : null}
+        {profile.wallets.map((w) => (
+          <View key={w.address} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: S.s, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+            <View style={{ flex: 1 }}>
+              <TextInput
+                value={w.label}
+                onChangeText={(v) => addWallet(w.address, v)}
+                style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, padding: 0 }}
+                accessibilityLabel={t('Nome da carteira')}
+              />
+              <Mono size={TS.label}>
+                {NETWORK_NAME[w.network]} · {short(w.address)}
+                {w.signed ? ` · ✓ ${t('assinada')}` : ''}
+              </Mono>
+            </View>
+            <Tap onPress={() => removeWallet(w.address)} accessibilityLabel={t('Tirar do dossiê')} hitSlop={8}>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Tirar')}</Text>
+            </Tap>
+          </View>
+        ))}
+        <Body size={TS.small} color={C.mute} style={{ marginTop: S.m }}>{t('Juntar outra carteira (só leitura)')}</Body>
+        <TextInput
+          value={addr}
+          onChangeText={setAddr}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder={t('Endereço da carteira')}
+          placeholderTextColor={C.mute}
+          style={{ marginTop: S.xs, borderWidth: 1, borderColor: C.ink, borderRadius: 8, padding: S.m, fontFamily: F.mono, fontSize: 13, color: C.ink, backgroundColor: C.card }}
+        />
+        <TextInput
+          value={label}
+          onChangeText={setLabel}
+          placeholder={t('Nome (ex.: Jogos)')}
+          placeholderTextColor={C.mute}
+          style={{ marginTop: S.s, borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: S.m, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card }}
+        />
+        <View style={{ marginTop: S.s }}>
+          <Button
+            dark={false}
+            label={t('Juntar ao dossiê')}
+            onPress={() => {
+              if (!isAddr(addr.trim())) return setErr(t('Endereço inválido.'))
+              setErr('')
+              addWallet(addr.trim(), label.trim())
+              setAddr('')
+              setLabel('')
+            }}
+          />
+        </View>
+
+        {/* Idioma */}
+        <Notebook />
+
+        <SectionHead title={t('IDIOMA')} />
+        <View style={{ flexDirection: 'row', gap: S.s, flexWrap: 'wrap' }}>
+          {LANGS.map((l) => {
+            const on = l.id === profile.lang
+            return (
+              <Tap key={l.id} onPress={() => update({ lang: l.id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{l.name}</Text>
+              </Tap>
+            )
+          })}
+        </View>
+
+        {/* Alertas */}
+        <SectionHead title={t('ALERTAS')} />
+        {RULES.map((r) => (
+          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{t(r.t)}</Text>
+              <Body size={12} color={C.mute}>{t(r.s)}</Body>
+            </View>
+            <Switch
+              value={profile.alerts[r.id] ?? r.on}
+              onValueChange={(v) => update({ alerts: { ...profile.alerts, [r.id]: v } })}
+              trackColor={{ true: C.ink, false: C.line }}
+              thumbColor={C.paper}
+            />
+          </View>
+        ))}
+        <Body size={TS.small} color={C.mute} style={{ marginTop: S.s }}>
+          {t('As notificações no celular chegam numa próxima versão: precisam de um serviço que acompanhe as carteiras o tempo todo. As regras já ficam salvas.')}
+        </Body>
+        <Foot coingecko={false}>{t('SALVO NESTE APARELHO E, SE VOCÊ ENTRAR, NA NUVEM LIGADO À CARTEIRA · O PAPER TRAIL NÃO GUARDA CHAVES')}</Foot>
+      </ScrollView>
+    </View>
+  )
+}

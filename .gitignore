@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+__pycache__/

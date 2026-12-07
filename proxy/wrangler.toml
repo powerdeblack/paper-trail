@@ -1,0 +1,29 @@
+name = "geckobrain"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Secrets (never in this file):
+#   npx wrangler secret put COINGECKO_API_KEY
+#   npx wrangler secret put APP_TOKEN        (optional)
+#   npx wrangler secret put SESSION_KEY      (random, signs sign-in nonces and sessions)
+
+# Per-IP rate limit for the proxy (Workers Rate Limiting binding).
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
+# Global ceiling, protects the CoinGecko quota even if requests come from many IPs.
+[[ratelimits]]
+name = "LIMITER_ALL"
+namespace_id = "1002"
+simple = { limit = 900, period = 60 }
+
+# Profiles linked to a wallet (readable only with a session from a wallet signature).
+[[kv_namespaces]]
+binding = "PROFILES"
+id = "35f4f17ea1bc4804a5260a46c8914a33"
+
+# The radar robot: reads new and trending Solana pools every 5 minutes and ranks hot clues.
+[triggers]
+crons = ["*/5 * * * *"]
