@@ -192,7 +192,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
             <Mono size={9.5} color={C.ink} bold>{c.at ? (Date.now() - c.at < 3600_000 ? t('HOJE') : dateOf(c.at)) : '—'}</Mono>
           </View>
           <View style={{ alignItems: 'center' }}>
-            <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
+            <View style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
             {i < shown.length - 1 || !all ? <View style={{ flex: 1, width: 2, backgroundColor: C.line }} /> : null}
           </View>
           <View style={{ flex: 1, paddingBottom: S.m }}>

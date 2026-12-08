@@ -217,7 +217,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const headline = headlineOf(level.text, vec)
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: S.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
           <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')}</Mono>
@@ -246,13 +246,13 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
             </Text>
             {e.bars?.length ? (
               <View style={{ marginTop: 6 }}>
-                <View style={{ flexDirection: 'row', height: 10, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+                <View style={{ flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: C.line }}>
                   {e.bars.map((b) => <View key={b.label} style={{ flex: b.p, backgroundColor: b.color }} />)}
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.s, rowGap: 2, marginTop: 4 }}>
                   {e.bars.map((b) => (
                     <View key={b.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: b.color }} />
+                      <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: b.color }} />
                       <Mono size={10}>{b.label} {b.p.toLocaleString(loc(), { maximumFractionDigits: 1 })}%</Mono>
                     </View>
                   ))}
@@ -373,7 +373,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
       </View>
       {spanH && pr ? (
         <View style={{ marginTop: S.s }}>
-          <View style={{ flexDirection: 'row', height: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 999, overflow: 'hidden', backgroundColor: C.line }}>
             <View style={{ flex: pr.upVol, backgroundColor: C.green }} />
             <View style={{ flex: pr.downVol, backgroundColor: C.red }} />
           </View>
@@ -381,7 +381,7 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
         </View>
       ) : bs ? (
         <View style={{ marginTop: S.s }}>
-          <View style={{ flexDirection: 'row', height: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 999, overflow: 'hidden', backgroundColor: C.line }}>
             <View style={{ flex: buy, backgroundColor: C.green }} />
             <View style={{ flex: sell, backgroundColor: C.red }} />
           </View>

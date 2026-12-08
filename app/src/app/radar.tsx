@@ -53,7 +53,7 @@ export default function RadarScreen() {
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', marginTop: S.l, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', marginTop: S.l, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }}>
           {(['clues', 'hot'] as const).map((k) => (
             <Tap key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: tab === k ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: tab === k ? C.paper : C.ink }}>{k === 'clues' ? t('Pistas quentes') : t('Tokens do dia')}</Text>

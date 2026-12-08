@@ -46,7 +46,7 @@ export function Periods({ days, onPick, age }: { days: number; onPick: (d: numbe
           const off = d > top
           return (
             <Tap key={d} disabled={off} onPress={() => onPick(d)} accessibilityRole="tab" accessibilityState={{ selected: on, disabled: off }}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: off ? C.line : C.ink, borderStyle: off ? 'dashed' : 'solid', backgroundColor: on ? C.ink : 'transparent' }}>
+              style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: off ? C.line : C.ink, borderStyle: off ? 'dashed' : 'solid', backgroundColor: on ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: on ? C.paper : off ? C.line : C.ink }}>{t('{d} DIAS', { d })}</Text>
             </Tap>
           )
@@ -92,7 +92,7 @@ export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
   const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const label = (sec: number) => (useHourly ? hour(sec) : day(sec))
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: S.m }}>
       <Mono size={TS.label}>{FATO} {t('DESEMPENHO EM {d} DIAS', { d: days })}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 30, color: col, letterSpacing: -0.5 }}>
@@ -181,7 +181,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         </>
       ) : null}
 
-      <View style={{ marginTop: S.m, backgroundColor: v.color + '14', borderLeftWidth: 4, borderLeftColor: v.color, padding: S.s, borderRadius: 4 }}>
+      <View style={{ marginTop: S.m, backgroundColor: v.color + '14', borderLeftWidth: 4, borderLeftColor: v.color, padding: S.s, borderRadius: 8 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: v.color }}>{CALC} {v.title}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
         {v.color === C.red ? <Explain term="wash" /> : null}
@@ -324,7 +324,7 @@ export function Holders({ r, dev, onPick }: { r: TokenReport; dev?: string | nul
                   <KindTag k={k} />
                   <MyLabel address={x.address} />
                 </View>
-                <View style={{ height: 5, backgroundColor: C.line, borderRadius: 3, marginTop: 4 }}>
+                <View style={{ height: 5, backgroundColor: C.line, borderRadius: 999, marginTop: 4 }}>
                   <View style={{ width: `${Math.min(100, p)}%`, height: 5, backgroundColor: x.address === dev ? C.red : C.ink, borderRadius: 3 }} />
                 </View>
               </View>

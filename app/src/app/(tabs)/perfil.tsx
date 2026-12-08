@@ -265,14 +265,14 @@ export default function Perfil() {
           autoCorrect={false}
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
-          style={{ marginTop: S.xs, borderWidth: 1, borderColor: C.ink, borderRadius: 8, padding: S.m, fontFamily: F.mono, fontSize: 13, color: C.ink, backgroundColor: C.card }}
+          style={{ marginTop: S.xs, borderWidth: 1, borderColor: C.ink, borderRadius: 14, padding: S.m, fontFamily: F.mono, fontSize: 13, color: C.ink, backgroundColor: C.card }}
         />
         <TextInput
           value={label}
           onChangeText={setLabel}
           placeholder={t('Nome (ex.: Jogos)')}
           placeholderTextColor={C.mute}
-          style={{ marginTop: S.s, borderWidth: 1, borderColor: C.line, borderRadius: 8, padding: S.m, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card }}
+          style={{ marginTop: S.s, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: S.m, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card }}
         />
         <View style={{ marginTop: S.s }}>
           <Button
@@ -301,7 +301,7 @@ export default function Perfil() {
             const on = l.id === profile.lang
             return (
               <Tap key={l.id} onPress={() => update({ lang: l.id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{l.name}</Text>
               </Tap>
             )

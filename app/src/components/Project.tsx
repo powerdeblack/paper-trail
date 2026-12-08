@@ -68,7 +68,7 @@ export function Project({ r, n }: { r: TokenReport; n?: number }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: S.s }}>
           {links.map((l) => (
             <Tap key={l.url} onPress={() => openProject(l.url)} accessibilityRole="link" accessibilityLabel={`${l.kind} ${l.host}`}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: l.src === 'cg' ? C.ink : C.line, borderStyle: l.src === 'cg' ? 'solid' : 'dashed', backgroundColor: C.card }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: l.src === 'cg' ? C.ink : C.line, borderStyle: l.src === 'cg' ? 'solid' : 'dashed', backgroundColor: C.card }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink }}>{l.kind} ↗</Text>
               <Mono size={10}>{l.host}</Mono>
             </Tap>

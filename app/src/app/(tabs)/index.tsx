@@ -108,7 +108,7 @@ export default function Carteira() {
                 const on = a === address
                 return (
                   <Pressable key={a} onPress={() => setAddress(a)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                    style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                    style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{nameOf(a)}</Text>
                     <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{a === ALL ? t('juntas') : `${NETWORK_NAME[networkOf(a)]} · ${short(a)}`}</Text>
                   </Pressable>
@@ -452,13 +452,13 @@ function TagSheet({ stat, current, labels, onClose, onSave }: { stat: PnlStat | 
         <Body size={13} style={{ marginTop: 2 }}>{t('Dê um nome a esta compra para medir o grupo separado do resto da carteira.')}</Body>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: opts.length ? S.m : 0 }}>
           {opts.map((o) => (
-            <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: 1.5, borderColor: text === o ? C.purple : C.line, backgroundColor: text === o ? C.purple + '18' : 'transparent' }}>
+            <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22, borderWidth: 1.5, borderColor: text === o ? C.purple : C.line, backgroundColor: text === o ? C.purple + '18' : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: text === o ? C.purple : C.ink }}>{o}</Text>
             </Pressable>
           ))}
         </View>
         <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 24))} placeholder={opts.length ? t('Ou escreva outro nome') : t('Nome da etiqueta')} placeholderTextColor={C.mute} maxLength={24}
-          style={{ marginTop: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.sans, fontSize: 15, color: C.ink, backgroundColor: C.card }} />
+          style={{ marginTop: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.sans, fontSize: 15, color: C.ink, backgroundColor: C.card }} />
         <View style={{ flexDirection: 'row', gap: S.s, marginTop: S.m }}>
           {current ? <View style={{ flex: 1 }}><Button dark={false} label={t('Tirar etiqueta')} onPress={() => onSave(null)} /></View> : null}
           <View style={{ flex: 1 }}><Button label={t('Salvar')} onPress={() => onSave(text.trim() || null)} /></View>
@@ -548,7 +548,7 @@ function Picker({ visible, wallets, onClose, onPick, onSignIn }: { visible: bool
           autoCorrect={false}
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
-          style={{ marginTop: 6, borderWidth: 1, borderColor: C.ink, borderRadius: 8, padding: 12, fontFamily: F.mono, fontSize: 13, color: C.ink, backgroundColor: C.card }}
+          style={{ marginTop: 6, borderWidth: 1, borderColor: C.ink, borderRadius: 14, padding: 12, fontFamily: F.mono, fontSize: 13, color: C.ink, backgroundColor: C.card }}
         />
         {err ? <Body size={12} color={C.red} style={{ marginTop: 6 }}>{err}</Body> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>

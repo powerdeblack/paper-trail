@@ -48,7 +48,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, backgroundColor: C.card, paddingHorizontal: S.m }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 18, backgroundColor: C.card, paddingHorizontal: S.m }}>
         <Text style={{ fontSize: 17, color: C.ink, marginRight: S.s }}>⌕</Text>
         <TextInput
           value={q}
@@ -94,7 +94,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
               <Mono size={TS.label} color={C.ink} style={{ marginBottom: S.xs }}>◎ {t("NA SOLANA · LISTADOS NA COINGECKO")}</Mono>
               {hits.map((h) => (
                 <Pressable key={h.id} onPress={() => onPick(h.address)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                  {h.thumb?.startsWith('https://') ? <Image source={{ uri: h.thumb }} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.line }} /> : <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.line }} />}
+                  {h.thumb?.startsWith('https://') ? <Image source={{ uri: h.thumb }} style={{ width: 28, height: 28, borderRadius: 20, backgroundColor: C.line }} /> : <View style={{ width: 28, height: 28, borderRadius: 20, backgroundColor: C.line }} />}
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{h.name}</Text>
                     <Mono size={TS.label}>{h.symbol} · {short(h.address)}</Mono>
@@ -120,7 +120,7 @@ function OriginCard({ o }: { o: Origin }) {
   return (
     <Card style={{ marginTop: S.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
-        {o.thumb?.startsWith('https://') ? <Image source={{ uri: o.thumb }} style={{ width: 24, height: 24, borderRadius: 12 }} /> : null}
+        {o.thumb?.startsWith('https://') ? <Image source={{ uri: o.thumb }} style={{ width: 24, height: 24, borderRadius: 18 }} /> : null}
         <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, flex: 1 }}>
           {o.name} <Text style={{ color: C.mute }}>{o.symbol}</Text>
         </Text>

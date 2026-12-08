@@ -94,19 +94,19 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
         {CATS().map(([id, label]) => (
           <Tap key={id} onPress={() => setCat(cat === id ? null : id)} accessibilityRole="button" accessibilityState={{ selected: cat === id }}
-            style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: cat === id ? C.ink : C.line, backgroundColor: cat === id ? C.ink : C.card }}>
+            style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 22, borderWidth: 1, borderColor: cat === id ? C.ink : C.line, backgroundColor: cat === id ? C.ink : C.card }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: cat === id ? C.paper : C.ink }}>{label}</Text>
           </Tap>
         ))}
       </ScrollView>
 
       {cat ? (
-        <View style={{ marginTop: S.s, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 }}>
+        <View style={{ marginTop: S.s, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 4 }}>
             <Mono size={10.5}>{t('ORDEM')}</Mono>
             {([['vol', t('Mais negociados')], ['liq', t('Mais liquidez')], ['up', t('Maior alta 24 h')]] as const).map(([k, label]) => (
               <Tap key={k} onPress={() => setSort(k)} accessibilityRole="button" accessibilityState={{ selected: sort === k }}
-                style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5, borderWidth: 1, borderColor: sort === k ? C.ink : C.line, backgroundColor: sort === k ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, borderWidth: 1, borderColor: sort === k ? C.ink : C.line, backgroundColor: sort === k ? C.ink : 'transparent' }}>
                 <Mono size={10.5} bold color={sort === k ? C.paper : C.ink}>{label}</Mono>
               </Tap>
             ))}

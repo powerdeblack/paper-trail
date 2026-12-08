@@ -67,17 +67,17 @@ export function NoteEditor({ address, onClose }: { address: string; onClose: () 
   const [note, setNoteText] = useState(cur?.note ?? '')
   const input = { borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card } as const
   return (
-    <View style={{ width: '100%', marginTop: S.s, padding: S.m, borderRadius: 10, backgroundColor: C.note, borderWidth: 1, borderColor: C.line, gap: S.s }}>
+    <View style={{ width: '100%', marginTop: S.s, padding: S.m, borderRadius: 16, backgroundColor: C.note, borderWidth: 1, borderColor: C.line, gap: S.s }}>
       <Text style={{ fontFamily: F.monoBold, fontSize: 10.5, color: C.ink, letterSpacing: 1 }}>{t('APONTAR ESTA CARTEIRA')}</Text>
       <TextInput value={label} onChangeText={(v) => setLabel(v.slice(0, 40))} maxLength={40} placeholder={t('Nome (ex.: baleia do lançamento)')} placeholderTextColor={C.mute} accessibilityLabel={t('Nome')} style={input} />
       <TextInput value={note} onChangeText={(v) => setNoteText(v.slice(0, 200))} maxLength={200} multiline placeholder={t('Nota (opcional)')} placeholderTextColor={C.mute} accessibilityLabel={t('Nota')} style={[input, { minHeight: 56, textAlignVertical: 'top' }]} />
       <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.mute }}>{t('Só você vê. Fica no seu perfil e vai junto para a nuvem quando você entra com a carteira.')}</Text>
       <View style={{ flexDirection: 'row', gap: S.s }}>
-        <Tap onPress={() => { setNote(address, { label, note }); onClose() }} accessibilityRole="button" style={{ backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: S.l, paddingVertical: S.s }}>
+        <Tap onPress={() => { setNote(address, { label, note }); onClose() }} accessibilityRole="button" style={{ backgroundColor: C.ink, borderRadius: 14, paddingHorizontal: S.l, paddingVertical: S.s }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Salvar')}</Text>
         </Tap>
         {cur ? (
-          <Tap onPress={() => { setNote(address, null); onClose() }} accessibilityRole="button" style={{ borderWidth: 1.5, borderColor: C.red, borderRadius: 8, paddingHorizontal: S.l, paddingVertical: S.s }}>
+          <Tap onPress={() => { setNote(address, null); onClose() }} accessibilityRole="button" style={{ borderWidth: 1.5, borderColor: C.red, borderRadius: 14, paddingHorizontal: S.l, paddingVertical: S.s }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.red }}>{t('Apagar')}</Text>
           </Tap>
         ) : null}

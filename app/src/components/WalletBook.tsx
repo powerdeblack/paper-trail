@@ -258,7 +258,7 @@ export function WalletBook({ address }: { address: string }) {
             <Mono size={9.5} color={C.ink} bold>{i > 0 && dateOf(shown[i - 1].at) === dateOf(c.at) ? '' : dateOf(c.at)}</Mono>
           </View>
           <View style={{ alignItems: 'center' }}>
-            <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
+            <View style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: c.color ?? C.ink, marginTop: 3 }} />
             {i < shown.length - 1 || !all ? <View style={{ flex: 1, width: 2, backgroundColor: C.line }} /> : null}
           </View>
           <View style={{ flex: 1, paddingBottom: S.m }}>
@@ -309,7 +309,7 @@ function GainCard({ s }: { s: GainStats }) {
   const col = up ? C.green : C.red
   const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
   return (
-    <View onLayout={(e) => { setW(e.nativeEvent.layout.width); setH(e.nativeEvent.layout.height) }} style={{ backgroundColor: C.paper, padding: 20, minHeight: w ? w * 1.25 : undefined, borderRadius: 6, overflow: 'hidden' }}>
+    <View onLayout={(e) => { setW(e.nativeEvent.layout.width); setH(e.nativeEvent.layout.height) }} style={{ backgroundColor: C.paper, padding: 20, minHeight: w ? w * 1.25 : undefined, borderRadius: 12, overflow: 'hidden' }}>
       {w && h ? <Texture w={w} h={h} col={col} up={up} /> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Lockup size={22} />

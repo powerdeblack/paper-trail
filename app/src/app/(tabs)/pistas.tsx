@@ -49,7 +49,7 @@ export default function Pistas() {
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Siga o dinheiro')}</Text>
-        <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, overflow: 'hidden' }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }} accessibilityRole="tablist">
           {(['token', 'wallet'] as const).map((m) => {
             const on = m === mode
             return (
@@ -99,7 +99,7 @@ function TokenMode({ initial }: { initial?: string }) {
   return (
     <>
       <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={t('Trocar token')}
-        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', gap: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s + 2, backgroundColor: C.card }}>
+        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', gap: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, backgroundColor: C.card }}>
         {r?.info ? <TokenIcon uri={r.info.image_url} label={r.info.symbol} size={30} /> : <Text style={{ fontSize: 16, color: C.ink }}>⌕</Text>}
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>
@@ -154,7 +154,7 @@ function TokenMode({ initial }: { initial?: string }) {
             />
             {/* O desenho por papel só aparece quando o criador ou o bloco 0 aparecem no fluxo. */}
             {f.groups.some((g) => g.kind !== 'other' && g.inUsd + g.outUsd > 0) ? (
-              <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 6, alignItems: 'center' }}>
+              <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingVertical: 6, alignItems: 'center' }}>
                 <Mono size={TS.label} color={C.ink} bold>{t('POR PAPEL: CRIADOR, BLOCO 0 E DEMAIS')}</Mono>
                 <Sankey ins={f.groups.map((g) => ({ name: g.name, usd: g.inUsd, color: col[g.kind] }))} outs={f.groups.map((g) => ({ name: g.name, usd: g.outUsd, color: col[g.kind] }))} />
               </View>
@@ -311,9 +311,9 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
           placeholderTextColor={C.mute}
           onSubmitEditing={go}
           accessibilityLabel={t('Endereço da carteira')}
-          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
+          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
         />
-        <Pressable onPress={go} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 8, backgroundColor: C.ink }}>
+        <Pressable onPress={go} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 14, backgroundColor: C.ink }}>
           {busy ? <ActivityIndicator color={C.paper} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Ver')}</Text>}
         </Pressable>
       </View>
@@ -419,9 +419,9 @@ function WalletMode({ initial }: { initial?: string }) {
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
           onSubmitEditing={add}
-          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
+          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
         />
-        <Pressable onPress={add} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 8, backgroundColor: C.ink }}>
+        <Pressable onPress={add} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 14, backgroundColor: C.ink }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Seguir')}</Text>
         </Pressable>
       </View>
@@ -433,7 +433,7 @@ function WalletMode({ initial }: { initial?: string }) {
             const on = f.address === sel
             return (
               <Pressable key={f.address} onPress={() => setSel(f.address)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{profile.notes?.[f.address]?.label || f.label || short(f.address)}</Text>
                 <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{NETWORK_NAME[networkOf(f.address)]}</Text>
               </Pressable>
@@ -511,7 +511,7 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
   return (
     <View style={{ marginTop: S.l }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: err ? C.mute : C.red }} />
+        <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: err ? C.mute : C.red }} />
         <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>
           {err ? t('SEM CONEXÃO') : t('AO VIVO')} · {NETWORK_NAME[net].toUpperCase()} · {short(address)}
         </Mono>

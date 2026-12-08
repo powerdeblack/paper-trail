@@ -103,7 +103,7 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
   })()
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
       <SectionHead first title={t('PÁGINA DA STABLECOIN')} right={eur ? t('PAREADA AO EURO') : t('PAREADA AO DÓLAR')} />
 
       <Mono size={9.5}>{FATO} {t('PARIDADE AGORA')}</Mono>

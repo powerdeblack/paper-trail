@@ -25,7 +25,7 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
       style={{ flexDirection: 'row', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
       <View style={{ alignItems: 'center', width: 34 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 22, color: rank <= 3 ? C.red : C.ink }}>{rank}</Text>
-        <View style={{ width: 6, height: 32, backgroundColor: C.line, borderRadius: 3, marginTop: 2, justifyContent: 'flex-end' }} accessibilityLabel={t('calor {n} de 100', { n: c.score })}>
+        <View style={{ width: 6, height: 32, backgroundColor: C.line, borderRadius: 6, marginTop: 2, justifyContent: 'flex-end' }} accessibilityLabel={t('calor {n} de 100', { n: c.score })}>
           <View style={{ height: `${Math.max(8, c.score)}%`, backgroundColor: col, borderRadius: 3 }} />
         </View>
       </View>

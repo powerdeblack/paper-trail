@@ -225,21 +225,21 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
         <View style={{ flexDirection: 'row', gap: 6, marginTop: S.s }}>
           {ranges.map((k) => (
             <Tap key={k} onPress={() => { setRange(k); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: k === cur }}
-              style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: k === cur ? C.ink : C.line, backgroundColor: k === cur ? C.ink : 'transparent' }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: k === cur ? C.ink : C.line, backgroundColor: k === cur ? C.ink : 'transparent' }}>
               <Mono size={11} bold color={k === cur ? C.paper : C.ink}>{labelOf[k]}</Mono>
             </Tap>
           ))}
           <View style={{ flex: 1 }} />
           <Tap onPress={() => savePrint(shot, setSaved, postOf(r, cur ? labelOf[cur] : ''))} accessibilityRole="button" accessibilityLabel={t('Postar o gráfico no X')} hitSlop={6}
-            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: C.line }}>
+            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.ink }}>𝕏</Text>
           </Tap>
           <Tap onPress={() => { setPen(!pen); setPick(null) }} accessibilityRole="button" accessibilityLabel={t('Lápis')} accessibilityState={{ selected: pen }}
-            style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: pen ? C.red : C.line, backgroundColor: pen ? C.red : 'transparent' }}>
+            style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: pen ? C.red : C.line, backgroundColor: pen ? C.red : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: pen ? C.paper : C.ink }}>✎</Text>
           </Tap>
           <Tap onPress={full ? closeFull : openFull} accessibilityRole="button" accessibilityLabel={full ? t('Fechar tela cheia') : t('Tela cheia deitada')} hitSlop={6}
-            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: full ? C.ink : C.line, backgroundColor: full ? C.ink : 'transparent' }}>
+            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: full ? C.ink : C.line, backgroundColor: full ? C.ink : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: full ? C.paper : C.ink }}>{full ? '✕' : '⤢'}</Text>
           </Tap>
         </View>
@@ -247,7 +247,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       {supply > 0 || all.length > 16 ? (
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
           {supply > 0 ? (
-            <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.ink, borderRadius: 6, overflow: 'hidden', marginRight: 4 }}>
+            <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.ink, borderRadius: 12, overflow: 'hidden', marginRight: 4 }}>
               {(['price', 'mcap'] as const).map((md2) => (
                 <Tap key={md2} onPress={() => { setMode(md2); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: mode === md2 }}
                   style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: mode === md2 ? C.ink : 'transparent' }}>
@@ -259,7 +259,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
           {all.length > 16 ? <Mono size={10}>{t('ZOOM')}</Mono> : null}
           {(all.length > 16 ? [1, 2, 4] : []).map((z) => (
             <Tap key={z} onPress={() => { setZoom(z); setPan(0); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: z === zoom }}
-              style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: z === zoom ? C.ink : C.line, backgroundColor: z === zoom ? C.ink : 'transparent' }}>
+              style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, borderWidth: 1, borderColor: z === zoom ? C.ink : C.line, backgroundColor: z === zoom ? C.ink : 'transparent' }}>
               <Mono size={10.5} bold color={z === zoom ? C.paper : C.ink}>{z}×</Mono>
             </Tap>
           ))}
@@ -368,7 +368,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
                 ))
               : null}
             {w > 0 && !sel ? (
-              <View pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: Math.max(0, Math.min(H - 16, pts[pts.length - 1][1] - 8)), backgroundColor: col, borderRadius: 3, paddingVertical: 1 }}>
+              <View pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: Math.max(0, Math.min(H - 16, pts[pts.length - 1][1] - 8)), backgroundColor: col, borderRadius: 6, paddingVertical: 1 }}>
                 <Mono size={9} bold color={C.paper} style={{ textAlign: 'center' }}>{axisV(line[line.length - 1][4])}</Mono>
               </View>
             ) : null}
@@ -436,7 +436,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
     <View style={{ flex: wide ? 1 : undefined, marginTop: wide ? 0 : S.m }}>
       {lo24 != null && hi24 != null && hi24 > lo24 ? (
         <View style={{ marginBottom: S.s }}>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+          <View style={{ height: 6, borderRadius: 999, backgroundColor: C.line, overflow: 'hidden' }}>
             <View style={{ height: 6, width: `${Math.round(((now - lo24) / (hi24 - lo24)) * 100)}%`, backgroundColor: ch24 != null && ch24 < 0 ? C.red : C.green }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
@@ -461,7 +461,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
           const on = has(k)
           return (
             <Tap key={k} onPress={() => setOv(on ? ov.filter((x) => x !== k) : [...ov, k])} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: on ? C.ink : C.line, backgroundColor: on ? C.ink : 'transparent' }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: on ? C.ink : C.line, backgroundColor: on ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: on ? C.paper : C.ink }}>{label}</Text>
             </Tap>
           )
@@ -545,7 +545,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
         {([['long', t('Simular long')], ['short', t('Simular short')], ['pools', t('Ganho das pools')]] as const).map(([k, label]) => (
           <Tap key={k} onPress={() => setTool(tool === k ? null : k)} accessibilityRole="button" accessibilityState={{ selected: tool === k }}
-            style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : C.line, backgroundColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : 'transparent' }}>
+            style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : C.line, backgroundColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: tool === k ? C.paper : C.ink }}>{k === 'long' ? '▲ ' : k === 'short' ? '▼ ' : '≋ '}{label}</Text>
           </Tap>
         ))}
@@ -556,7 +556,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
             <Mono size={10.5}>{t('ALAVANCAGEM')}</Mono>
             {[2, 5, 10, 20].map((k) => (
               <Tap key={k} onPress={() => setL(k)} accessibilityRole="button" accessibilityState={{ selected: k === L }}
-                style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 5, borderWidth: 1, borderColor: k === L ? C.ink : C.line, backgroundColor: k === L ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 1, borderColor: k === L ? C.ink : C.line, backgroundColor: k === L ? C.ink : 'transparent' }}>
                 <Mono size={11} bold color={k === L ? C.paper : C.ink}>{k}×</Mono>
               </Tap>
             ))}
@@ -591,7 +591,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   )
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: S.m }}>
       <View ref={full ? undefined : shot} collapsable={false} style={{ backgroundColor: C.card }}>
       <Mono size={TS.label}>{FATO} {r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>

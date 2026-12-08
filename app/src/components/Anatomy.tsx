@@ -164,7 +164,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
       <Power q={t('Alguém pode congelar a sua carteira?')} a={freeze} bad={t('Sim: o token pode ser travado na sua carteira.')} good={t('Não.')} />
       <Power q={t('Dá para vender depois de comprar?')} a={honey == null ? null : honey === 'yes' ? 'yes' : 'no'} bad={t('A CoinGecko marcou como honeypot: compra, mas não vende.')} good={t('Sim, não foi marcado como honeypot.')} />
       {kindNote(r) ? (
-        <View style={{ backgroundColor: C.note, borderLeftWidth: 3, borderLeftColor: C.gold, padding: S.s, marginTop: 6, borderRadius: 3 }}>
+        <View style={{ backgroundColor: C.note, borderLeftWidth: 3, borderLeftColor: C.gold, padding: S.s, marginTop: 6, borderRadius: 6 }}>
           <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, lineHeight: 18 }}>{kindNote(r)}</Text>
         </View>
       ) : null}
@@ -184,13 +184,13 @@ export function Anatomy({ r }: { r: TokenReport }) {
             {i.holders?.count ? t('{n} carteiras têm o token.', { n: i.holders.count.toLocaleString(loc()) }) + ' ' : ''}
             {t('As 10 maiores têm {p}%; todo o resto junto, {q}%.', { p: bands[0].v.toLocaleString(loc(), { maximumFractionDigits: 1 }), q: bands[3].v.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}
           </Body>
-          <View style={{ flexDirection: 'row', height: 14, marginTop: S.s, borderRadius: 3, overflow: 'hidden', backgroundColor: C.line }} accessibilityLabel={t('Divisão do token entre as carteiras')}>
+          <View style={{ flexDirection: 'row', height: 14, marginTop: S.s, borderRadius: 999, overflow: 'hidden', backgroundColor: C.line }} accessibilityLabel={t('Divisão do token entre as carteiras')}>
             {bands.map((b) => (b.v > 0 ? <View key={b.k} style={{ flex: b.v, backgroundColor: b.c }} /> : null))}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.m, rowGap: 2, marginTop: 6 }}>
             {bands.map((b) => (
               <View key={b.k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: b.c }} />
+                <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: b.c }} />
                 <Mono size={10}>{b.k} {b.v.toLocaleString(loc(), { maximumFractionDigits: 1 })}%</Mono>
               </View>
             ))}
@@ -202,7 +202,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l }}>3 · {t('QUANTO AINDA PODE CHEGAR AO MERCADO')}</Mono>
       {sup ? (
         <>
-          <View style={{ height: 10, marginTop: S.s, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+          <View style={{ height: 10, marginTop: S.s, borderRadius: 999, backgroundColor: C.line, overflow: 'hidden' }}>
             <View style={{ width: `${Math.max(1, sup.share * 100)}%`, height: 10, backgroundColor: C.ink }} />
           </View>
           <Body size={13} style={{ marginTop: 4 }}>
@@ -256,7 +256,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
             ? Object.entries(parts).map(([k, v]) => (
                 <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, marginTop: 4 }}>
                   <Text style={{ width: 96, fontFamily: F.sans, fontSize: 12.5, color: C.body }}>{PART[k] ?? k}</Text>
-                  <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}>
+                  <View style={{ flex: 1, height: 6, borderRadius: 999, backgroundColor: C.line, overflow: 'hidden' }}>
                     <View style={{ width: `${Math.max(2, v)}%`, height: 6, backgroundColor: v >= 70 ? C.green : v >= 40 ? C.gold : C.red }} />
                   </View>
                   <Mono size={10.5} color={v < 40 ? C.red : C.ink} bold style={{ width: 28, textAlign: 'right' }}>{Math.round(v)}</Mono>

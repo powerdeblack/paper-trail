@@ -103,7 +103,7 @@ export function Badges({ member, seeker, signed }: { member: number | null; seek
         <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink }}>{rank.name}</Text>
         {next ? <Mono size={10.5}>{t('FALTAM {n} EXP PARA {r}', { n: next.min - total, r: next.name.toUpperCase() })}</Mono> : <Mono size={10.5} color={C.green} bold>{t('PATENTE MÁXIMA')}</Mono>}
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 6, overflow: 'hidden' }}>
+      <View style={{ height: 6, borderRadius: 999, backgroundColor: C.line, marginTop: 6, overflow: 'hidden' }}>
         <View style={{ height: 6, backgroundColor: C.ink, width: `${to > from ? Math.min(100, ((total - from) / (to - from)) * 100) : 100}%` }} />
       </View>
       {parts.length ? (

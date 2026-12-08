@@ -104,20 +104,20 @@ export function Converter({ symbol, price, reserveUsd }: { symbol: string; price
   const val = parse(cash)
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 14, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Mono size={11} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{t('CONVERSOR')}</Mono>
         <Mono size={9.5}>1 {symbol} = {money(price * k, live)}</Mono>
       </View>
 
-      <View style={{ marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, overflow: 'hidden' }}>
+      <View style={{ marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 16, overflow: 'hidden' }}>
         <Field value={qty} onChange={fromQty} label={t('Quantidade de {s}', { s: symbol })}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.mute }} numberOfLines={1}>{symbol}</Text>
         </Field>
         <View style={{ height: 1, backgroundColor: C.line }} />
         <Field value={cash} onChange={fromCash} label={t('Valor em {c}', { c: live.toUpperCase() })}>
           <Tap onPress={() => setPicking(!picking)} accessibilityRole="button" accessibilityLabel={t('Escolher a moeda')} hitSlop={8}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, backgroundColor: picking ? C.ink : C.paper }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: picking ? C.ink : C.paper }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: picking ? C.paper : C.ink }}>{live.toUpperCase()}</Text>
             <Text style={{ fontSize: 10, color: picking ? C.paper : C.ink }}>{picking ? '▴' : '▾'}</Text>
           </Tap>
@@ -128,7 +128,7 @@ export function Converter({ symbol, price, reserveUsd }: { symbol: string; price
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: S.s }} contentContainerStyle={{ gap: 6 }}>
           {CURS.filter(([c]) => c === 'usd' || r?.[c]).map(([c, sign]) => (
             <Tap key={c} onPress={() => choose(c)} accessibilityRole="button" accessibilityState={{ selected: c === live }}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: c === live ? C.ink : C.line, backgroundColor: c === live ? C.ink : 'transparent' }}>
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: c === live ? C.ink : C.line, backgroundColor: c === live ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.monoBold, fontSize: 11.5, color: c === live ? C.paper : C.ink }}>{sign} {c.toUpperCase()}</Text>
             </Tap>
           ))}
@@ -138,7 +138,7 @@ export function Converter({ symbol, price, reserveUsd }: { symbol: string; price
           {shortcuts(k).map((v) => {
             const on = Math.abs(val - v) < v * 1e-6
             return (
-              <Tap key={v} onPress={() => fromCash(fmt(v))} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: on ? C.ink : C.line, backgroundColor: on ? C.ink : 'transparent' }}>
+              <Tap key={v} onPress={() => fromCash(fmt(v))} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: on ? C.ink : C.line, backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.paper : C.ink }} numberOfLines={1}>{SIGN[live]} {compact(v)}</Text>
               </Tap>
             )

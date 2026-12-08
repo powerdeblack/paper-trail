@@ -18,11 +18,11 @@ export function TokenNote({ address, symbol, name }: { address: string; symbol: 
       <SectionHead title={t('MINHAS ANOTAÇÕES')} right={t('SÓ VOCÊ VÊ')} />
       <TextInput value={text} onChangeText={setText} onBlur={save} multiline maxLength={500} placeholder={t('Por que entrou, preço de saída, o que conferir amanhã…')} placeholderTextColor={C.mute}
         accessibilityLabel={t('Minhas anotações')}
-        style={{ minHeight: 76, padding: S.s, borderWidth: 1, borderLeftWidth: 4, borderColor: C.line, borderLeftColor: C.gold, borderRadius: 8, backgroundColor: C.card, fontFamily: F.sans, fontSize: 14, color: C.ink, textAlignVertical: 'top' }} />
+        style={{ minHeight: 76, padding: S.s, borderWidth: 1, borderLeftWidth: 4, borderColor: C.line, borderLeftColor: C.gold, borderRadius: 14, backgroundColor: C.card, fontFamily: F.sans, fontSize: 14, color: C.ink, textAlignVertical: 'top' }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: S.s }}>
         <Mono size={10} style={{ flex: 1 }}>{t('{n}/500 · ANOTAR SALVA O TOKEN NO CADERNO (PERFIL)', { n: text.length })}</Mono>
         {dirty ? (
-          <Tap onPress={save} accessibilityRole="button" style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 5, backgroundColor: C.ink }}>
+          <Tap onPress={save} accessibilityRole="button" style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, backgroundColor: C.ink }}>
             <Mono size={10.5} bold color={C.paper}>{t('SALVAR')}</Mono>
           </Tap>
         ) : saved ? <Mono size={10} color={C.green} bold>{t('✓ SALVO')}</Mono> : null}

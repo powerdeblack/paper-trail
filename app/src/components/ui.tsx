@@ -43,7 +43,7 @@ export function Stamp({ text, color = C.red, rotate = -5 }: { text: string; colo
 
 export function Tag({ text, color }: { text: string; color: string }) {
   return (
-    <View style={{ borderWidth: 1, borderColor: color, borderRadius: 3, paddingHorizontal: 4, paddingVertical: 0 }}>
+    <View style={{ borderWidth: 1, borderColor: color, borderRadius: 6, paddingHorizontal: 4, paddingVertical: 0 }}>
       <Text style={{ fontFamily: F.monoBold, fontSize: 9.5, color }}>{text}</Text>
     </View>
   )
@@ -165,8 +165,9 @@ export function CoinGeckoCredit() {
 
 const s = StyleSheet.create({
   sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 26, marginBottom: 10, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.ink },
-  btn: { height: 48, borderRadius: 8, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, shadowColor: '#1B1A16', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  btn: { height: 48, borderRadius: 999, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  // Cartão com jeito de desenho: contorno de tinta e uma "sombra chapada" (borda mais grossa embaixo e à direita).
+  card: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14 },
   raised: { borderColor: C.ink, borderWidth: 1.5, borderRightWidth: 4, borderBottomWidth: 4 },
   sunk: { borderRightWidth: 1.5, borderBottomWidth: 1.5, transform: [{ translateX: 2.5 }, { translateY: 2.5 }] },
 })

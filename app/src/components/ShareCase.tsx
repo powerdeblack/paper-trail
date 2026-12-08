@@ -68,10 +68,10 @@ export function ShareCase({ card, custom, visible, onClose }: { card?: CaseCard;
         <View style={{ gap: S.s, marginTop: S.l }}>
           {native ? (
             <>
-              <Tap onPress={() => send(true)} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: S.s, paddingVertical: 14, borderRadius: 8, backgroundColor: C.paper }}>
+              <Tap onPress={() => send(true)} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: S.s, paddingVertical: 14, borderRadius: 14, backgroundColor: C.paper }}>
                 {busy ? <ActivityIndicator color={C.ink} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>𝕏  {t('Postar no X com a imagem')}</Text>}
               </Tap>
-              <Tap onPress={() => send(false)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 8, borderWidth: 1.5, borderColor: C.paper }}>
+              <Tap onPress={() => send(false)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.paper }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Outros apps')}</Text>
               </Tap>
             </>
@@ -82,7 +82,7 @@ export function ShareCase({ card, custom, visible, onClose }: { card?: CaseCard;
           }} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 10 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.paper, textDecorationLine: 'underline' }}>{t('Só o texto no X')}</Text>
           </Tap>
-          <Tap onPress={onClose} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 8, borderWidth: 1, borderColor: C.mute }}>
+          <Tap onPress={onClose} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: C.mute }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Fechar')}</Text>
           </Tap>
         </View>
@@ -98,7 +98,7 @@ function Card({ c: c0 }: { c: CaseCard }) {
   const tight = c.ev.length >= 5
   const today = new Date().toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: C.paper, padding: 18, minHeight: w ? w * 1.25 : undefined, borderRadius: 6 }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: C.paper, padding: 18, minHeight: w ? w * 1.25 : undefined, borderRadius: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Lockup size={22} />
         <Mono size={8.5} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')} · {today.toUpperCase()}</Mono>

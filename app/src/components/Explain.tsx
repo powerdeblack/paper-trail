@@ -47,7 +47,7 @@ export function Explain({ term, color = C.mute }: { term: Term; color?: string }
         </Text>
       </Tap>
       {open ? (
-        <View style={{ backgroundColor: C.note, borderLeftWidth: 3, borderLeftColor: C.gold, padding: S.s, marginTop: 2, borderRadius: 3 }}>
+        <View style={{ backgroundColor: C.note, borderLeftWidth: 3, borderLeftColor: C.gold, padding: S.s, marginTop: 2, borderRadius: 6 }}>
           <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, lineHeight: 18 }}>{TEXT()[term]}</Text>
         </View>
       ) : null}

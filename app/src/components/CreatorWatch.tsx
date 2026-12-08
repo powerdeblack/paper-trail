@@ -77,7 +77,7 @@ export function CreatorWatch() {
       {moved.map((r) => (
         <View key={r.token} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: S.s, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
           <Tap onPress={() => router.push({ pathname: '/pistas', params: { token: r.token } })} accessibilityRole="button" accessibilityLabel={r.symbol} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: S.s }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.sell ? C.red : C.green }} />
+            <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: r.sell ? C.red : C.green }} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>
                 {r.sell ? t('Criador de {s} vendeu {v}', { s: r.symbol, v: usdShort(r.sell) }) : t('Criador de {s} comprou {v}', { s: r.symbol, v: usdShort(r.buy) })}
@@ -86,7 +86,7 @@ export function CreatorWatch() {
             </View>
             <Chevron />
           </Tap>
-          <Tap onPress={() => markSeen(r.token)} accessibilityRole="button" accessibilityLabel={t('Marcar como visto')} hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: C.line, borderRadius: 5 }}>
+          <Tap onPress={() => markSeen(r.token)} accessibilityRole="button" accessibilityLabel={t('Marcar como visto')} hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: C.line, borderRadius: 9 }}>
             <Mono size={10} color={C.ink}>{t('VISTO')}</Mono>
           </Tap>
         </View>

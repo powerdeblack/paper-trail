@@ -57,7 +57,7 @@ export default function Story() {
               const res = o.realized + (o.verified ? o.unrealized ?? 0 : 0)
               return (
                 <Pressable key={o.address} onPress={() => setSel(i)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                  style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                  style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                   <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: on ? C.paper : C.ink }}>{o.symbol}</Text>
                   <Text style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.paper : res >= 0 ? C.green : C.red }}>{signedUsd(res)}</Text>
                 </Pressable>
@@ -178,7 +178,7 @@ function Node(p: { date: string; title: string; body?: string; tag?: string; tag
   return (
     <View style={{ flexDirection: 'row' }}>
       <View style={{ width: 20, alignItems: 'center' }}>
-        <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: p.dot, marginTop: 3 }} />
+        <View style={{ width: 11, height: 11, borderRadius: 999, backgroundColor: p.dot, marginTop: 3 }} />
         {!p.last ? <View style={{ flex: 1, width: 2, backgroundColor: C.ink, opacity: 0.25, marginVertical: 2 }} /> : null}
       </View>
       <View style={{ flex: 1, paddingLeft: S.s, paddingBottom: p.last ? 0 : S.l, flexDirection: 'row', gap: S.s }}>

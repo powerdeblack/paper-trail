@@ -112,7 +112,7 @@ export default function Ficha() {
                   <Body size={12} color={C.ink}>{t("Curva da pump.fun")}</Body>
                   <Mono size={11} color={lp.completed ? C.green : C.ink} bold>{lp.completed ? '100% · ' + t('graduou') : `${(lp.graduation_percentage ?? 0).toFixed(0)}%`}</Mono>
                 </View>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4DCCD', marginTop: 6 }}>
+                <View style={{ height: 6, borderRadius: 999, backgroundColor: '#E4DCCD', marginTop: 6 }}>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: C.ink, width: `${Math.min(100, lp.graduation_percentage ?? 0)}%` }} />
                 </View>
                 <Explain term={lp.completed ? 'graduar' : 'curva'} />
@@ -168,7 +168,7 @@ export default function Ficha() {
                 </Body> : null}
               {clues.map((c, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 18, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.ink }}>{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
