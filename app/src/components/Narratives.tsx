@@ -91,7 +91,7 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
                   ))}
                 </View>
                 <Tap onPress={() => onPick(x.id)} accessibilityRole="button" style={{ marginTop: 6 }}>
-                  <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{t('Ver os tokens desta narrativa')} ›</Text>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Ver os tokens desta narrativa')} ›</Text>
                 </Tap>
               </View>
             ) : null}
@@ -100,7 +100,7 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
       })}
       {d.list.length > 5 ? (
         <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{all ? t('Mostrar menos') : t('Ver todas as {n} narrativas', { n: d.list.length })}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{all ? t('Mostrar menos') : t('Ver todas as {n} narrativas', { n: d.list.length })}</Text>
         </Tap>
       ) : null}
       <Fine>

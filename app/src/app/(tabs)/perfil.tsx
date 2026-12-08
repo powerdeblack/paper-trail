@@ -153,7 +153,7 @@ export default function Perfil() {
               style={{ fontFamily: F.serifSemi, fontSize: 20, color: C.ink, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: 4 }}
             />
             <Tap onPress={pickPhoto} style={{ marginTop: S.xs, alignSelf: 'flex-start' }}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{profile.photo ? t('Trocar foto') : t('Escolher foto')} ›</Text>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{profile.photo ? t('Trocar foto') : t('Escolher foto')} ›</Text>
             </Tap>
           </View>
         </View>
@@ -195,7 +195,7 @@ export default function Perfil() {
             <View style={{ flexDirection: 'row', gap: S.l, marginTop: S.s, flexWrap: 'wrap' }}>
               {cloudState === 'off' ? (
                 <Tap onPress={enter}>
-                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Entrar de novo')} ›</Text>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Entrar de novo')} ›</Text>
                 </Tap>
               ) : null}
               <Tap onPress={() => {
@@ -203,7 +203,7 @@ export default function Perfil() {
                 mw.disconnect?.().catch(() => {})
                 signOut()
               }}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Sair')} ›</Text>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Sair')} ›</Text>
               </Tap>
               {cloudState !== 'off' ? (
                 <Tap
@@ -218,7 +218,7 @@ export default function Perfil() {
                     }
                   }}
                 >
-                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Apagar da nuvem')} ›</Text>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Apagar da nuvem')} ›</Text>
                 </Tap>
               ) : null}
             </View>
@@ -253,7 +253,7 @@ export default function Perfil() {
               </Mono>
             </View>
             <Tap onPress={() => removeWallet(w.address)} accessibilityLabel={t('Tirar do dossiê')} hitSlop={8}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Tirar')}</Text>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Tirar')}</Text>
             </Tap>
           </View>
         ))}
@@ -335,7 +335,7 @@ export default function Perfil() {
           }}
           accessibilityRole="button"
           style={{ paddingVertical: 8 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{forgot ? t('Histórico apagado deste celular.') : t('Apagar o histórico guardado') + ' ›'}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{forgot ? t('Histórico apagado deste celular.') : t('Apagar o histórico guardado') + ' ›'}</Text>
         </Tap>
         <Foot coingecko={false}>{t('SALVO NESTE APARELHO E, SE VOCÊ ENTRAR, NA NUVEM LIGADO À CARTEIRA · O PAPER TRAIL NÃO GUARDA CHAVES')}</Foot>
       </SectionScroll>

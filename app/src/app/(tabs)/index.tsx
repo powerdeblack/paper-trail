@@ -120,7 +120,7 @@ export default function Carteira() {
           <View style={{ marginTop: S.l, flexDirection: 'row', alignItems: 'center', gap: S.s, flexWrap: 'wrap' }}>
             <Mono size={TS.label} color={C.ink} bold>{NETWORK_NAME[networkOf(address)].toUpperCase()} · {short(address)}</Mono>
             <Pressable onPress={() => setAddress(ALL)}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.red, textDecorationLine: 'underline' }}>{t('voltar ao dossiê')} ›</Text>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.ink, textDecorationLine: 'underline' }}>{t('voltar ao dossiê')} ›</Text>
             </Pressable>
           </View>
         )}
@@ -189,7 +189,7 @@ function OneView({ address }: { address: string }) {
             ))}
             {sum.positions.length > 6 ? (
               <Pressable onPress={() => setAllPos(!allPos)} accessibilityRole="button" style={{ paddingTop: S.s }}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{allPos ? t('Mostrar menos') : t('Ver todas as {n} posições', { n: sum.positions.length })}</Text>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{allPos ? t('Mostrar menos') : t('Ver todas as {n} posições', { n: sum.positions.length })}</Text>
               </Pressable>
             ) : null}
             {sum.hidden.length > 0 ? (
@@ -304,7 +304,7 @@ function Part({ n: num, title, sub }: { n: string; title: string; sub: string })
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: S.xl, marginBottom: S.s, paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
       <Anchor id={'part-' + title} label={title.charAt(0) + title.slice(1).toLocaleLowerCase()} />
-      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.red }}>{num}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.mute }}>{num}</Text>
       <Mono size={TS.label + 0.5} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{title}</Mono>
       <Mono size={TS.label} style={{ flexShrink: 1 }}>{sub}</Mono>
     </View>

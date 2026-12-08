@@ -401,7 +401,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               <Mono size={10} color={C.red} bold style={{ flex: 1 }}>{saved ?? (pen ? t('✎ RABISQUE NO GRÁFICO') : '')}</Mono>
               {ink.length ? <Tap onPress={() => setInk(ink.slice(0, -1))} hitSlop={6}><Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink }}>{t('Desfazer')}</Text></Tap> : null}
               {ink.length ? <Tap onPress={() => setInk([])} hitSlop={6}><Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink }}>{t('Limpar')}</Text></Tap> : null}
-              {ink.length ? <Tap onPress={() => savePrint(shot, setSaved)} hitSlop={6}><Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Guardar print')} ↓</Text></Tap> : null}
+              {ink.length ? <Tap onPress={() => savePrint(shot, setSaved)} hitSlop={6}><Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Guardar print')} ↓</Text></Tap> : null}
             </View>
           ) : null}
           <Mono size={10} color={sel ? C.ink : C.mute} bold={!!sel} style={{ marginTop: 2, textAlign: 'center' }}>{sel ? when(sel[0]) + ' · ' + t('vol. {v}', { v: usdShort(sel[5]) }) : t('toque no gráfico para ler cada ponto')}</Mono>

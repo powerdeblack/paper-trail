@@ -61,7 +61,7 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
       })}
       {list.length > shown.length || more ? (
         <Tap onPress={() => setMore(!more)} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{more ? t('Mostrar só as principais') : t('Ver todas ({n}), com resumos de mercado e publieditoriais', { n: list.length })}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{more ? t('Mostrar só as principais') : t('Ver todas ({n}), com resumos de mercado e publieditoriais', { n: list.length })}</Text>
         </Tap>
       ) : null}
       {list.length ? (

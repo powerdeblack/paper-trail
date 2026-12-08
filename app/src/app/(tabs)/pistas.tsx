@@ -110,7 +110,7 @@ function TokenMode({ initial }: { initial?: string }) {
           <Mono size={TS.label}>{token === FEATURED_TOKEN ? t('TOKEN DO DIA') + ' · ' : ''}{short(token)}</Mono>
         </View>
         {r?.info ? <Star address={token} symbol={r.info.symbol} name={r.info.name} size={22} /> : null}
-        <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red }}>{t('Trocar')} ▾</Text>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Trocar')} ▾</Text>
       </Pressable>
 
       {rep.loading ? (
@@ -218,7 +218,7 @@ function TokenMode({ initial }: { initial?: string }) {
             <Holders r={r} dev={dev} onPick={(w) => router.push({ pathname: '/investigar', params: { token, title: t('Carteira entre as maiores'), wallets: w } })} />
             {r.holders.length > 1 ? (
               <Pressable onPress={() => router.push({ pathname: '/investigar', params: { token, title: t('As 10 maiores carteiras'), wallets: r.holders.slice(0, 10).map((h) => h.address).join(',') } })} style={{ marginTop: S.s, alignSelf: 'flex-start' }}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Investigar as 10 maiores')} ›</Text>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Investigar as 10 maiores')} ›</Text>
               </Pressable>
             ) : null}
             <Story r={r} />
@@ -233,7 +233,7 @@ function TokenMode({ initial }: { initial?: string }) {
           ) : null}
 
           <Pressable onPress={() => router.push({ pathname: '/token/[addr]', params: { addr: token } })} style={{ marginTop: S.l, alignSelf: 'flex-start' }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Abrir ficha completa do {s}', { s: r.info?.symbol ?? '' })} ›</Text>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Abrir ficha completa do {s}', { s: r.info?.symbol ?? '' })} ›</Text>
           </Pressable>
         </>
       ) : null}
@@ -361,7 +361,7 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
             }}
             style={{ marginTop: S.m, alignSelf: 'flex-start' }}
           >
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{following ? t('Ver ao vivo') : t('Seguir esta carteira ao vivo')} ›</Text>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{following ? t('Ver ao vivo') : t('Seguir esta carteira ao vivo')} ›</Text>
           </Pressable>
           <NoteText address={res.wallet} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: S.xs }}>
@@ -588,7 +588,7 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
       {err ? <Body color={C.red} style={{ marginTop: S.s }}>{err}</Body> : null}
       {followed ? (
         <Pressable onPress={onUnfollow} style={{ marginTop: S.m, alignSelf: 'flex-start' }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Deixar de seguir')}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Deixar de seguir')}</Text>
         </Pressable>
       ) : null}
     </View>

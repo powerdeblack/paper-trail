@@ -5,7 +5,7 @@ export const C = {
   ink: '#1B1A16',
   body: '#3D3A33',
   mute: '#6B655A',
-  red: '#C8372D',
+  red: '#B4463C',
   green: '#1E7A4C',
   gold: '#8A6A12',
   purple: '#6A4BC4',

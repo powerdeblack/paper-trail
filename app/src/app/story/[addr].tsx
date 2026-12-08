@@ -142,7 +142,7 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
 
       {op.movedOut > 0 ? (
         <Pressable onPress={() => safeOpen(walletUrl(net, wallet, op.address))} style={{ marginTop: S.s, marginLeft: 28 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t('Ver transferências de {s}', { s: op.symbol })} ›</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Ver transferências de {s}', { s: op.symbol })} ›</Text>
         </Pressable>
       ) : null}
       {stuck ? (
@@ -158,7 +158,7 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
       ) : null}
       {!op.verified ? (
         <Pressable onPress={() => safeOpen(walletUrl(net, wallet, op.address))} style={{ marginTop: S.s, marginLeft: 28 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t("Ver saldo e transferências no explorador")} ›</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t("Ver saldo e transferências no explorador")} ›</Text>
         </Pressable>
       ) : null}
     </View>

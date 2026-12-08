@@ -90,7 +90,7 @@ export function TapCard({ onPress, style, children, label }: { onPress: () => vo
   )
 }
 
-export function Link({ label, onPress, color = C.red, style }: { label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
+export function Link({ label, onPress, color = C.ink, style }: { label: string; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Tap onPress={onPress} accessibilityRole="link" hitSlop={8} style={[{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }, style]}>
       <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color, textDecorationLine: 'underline', textDecorationColor: color }}>{label} ›</Text>

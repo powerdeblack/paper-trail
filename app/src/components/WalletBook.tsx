@@ -274,7 +274,7 @@ export function WalletBook({ address }: { address: string }) {
       ))}
       {list.length > 4 ? (
         <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline' }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
         </Tap>
       ) : null}
       <Fine>

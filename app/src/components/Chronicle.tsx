@@ -205,7 +205,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
             ))}
             {c.link ? (
               <Tap onPress={() => openProject(c.link!.url)} accessibilityRole="link" style={{ marginTop: 2 }}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.red, textDecorationLine: 'underline' }}>{t('Ler a notícia')} ({c.link.label}) ↗</Text>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Ler a notícia')} ({c.link.label}) ↗</Text>
               </Tap>
             ) : null}
           </View>
@@ -213,7 +213,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
       ))}
       {list.length > 3 ? (
         <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.red }}>{all ? t('Mostrar menos') : t('Ler a história inteira ({n} capítulos)', { n: list.length })}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline' }}>{all ? t('Mostrar menos') : t('Ler a história inteira ({n} capítulos)', { n: list.length })}</Text>
         </Tap>
       ) : null}
       <Fine>{t('HISTÓRIA ESCRITA PELO PAPER TRAIL SÓ COM DADOS: ✓ FATO DA COINGECKO · ≈ CONTA NOSSA. A LEITURA DO ENREDO É UMA INTERPRETAÇÃO, NÃO UMA ACUSAÇÃO.')}</Fine>

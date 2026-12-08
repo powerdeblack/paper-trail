@@ -168,8 +168,8 @@ export default function Ficha() {
                 </Body> : null}
               {clues.map((c, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.red }}>{i + 1}</Text>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.ink }}>{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{c.title}</Text>

@@ -129,7 +129,7 @@ export default function Sell() {
         )}
 
         <Pressable onPress={() => safeOpen(`https://jup.ag/swap?sell=${encodeURIComponent(addr)}&buy=So11111111111111111111111111111111111111112`)} style={{ marginTop: S.l }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.red, textDecorationLine: 'underline' }}>{t("Prefere vender no site da Jupiter? Abrir")} ›</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t("Prefere vender no site da Jupiter? Abrir")} ›</Text>
         </Pressable>
         <Foot coingecko={false}>{t("O PAPER TRAIL NÃO GUARDA SUAS CHAVES · A CARTEIRA ASSINA · ROTA E PREÇO: JUPITER")}</Foot>
       </ScrollView>
