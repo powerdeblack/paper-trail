@@ -1516,6 +1516,9 @@ const en: Record<string, string> = {
   "Gerado em: {d}": "Generated on: {d}",
   "(ou antes)": "(or earlier)",
   "RESUMO": "SUMMARY",
-  "Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.": "Sources: CoinGecko API (trades and P&L) and the Solana blockchain (first entry). Check every transaction through its link. Per-sale result estimated from the average buy price. Not an official document or financial advice."
+  "Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.": "Sources: CoinGecko API (trades and P&L) and the Solana blockchain (first entry). Check every transaction through its link. Per-sale result estimated from the average buy price. Not an official document or financial advice.",
+  "GANHOU COM {s}": "MADE WITH {s}",
+  "PERDEU COM {s}": "LOST WITH {s}",
+  "{s} é usado como dinheiro para comprar e vender outros tokens, por isso entra e sai muitas vezes. O que importa é o resultado.": "{s} is used as money to buy and sell other tokens, so it goes in and out many times. What matters is the result."
 }
 export default en

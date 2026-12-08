@@ -1516,6 +1516,9 @@ const es: Record<string, string> = {
   "Gerado em: {d}": "Generado el: {d}",
   "(ou antes)": "(o antes)",
   "RESUMO": "RESUMEN",
-  "Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.": "Fuentes: CoinGecko API (operaciones y resultado) y blockchain Solana (primera entrada). Verifica cada transacción en su enlace. Resultado por venta estimado con el precio medio de compra. No es un documento oficial ni consejo financiero."
+  "Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.": "Fuentes: CoinGecko API (operaciones y resultado) y blockchain Solana (primera entrada). Verifica cada transacción en su enlace. Resultado por venta estimado con el precio medio de compra. No es un documento oficial ni consejo financiero.",
+  "GANHOU COM {s}": "GANÓ CON {s}",
+  "PERDEU COM {s}": "PERDIÓ CON {s}",
+  "{s} é usado como dinheiro para comprar e vender outros tokens, por isso entra e sai muitas vezes. O que importa é o resultado.": "{s} se usa como dinero para comprar y vender otros tokens, por eso entra y sale muchas veces. Lo que importa es el resultado."
 }
 export default es

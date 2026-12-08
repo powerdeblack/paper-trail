@@ -1,13 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Cover } from '../../components/Cover'
 import { Loading } from '../../components/Loading'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, Share, Text, View } from 'react-native'
 import { Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Foot, Mono } from '../../components/ui'
 import { clock, operation, price, qty, short, signedUsd, usdShort, when, type OpEvent, type Operation } from '../../lib/analysis'
-import { NETWORK_NAME, loadWallet, networkOf, useAsync, useEntry, type Entry } from '../../lib/data'
+import { NETWORK_NAME, loadWallet, networkOf, resolveSymbols, symbolOf, useAsync, useEntry, type Entry } from '../../lib/data'
 import { C, F, S, TS } from '../../theme'
 import { loc, t, tp } from '../../lib/i18n'
 import { safeOpen, txUrl, walletUrl } from '../../lib/links'
@@ -73,11 +73,18 @@ export default function Story() {
   const [sel, setSel] = useState(0)
   const op = ops[Math.min(sel, ops.length - 1)]
   const stats: any[] = w.data?.pnl?.token_stats ?? []
+  // Nomes dos tokens que só aparecem nas trocas (fora da lista de resultados).
+  const [, setNames] = useState(0)
+  useEffect(() => {
+    const tr: any[] = w.data?.trades ?? []
+    if (!tr.length) return
+    resolveSymbols(net, tr.flatMap((x) => [attr(x).from_token_address, attr(x).to_token_address])).then(() => setNames((k) => k + 1)).catch(() => {})
+  }, [w.data, net])
   // Nome e resultado de qualquer token da carteira, para contar para onde o dinheiro foi.
   const look = (a: string) => {
     const o = ops.find((x) => x.address === a)
     const st = stats.find((x) => x.address === a)
-    const sym = a === SOL_MINT || a === '11111111111111111111111111111111' ? 'SOL' : o?.symbol ?? st?.symbol ?? short(a)
+    const sym = a === SOL_MINT || a === '11111111111111111111111111111111' ? 'SOL' : o?.symbol ?? st?.symbol ?? symbolOf(net, a)
     // Token que usa nome de moeda grande sem ser ela (ex.: memecoin chamada USDC): mostra o endereço junto.
     const fake = /^(USDC|USDT|SOL|WSOL|USD1)$/i.test(sym) && !BASE.has(a)
     const res = o ? o.realized + (o.verified ? o.unrealized ?? 0 : 0) : st ? num(st.realized_pnl_usd) + num(st.unrealized_pnl_usd) : null
@@ -165,14 +172,13 @@ function OpView({ op, wallet, net, trades, look }: { op: Operation; wallet: stri
   const paid = first ? (first.paidUsd ? usdShort(first.paidUsd) : first.paidSol ? `${first.paidSol.toLocaleString(loc(), { maximumFractionDigits: 3 })} SOL` : null) : null
   return (
     <View style={{ marginTop: S.xl }}>
-      <Text style={{ fontFamily: F.serifSemi, fontSize: 19, lineHeight: 26, color: C.ink }}>{story}</Text>
-
-      {/* Três números, mesma régua */}
-      <View style={{ flexDirection: 'row', marginTop: S.m, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
-        <Cell label={t('COMPROU') + ' · US$'} value={buyIn >= 0.01 ? usdShort(buyIn) : '—'} />
-        <Cell label={t('VENDEU') + ' · US$'} value={op.sellUsd >= 0.01 ? usdShort(op.sellUsd) : '—'} border />
-        <Cell label={(result >= 0 ? t('GANHOU') : t('PERDEU')) + ' · US$'} value={usdShort(Math.abs(result))} color={result >= 0 ? C.green : C.red} border />
-      </View>
+      {/* Um número só: o resultado. A frase explica de onde ele vem. */}
+      <Mono size={TS.label} bold color={C.ink} style={{ letterSpacing: 1.2 }}>{result >= 0 ? t('GANHOU COM {s}', { s }) : t('PERDEU COM {s}', { s })}</Mono>
+      <Text style={{ fontFamily: F.serif, fontSize: 40, lineHeight: 46, color: result >= 0 ? C.green : C.red, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{signedUsd(result)}</Text>
+      <Body style={{ marginTop: S.xs }}>{story}</Body>
+      {BASE.has(op.address) ? (
+        <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>{t('{s} é usado como dinheiro para comprar e vender outros tokens, por isso entra e sai muitas vezes. O que importa é o resultado.', { s })}</Body>
+      ) : null}
 
       {/* Roteiro: do mais antigo ao agora */}
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xl, letterSpacing: 1.2 }}>{t('PASSO A PASSO')}</Mono>
@@ -210,7 +216,7 @@ function OpView({ op, wallet, net, trades, look }: { op: Operation; wallet: stri
             title={t(e.kind === 'buy' ? 'Comprou {q} {s} por {v}' : 'Vendeu {q} {s} por {v}', { q: qty(e.amount), s, v: usdShort(e.usd) })}
             body={
               (e.count && e.count > 1
-                ? tp(e.count, 'em 1 vez', 'em {n} vezes') + (e.end ? ' ' + t('entre {a} e {b}', { a: clock(e.at), b: clock(e.end) }) : '')
+                ? tp(e.count, 'em 1 vez', 'em {n} vezes') + (e.end ? ' ' + (clock(e.at) === clock(e.end) ? t('às {a}', { a: clock(e.at) }) : t('entre {a} e {b}', { a: clock(e.at), b: clock(e.end) })) : '')
                 : t('às {a}', { a: clock(e.at) })) +
               ' · ' + t(e.count && e.count > 1 ? 'preço médio {p}' : 'a {p}', { p: price(e.price) })
             }
@@ -282,15 +288,6 @@ function OpView({ op, wallet, net, trades, look }: { op: Operation; wallet: stri
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t("Ver saldo e transferências no explorador")} ›</Text>
         </Pressable>
       ) : null}
-    </View>
-  )
-}
-
-function Cell({ label, value, color, border }: { label: string; value: string; color?: string; border?: boolean }) {
-  return (
-    <View style={{ flex: 1, paddingVertical: S.s + 2, paddingHorizontal: S.s, borderLeftWidth: border ? 1 : 0, borderLeftColor: C.line }}>
-      <Mono size={9.5}>{label}</Mono>
-      <Text style={{ fontFamily: F.serif, fontSize: 17, color: color ?? C.ink, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{value.replace(/^US\$\s?/, '')}</Text>
     </View>
   )
 }

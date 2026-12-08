@@ -1421,4 +1421,7 @@ T2 = [
 ('(ou antes)', '(or earlier)', '(o antes)'),
 ('RESUMO', 'SUMMARY', 'RESUMEN'),
 ('Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.', 'Sources: CoinGecko API (trades and P&L) and the Solana blockchain (first entry). Check every transaction through its link. Per-sale result estimated from the average buy price. Not an official document or financial advice.', 'Fuentes: CoinGecko API (operaciones y resultado) y blockchain Solana (primera entrada). Verifica cada transacción en su enlace. Resultado por venta estimado con el precio medio de compra. No es un documento oficial ni consejo financiero.'),
+('GANHOU COM {s}', 'MADE WITH {s}', 'GANÓ CON {s}'),
+('PERDEU COM {s}', 'LOST WITH {s}', 'PERDIÓ CON {s}'),
+('{s} é usado como dinheiro para comprar e vender outros tokens, por isso entra e sai muitas vezes. O que importa é o resultado.', '{s} is used as money to buy and sell other tokens, so it goes in and out many times. What matters is the result.', '{s} se usa como dinero para comprar y vender otros tokens, por eso entra y sale muchas veces. Lo que importa es el resultado.'),
 ]
