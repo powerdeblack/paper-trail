@@ -1498,6 +1498,24 @@ const es: Record<string, string> = {
   "Vendeu 1 vez": "Vendió 1 vez",
   "Vendeu {n} vezes": "Vendió {n} veces",
   "em 1 vez": "en 1 vez",
-  "em {n} vezes": "en {n} veces"
+  "em {n} vezes": "en {n} veces",
+  "Gerar comprovante": "Generar comprobante",
+  "DATAS, VALORES E LINKS DE CADA TRANSAÇÃO": "FECHAS, VALORES Y ENLACES DE CADA TRANSACCIÓN",
+  "→ Recebeu em {v}. Nenhuma compra logo depois.": "→ Recibió en {v}. Ninguna compra justo después.",
+  "← Pagou com {v}.": "← Pagó con {v}.",
+  "→ O dinheiro foi para {s}: {v} em {d}": "→ El dinero fue a {s}: {v} el {d}",
+  "← O dinheiro veio da venda de {s} ({v})": "← El dinero vino de vender {s} ({v})",
+  "Em {s} ganhou {v}": "En {s} ganó {v}",
+  "Em {s} perdeu {v}": "En {s} perdió {v}",
+  "ver na blockchain": "ver en la blockchain",
+  "(+{n} transações)": "(+{n} transacciones)",
+  "COMPROVANTE DE MOVIMENTAÇÕES · PAPER TRAIL": "COMPROBANTE DE MOVIMIENTOS · PAPER TRAIL",
+  "Carteira: {w}": "Billetera: {w}",
+  "Token: {s} · {a}": "Token: {s} · {a}",
+  "Rede: {r}": "Red: {r}",
+  "Gerado em: {d}": "Generado el: {d}",
+  "(ou antes)": "(o antes)",
+  "RESUMO": "RESUMEN",
+  "Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.": "Fuentes: CoinGecko API (operaciones y resultado) y blockchain Solana (primera entrada). Verifica cada transacción en su enlace. Resultado por venta estimado con el precio medio de compra. No es un documento oficial ni consejo financiero."
 }
 export default es

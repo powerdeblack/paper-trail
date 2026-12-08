@@ -1,19 +1,55 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Cover } from '../../components/Cover'
 import { Loading } from '../../components/Loading'
-import { useMemo, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { useMemo, useState, type ReactNode } from 'react'
+import { ScrollView, Share, Text, View } from 'react-native'
 import { Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Foot, Mono } from '../../components/ui'
-import { clock, operation, price, qty, short, signedUsd, usdShort, type Operation } from '../../lib/analysis'
-import { NETWORK_NAME, loadWallet, networkOf, useAsync, useEntry } from '../../lib/data'
+import { clock, operation, price, qty, short, signedUsd, usdShort, when, type OpEvent, type Operation } from '../../lib/analysis'
+import { NETWORK_NAME, loadWallet, networkOf, useAsync, useEntry, type Entry } from '../../lib/data'
 import { C, F, S, TS } from '../../theme'
 import { loc, t, tp } from '../../lib/i18n'
-import { safeOpen, walletUrl } from '../../lib/links'
+import { safeOpen, txUrl, walletUrl } from '../../lib/links'
 
 const num = (x: any) => parseFloat(x ?? '0') || 0
 const n = num
+const SOL_MINT = 'So11111111111111111111111111111111111111112'
+const DAY3 = 3 * 86400e3
+/** Um salto do dinheiro: a negociação que veio logo antes ou logo depois, em outro token. */
+type Hop = { addr: string; usd: number; at: string }
+const attr = (x: any) => x?.attributes ?? x
+/** Uma transação pode ter várias pernas (USDC → SOL → token). Juntamos as pernas para achar o que entrou e o que saiu de verdade. */
+type Tx = { hash: string; at: string; usd: number; ins: string[]; outs: string[] }
+function txsOf(trades: any[]): Tx[] {
+  const m = new Map<string, any[]>()
+  for (const x of trades) { const a = attr(x); if (!a?.tx_hash) continue; m.set(a.tx_hash, [...(m.get(a.tx_hash) ?? []), a]) }
+  return [...m].map(([hash, ls]) => {
+    const from = new Set<string>(ls.map((a) => a.from_token_address)), to = new Set<string>(ls.map((a) => a.to_token_address))
+    return { hash, at: ls[0].block_timestamp, usd: Math.max(...ls.map((a) => num(a.volume_in_usd))), ins: [...from].filter((x) => !to.has(x)), outs: [...to].filter((x) => !from.has(x)) }
+  }).sort((x, y) => x.at.localeCompare(y.at))
+}
+/** A moeda real do outro lado: o que a venda virou no fim da rota, ou com o que a compra foi paga no começo dela. */
+function realVia(all: Tx[], e: OpEvent, self: string) {
+  const mine = all.filter((x) => e.txs.includes(x.hash))
+  const side = mine.flatMap((x) => (e.kind === 'sell' ? x.outs : x.ins)).filter((x) => x !== self)
+  return side[0] ?? e.via
+}
+/** Para onde foi (depois de vender) ou de onde veio (antes de comprar), em até 3 dias. */
+const BASE = new Set([SOL_MINT, '11111111111111111111111111111111', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB'])
+function hopOf(all: Tx[], e: OpEvent, self: string): Hop | null {
+  const via = realVia(all, e, self)
+  // Troca direta por outro token (não SOL nem dólar): o salto é a própria troca.
+  if (!BASE.has(via)) return { addr: via, usd: e.usd, at: e.end ?? e.at }
+  if (e.kind === 'sell') {
+    const t0 = Date.parse(e.end ?? e.at)
+    const x = all.find((x) => !e.txs.includes(x.hash) && x.ins.includes(via) && Date.parse(x.at) > t0 && Date.parse(x.at) - t0 < DAY3 && x.outs.some((o) => o !== self && o !== via))
+    return x ? { addr: x.outs.find((o) => o !== self && o !== via)!, usd: x.usd, at: x.at } : null
+  }
+  const t0 = Date.parse(e.at)
+  const x = [...all].reverse().find((x) => !e.txs.includes(x.hash) && x.outs.includes(via) && Date.parse(x.at) < t0 && t0 - Date.parse(x.at) < DAY3 && x.ins.some((o) => o !== self && o !== via))
+  return x ? { addr: x.ins.find((o) => o !== self && o !== via)!, usd: x.usd, at: x.at } : null
+}
 
 export default function Story() {
   const { addr } = useLocalSearchParams<{ addr: string }>()
@@ -36,6 +72,17 @@ export default function Story() {
   }, [w.data])
   const [sel, setSel] = useState(0)
   const op = ops[Math.min(sel, ops.length - 1)]
+  const stats: any[] = w.data?.pnl?.token_stats ?? []
+  // Nome e resultado de qualquer token da carteira, para contar para onde o dinheiro foi.
+  const look = (a: string) => {
+    const o = ops.find((x) => x.address === a)
+    const st = stats.find((x) => x.address === a)
+    const sym = a === SOL_MINT || a === '11111111111111111111111111111111' ? 'SOL' : o?.symbol ?? st?.symbol ?? short(a)
+    // Token que usa nome de moeda grande sem ser ela (ex.: memecoin chamada USDC): mostra o endereço junto.
+    const fake = /^(USDC|USDT|SOL|WSOL|USD1)$/i.test(sym) && !BASE.has(a)
+    const res = o ? o.realized + (o.verified ? o.unrealized ?? 0 : 0) : st ? num(st.realized_pnl_usd) + num(st.unrealized_pnl_usd) : null
+    return { sym: fake ? `${sym} (${short(a)})` : sym, res, pick: o ? () => setSel(ops.indexOf(o)) : undefined }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
@@ -68,7 +115,7 @@ export default function Story() {
           </ScrollView>
         ) : null}
 
-        {op ? <OpView op={op} wallet={addr} net={net} /> : null}
+        {op ? <OpView op={op} wallet={addr} net={net} trades={w.data?.trades ?? []} look={look} /> : null}
         <Foot>{t("DADOS: COINGECKO · DATAS EXATAS SÓ DOS ÚLTIMOS 7 DIAS · RESULTADO POR VENDA É ESTIMADO PELO PREÇO MÉDIO DE COMPRA")}</Foot>
       </ScrollView>
     </View>
@@ -76,7 +123,8 @@ export default function Story() {
 }
 
 
-function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: string }) {
+type Look = (a: string) => { sym: string; res: number | null; pick?: () => void }
+function OpView({ op, wallet, net, trades, look }: { op: Operation; wallet: string; net: string; trades: any[]; look: Look }) {
   const result = op.realized + (op.verified ? op.unrealized ?? 0 : 0)
   const stuck = op.verified && op.held > 0 && op.unrealized != null && op.unrealized < -0.005
   const dated = op.events.slice(-10)
@@ -139,6 +187,7 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
                 : (first.usd != null ? t('Valiam {v} naquele dia.', { v: usdShort(first.usd) }) + ' ' : '') + t('Airdrop, transferência de outra carteira ou recompensa.')
             }
             dot={first.kind === 'buy' ? C.ink : C.purple}
+            extra={<TxLink net={net} txs={[first.sig]} />}
           />
         ) : net === 'solana' && op.address !== 'So11111111111111111111111111111111111111112' && !ent.done ? (
           <Node date={t('PRIMEIRA ENTRADA')} title={t('Procurando na blockchain…')} dot={C.line} />
@@ -169,6 +218,10 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
             rightColor={(e.realized ?? 0) >= 0 ? C.green : C.red}
             rightLabel={(e.realized ?? 0) >= 0 ? t('GANHOU') : t('PERDEU')}
             dot={e.kind === 'buy' ? C.ink : C.gold}
+            extra={<>
+              <Flow e={e} self={op.address} trades={trades} look={look} />
+              <TxLink net={net} txs={e.txs} />
+            </>}
           />
         ))}
         <Node
@@ -199,6 +252,14 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
           dot={stuck ? C.red : op.verified ? C.green : C.gold}
         />
       </View>
+
+      <Pressable
+        onPress={() => Share.share({ message: proof(op, wallet, net, first, trades, look, buyIn, result) }).catch(() => {})}
+        accessibilityRole="button"
+        style={{ marginTop: S.l, borderWidth: 1, borderColor: C.ink, borderRadius: 12, paddingVertical: S.m, alignItems: 'center' }}>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{t('Gerar comprovante')}</Text>
+        <Mono size={9.5} style={{ marginTop: 2 }}>{t('DATAS, VALORES E LINKS DE CADA TRANSAÇÃO')}</Mono>
+      </Pressable>
 
       {op.movedOut > 0 ? (
         <Pressable onPress={() => safeOpen(walletUrl(net, wallet, op.address))} style={{ marginTop: S.s, marginLeft: 28 }}>
@@ -234,7 +295,7 @@ function Cell({ label, value, color, border }: { label: string; value: string; c
   )
 }
 
-function Node(p: { date: string; title: string; body?: string; tag?: string; tagColor?: string; right?: string; rightColor?: string; rightLabel?: string; dot: string; last?: boolean }) {
+function Node(p: { extra?: ReactNode; date: string; title: string; body?: string; tag?: string; tagColor?: string; right?: string; rightColor?: string; rightLabel?: string; dot: string; last?: boolean }) {
   return (
     <View style={{ flexDirection: 'row' }}>
       <View style={{ width: 20, alignItems: 'center' }}>
@@ -249,6 +310,7 @@ function Node(p: { date: string; title: string; body?: string; tag?: string; tag
           </View>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink, marginTop: 2 }}>{p.title}</Text>
           {p.body ? <Body size={TS.small} color={C.mute}>{p.body}</Body> : null}
+          {p.extra}
         </View>
         {p.right ? (
           <View style={{ alignItems: 'flex-end' }}>
@@ -259,4 +321,87 @@ function Node(p: { date: string; title: string; body?: string; tag?: string; tag
       </View>
     </View>
   )
+}
+
+/** Para onde o dinheiro foi depois de uma venda, ou de onde veio antes de uma compra. */
+function Flow({ e, self, trades, look }: { e: OpEvent; self: string; trades: any[]; look: Look }) {
+  const all = useMemo(() => txsOf(trades), [trades])
+  if (!e.via) return null
+  const via = look(realVia(all, e, self)).sym
+  const hop = hopOf(all, e, self)
+  if (!hop) {
+    return <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute, marginTop: 4 }}>{e.kind === 'sell' ? t('→ Recebeu em {v}. Nenhuma compra logo depois.', { v: via }) : t('← Pagou com {v}.', { v: via })}</Text>
+  }
+  const d = look(hop.addr)
+  const res = d.res
+  const txt = e.kind === 'sell'
+    ? t('→ O dinheiro foi para {s}: {v} em {d}', { s: d.sym, v: usdShort(hop.usd), d: when(hop.at) })
+    : t('← O dinheiro veio da venda de {s} ({v})', { s: d.sym, v: usdShort(hop.usd) })
+  return (
+    <Pressable onPress={d.pick} disabled={!d.pick} style={{ marginTop: 6, borderLeftWidth: 2, borderLeftColor: C.line, paddingLeft: S.s }}>
+      <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink }}>{txt}</Text>
+      {res != null && Math.abs(res) >= 0.01 ? (
+        <Text style={{ fontFamily: F.monoBold, fontSize: 12, color: res >= 0 ? C.green : C.red, marginTop: 1 }}>
+          {(res >= 0 ? t('Em {s} ganhou {v}', { s: d.sym, v: usdShort(res) }) : t('Em {s} perdeu {v}', { s: d.sym, v: usdShort(-res) })) + (d.pick ? ' ›' : '')}
+        </Text>
+      ) : null}
+    </Pressable>
+  )
+}
+
+function TxLink({ net, txs }: { net: string; txs: string[] }) {
+  const u = txs[0] ? txUrl(net, txs[0]) : null
+  if (!u) return null
+  return (
+    <Pressable onPress={() => safeOpen(u)} accessibilityRole="link" style={{ marginTop: 4, alignSelf: 'flex-start' }}>
+      <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: C.ink, textDecorationLine: 'underline' }}>
+        {t('ver na blockchain')} {short(txs[0])} ↗{txs.length > 1 ? ' ' + t('(+{n} transações)', { n: txs.length - 1 }) : ''}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** Texto do comprovante: cada passo com data, valor e link da transação, para conferir fora do app. */
+function proof(op: Operation, wallet: string, net: string, first: Entry | null, trades: any[], look: Look, buyIn: number, result: number) {
+  const L: string[] = []
+  const dt = (iso: string) => new Date(iso).toLocaleString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const s = op.symbol
+  const all = txsOf(trades)
+  L.push(t('COMPROVANTE DE MOVIMENTAÇÕES · PAPER TRAIL'))
+  L.push(t('Carteira: {w}', { w: wallet }))
+  L.push(t('Token: {s} · {a}', { s, a: op.address }))
+  L.push(t('Rede: {r}', { r: NETWORK_NAME[net as keyof typeof NETWORK_NAME] ?? net }))
+  L.push(t('Gerado em: {d}', { d: dt(new Date().toISOString()) }))
+  L.push('')
+  let i = 1
+  if (first) {
+    L.push(`${i++}. ${dt(new Date(first.at * 1000).toISOString())} · ${t('PRIMEIRA ENTRADA')}${first.partial ? ' ' + t('(ou antes)') : ''}`)
+    L.push('   ' + (first.kind === 'buy' ? t('Comprou {q} {s}', { q: qty(first.amount), s }) : t('Recebeu {q} {s} sem comprar', { q: qty(first.amount), s }))
+      + (first.paidUsd ? ' · ' + t('Pagou {v}', { v: usdShort(first.paidUsd) }) : first.paidSol ? ' · ' + t('Pagou {v}', { v: first.paidSol.toLocaleString(loc(), { maximumFractionDigits: 3 }) + ' SOL' }) : '')
+      + (first.usd != null ? ' · ' + t('valiam {v} naquele dia', { v: usdShort(first.usd) }) : ''))
+    const u = txUrl(net, first.sig); if (u) L.push('   ' + u)
+  }
+  if (op.undatedBuys || op.undatedSells) {
+    L.push(`${i++}. ${t('SEM DATA')} · ` + [op.undatedBuys ? tp(op.undatedBuys, 'Comprou 1 vez', 'Comprou {n} vezes') : '', op.undatedSells ? tp(op.undatedSells, 'Vendeu 1 vez', 'Vendeu {n} vezes') : ''].filter(Boolean).join(' · '))
+  }
+  for (const e of op.events) {
+    L.push(`${i++}. ${dt(e.at)}${e.end ? ' – ' + clock(e.end) : ''} · ` + t(e.kind === 'buy' ? 'Comprou {q} {s} por {v}' : 'Vendeu {q} {s} por {v}', { q: qty(e.amount), s, v: usdShort(e.usd) })
+      + ' · ' + t('a {p}', { p: price(e.price) }) + (e.realized != null && Math.abs(e.realized) >= 0.01 ? ' · ' + (e.realized >= 0 ? t('GANHOU') : t('PERDEU')) + ' ' + usdShort(Math.abs(e.realized)) : ''))
+    if (e.via) {
+      const hop = hopOf(all, e, op.address)
+      if (hop) {
+        const d = look(hop.addr)
+        L.push('   ' + (e.kind === 'sell' ? t('→ O dinheiro foi para {s}: {v} em {d}', { s: d.sym, v: usdShort(hop.usd), d: when(hop.at) }) : t('← O dinheiro veio da venda de {s} ({v})', { s: d.sym, v: usdShort(hop.usd) }))
+          + (d.res != null && Math.abs(d.res) >= 0.01 ? ' · ' + (d.res >= 0 ? t('Em {s} ganhou {v}', { s: d.sym, v: usdShort(d.res) }) : t('Em {s} perdeu {v}', { s: d.sym, v: usdShort(-d.res) })) : ''))
+      }
+    }
+    for (const h of e.txs.slice(0, 5)) { const u = txUrl(net, h); if (u) L.push('   ' + u) }
+    if (e.txs.length > 5) L.push('   ' + t('(+{n} transações)', { n: e.txs.length - 5 }))
+  }
+  L.push('')
+  L.push(t('RESUMO') + ` · ${t('COMPROU')} ${buyIn >= 0.01 ? usdShort(buyIn) : '—'} · ${t('VENDEU')} ${op.sellUsd >= 0.01 ? usdShort(op.sellUsd) : '—'} · ${result >= 0 ? t('GANHOU') : t('PERDEU')} ${usdShort(Math.abs(result))}`)
+  if (op.verified) L.push(op.held > 0 ? t('Ainda tem {q} {s}', { q: qty(op.held), s }) : t('Não tem mais {s}', { s }))
+  L.push('')
+  L.push(t('Fontes: CoinGecko API (negociações e resultado) e blockchain Solana (primeira entrada). Confira cada transação pelo link. Resultado por venda estimado pelo preço médio de compra. Não é documento oficial nem conselho financeiro.'))
+  return L.join('\n')
 }

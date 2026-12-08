@@ -163,7 +163,7 @@ export function usdShort(v: number) {
 export type { TokenReport }
 
 // ---------- Operação: roteiro de compras e vendas de um token por uma carteira ----------
-export type OpEvent = { at: string; end?: string; kind: 'buy' | 'sell'; usd: number; amount: number; price: number; realized?: number; count?: number }
+export type OpEvent = { at: string; end?: string; kind: 'buy' | 'sell'; usd: number; amount: number; price: number; realized?: number; count?: number; txs: string[]; via: string }
 export type Operation = {
   symbol: string
   name: string
@@ -195,11 +195,11 @@ export function operation(s: PnlStat, trades: any[] = [], bal?: { amount: number
   for (const t of trades) {
     const a = t.attributes ?? t
     if (a.to_token_address === s.address) {
-      events.push({ at: a.block_timestamp, kind: 'buy', usd: num(a.volume_in_usd), amount: num(a.to_token_amount), price: num(a.price_to_in_usd) })
+      events.push({ at: a.block_timestamp, kind: 'buy', usd: num(a.volume_in_usd), amount: num(a.to_token_amount), price: num(a.price_to_in_usd), txs: a.tx_hash ? [a.tx_hash] : [], via: a.from_token_address ?? '' })
     } else if (a.from_token_address === s.address) {
       const amount = num(a.from_token_amount)
       const price = num(a.price_from_in_usd)
-      events.push({ at: a.block_timestamp, kind: 'sell', usd: num(a.volume_in_usd), amount, price, realized: avgBuy ? (price - avgBuy) * amount : undefined })
+      events.push({ at: a.block_timestamp, kind: 'sell', usd: num(a.volume_in_usd), amount, price, realized: avgBuy ? (price - avgBuy) * amount : undefined, txs: a.tx_hash ? [a.tx_hash] : [], via: a.to_token_address ?? '' })
     }
   }
   events.sort((x, y) => x.at.localeCompare(y.at))
@@ -265,8 +265,9 @@ function groupEvents(ev: OpEvent[]): OpEvent[] {
       g.usd += e.usd
       g.price = (g.price * g.amount + e.price * e.amount) / (g.amount + e.amount || 1)
       g.amount += e.amount
+      g.txs = [...g.txs, ...e.txs]
       if (e.realized != null) g.realized = (g.realized ?? 0) + e.realized
-    } else out.push({ ...e })
+    } else out.push({ ...e, txs: [...e.txs] })
   }
   return out
 }
