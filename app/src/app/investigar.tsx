@@ -85,9 +85,9 @@ export default function Investigar() {
           <Card style={{ marginTop: S.m }}>
             <Mono size={TS.label} color={C.ink} bold>{t('JUNTAS, NESTE TOKEN')}</Mono>
             <View style={{ flexDirection: 'row', marginTop: S.s }}>
-              <Stat label={`${FATO} ${t('COMPRARAM')}`} value={usdShort(bought)} />
-              <Stat label={`${FATO} ${t('VENDERAM')}`} value={usdShort(sold)} />
-              <Stat label={`${FATO} ${t('RESULTADO')}`} value={signed(result)} color={result >= 0 ? C.green : C.red} />
+              <Stat label={`${t('COMPRARAM')}`} value={usdShort(bought)} />
+              <Stat label={`${t('VENDERAM')}`} value={usdShort(sold)} />
+              <Stat label={`${t('RESULTADO')}`} value={signed(result)} color={result >= 0 ? C.green : C.red} />
             </View>
             <Body size={12.5} style={{ marginTop: S.s }}>
               {t('{a} de {b} ainda seguram o token', { a: stillIn, b: done.length })}
@@ -143,7 +143,7 @@ function WalletCard({ w, i, row, dev, b0, k }: { w: string; i: number; row?: Wal
       <NoteText address={w} />
       {x && it && !notPerson(k) && w !== dev ? (
         <View style={{ flexDirection: 'row', gap: S.s, marginTop: S.s, alignItems: 'baseline' }}>
-          <Mono size={TS.label} color={C.ink} bold>{CALC} {t('PADRÃO')}</Mono>
+          <Mono size={TS.label} color={C.ink} bold>{t('PADRÃO')}</Mono>
           <Text style={{ flex: 1, fontFamily: F.sansSemi, fontSize: 14, color: C.ink }}>{pattern(x, it, b0.includes(w))}</Text>
         </View>
       ) : null}
@@ -171,7 +171,7 @@ function WalletCard({ w, i, row, dev, b0, k }: { w: string; i: number; row?: Wal
               {t('negociou {n} tokens · realizou {r} · em aberto {u}', { n: x.overall.tokens.toLocaleString(loc()), r: signed(x.overall.realized), u: signed(x.overall.unrealized) })}
             </Body>
           ) : null}
-          <Mono size={9.5} style={{ marginTop: 2 }}>{FATO} {t('PNL E NEGOCIAÇÕES DA COINGECKO')} · {CALC} {t('PAPÉIS DO PAPER TRAIL')}</Mono>
+          <Mono size={9.5} style={{ marginTop: 2 }}>{t('PNL E NEGOCIAÇÕES DA COINGECKO')} · {t('PAPÉIS DO PAPER TRAIL')}</Mono>
         </>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: S.l, marginTop: S.xs }}>

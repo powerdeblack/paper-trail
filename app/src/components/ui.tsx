@@ -57,7 +57,7 @@ export function Button({ label, onPress, dark = true, flex }: { label: string; o
       accessibilityRole="button"
       style={({ pressed }) => [
         s.btn,
-        dark ? { backgroundColor: C.ink } : { borderWidth: 1.5, borderColor: C.ink },
+        dark ? { backgroundColor: C.ink } : { borderWidth: 1, borderColor: C.ink },
         flex && { flex: 1 },
         pressed && { opacity: 0.8 },
       ]}
@@ -69,7 +69,7 @@ export function Button({ label, onPress, dark = true, flex }: { label: string; o
 
 /**
  * Regra do que é tocável (vale para o app todo):
- * - cartão que abre algo: em relevo (borda grossa embaixo e à direita) e afunda ao tocar;
+ * - cartão que abre algo: termina em › e clareia ao tocar;
  * - linha de lista: termina em ›;
  * - link: vermelho, sublinhado, termina em ›;
  * - tudo responde ao toque (ondulação do Android e leve escurecida).
@@ -123,13 +123,9 @@ export function Note({ children }: { children: React.ReactNode }) {
 /** Origem de cada número: ✓ veio pronto da CoinGecko; ≈ o Paper Trail calculou a partir dela. */
 export const FATO = '✓'
 export const CALC = '≈'
-export function Legend({ style }: { style?: ViewStyle }) {
-  return (
-    <View style={[{ flexDirection: 'row', gap: 14, marginTop: 6 }, style]}>
-      <Mono size={9.5}><Text style={{ color: C.green }}>✓</Text> {t("DADO DA COINGECKO")}</Mono>
-      <Mono size={9.5}><Text style={{ color: C.ink }}>≈</Text> {t("CALCULADO PELO PAPER TRAIL")}</Mono>
-    </View>
-  )
+/** Legenda de origem: retirada da tela (a nota do fim da página já diz de onde vem cada número). */
+export function Legend(_: { style?: ViewStyle }) {
+  return null
 }
 
 /** Rodapé da tela. Onde há dado da CoinGecko, leva o crédito com link (guia de atribuição da CoinGecko). */
@@ -145,6 +141,8 @@ export function Foot({ children, coingecko = true }: { children: string; coingec
 /** Nota de método (de onde vem o dado, como foi calculado): recolhida num "ⓘ" para não poluir a tela. */
 export function Fine({ children, center, label }: { children: React.ReactNode; center?: boolean; label?: string }) {
   const [open, setOpen] = useState(false)
+  // Só a nota do fim da página aparece: as notas dentro dos cartões poluíam a leitura.
+  if (!center) return null
   return (
     <View style={{ marginTop: 6, alignItems: center ? 'center' : 'flex-start' }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}>
@@ -167,8 +165,8 @@ export function CoinGeckoCredit() {
 const s = StyleSheet.create({
   sec: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 26, marginBottom: 10, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.ink },
   btn: { height: 48, borderRadius: 999, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  // Cartão com jeito de desenho: contorno de tinta e uma "sombra chapada" (borda mais grossa embaixo e à direita).
-  card: { backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14 },
-  raised: { borderColor: C.ink, borderWidth: 1.5, borderRightWidth: 4, borderBottomWidth: 4 },
-  sunk: { borderRightWidth: 1.5, borderBottomWidth: 1.5, transform: [{ translateX: 2.5 }, { translateY: 2.5 }] },
+  // Cartão chapado: fundo branco e uma borda fina, sem sombra.
+  card: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 },
+  raised: { borderColor: C.line, borderWidth: 1 },
+  sunk: { opacity: 0.75 },
 })

@@ -59,7 +59,7 @@ export default function Story() {
               const res = o.realized + (o.verified ? o.unrealized ?? 0 : 0)
               return (
                 <Pressable key={o.address} onPress={() => setSel(i)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                  style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                  style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                   <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: on ? C.paper : C.ink }}>{o.symbol}</Text>
                   <Text style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.paper : res >= 0 ? C.green : C.red }}>{signedUsd(res)}</Text>
                 </Pressable>
@@ -85,9 +85,9 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
     <View style={{ marginTop: S.xl }}>
       {/* Resumo: três números, mesma régua */}
       <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Cell label={`${FATO} ${t('COLOCOU · US$')}`} value={amountShort(op.buyUsd)} />
-        <Cell label={`${FATO} ${t('TIROU · US$')}`} value={amountShort(op.sellUsd)} border />
-        <Cell label={op.verified ? `${CALC} ${t('RESULTADO · US$')}` : `${FATO} ${t('LUCRO NAS VENDAS')}`} value={(result < 0 ? '−' : '+') + amountShort(result)} color={result >= 0 ? C.green : C.red} border />
+        <Cell label={`${t('COLOCOU · US$')}`} value={amountShort(op.buyUsd)} />
+        <Cell label={`${t('TIROU · US$')}`} value={amountShort(op.sellUsd)} border />
+        <Cell label={op.verified ? `${t('RESULTADO · US$')}` : `${t('LUCRO NAS VENDAS')}`} value={(result < 0 ? '−' : '+') + amountShort(result)} color={result >= 0 ? C.green : C.red} border />
       </View>
       <Legend />
 
@@ -113,7 +113,7 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
             body={t(e.count ? 'preço médio {p}' : 'a {p}', { p: price(e.price) })}
             right={e.realized != null && Math.abs(e.realized) >= 0.01 ? signedUsd(e.realized) : undefined}
             rightColor={(e.realized ?? 0) >= 0 ? C.green : C.red}
-            rightLabel={`${CALC} ${t('REALIZOU')}`}
+            rightLabel={`${t('REALIZOU')}`}
             dot={e.kind === 'buy' ? C.ink : C.gold}
           />
         ))}

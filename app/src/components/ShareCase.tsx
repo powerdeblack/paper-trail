@@ -71,7 +71,7 @@ export function ShareCase({ card, custom, visible, onClose }: { card?: CaseCard;
               <Tap onPress={() => send(true)} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: S.s, paddingVertical: 14, borderRadius: 14, backgroundColor: C.paper }}>
                 {busy ? <ActivityIndicator color={C.ink} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>𝕏  {t('Postar no X com a imagem')}</Text>}
               </Tap>
-              <Tap onPress={() => send(false)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.paper }}>
+              <Tap onPress={() => send(false)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: C.paper }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Outros apps')}</Text>
               </Tap>
             </>

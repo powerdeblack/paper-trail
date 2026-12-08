@@ -18,7 +18,7 @@ const SRC = {
 export function Cover({ name, top = 0 }: { name: keyof typeof SRC; top?: number }) {
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants"
-      style={{ marginTop: top, marginBottom: 12, borderRadius: 20, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, overflow: 'hidden', backgroundColor: C.ink, aspectRatio: 3.2 }}>
+      style={{ marginTop: top, marginBottom: 12, borderRadius: 14, borderWidth: 1, borderColor: C.line, overflow: 'hidden', backgroundColor: C.ink, aspectRatio: 3.2 }}>
       <Image source={SRC[name]} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
     </View>
   )

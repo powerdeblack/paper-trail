@@ -42,10 +42,10 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
           <Text style={{ flex: 1, fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{d.title}</Text>
         </View>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
-          <Text style={{ color: C.green }}>{FATO} </Text>
+          <Text style={{ color: C.green }}></Text>
           {d.fact}
         </Text>
-        <Mono size={9.5} style={{ marginTop: 2 }}>{CALC} {t('RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
+        <Mono size={9.5} style={{ marginTop: 2 }}>{t('RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
       </View>
       <View style={{ justifyContent: 'center' }}>
         <Chevron />
@@ -81,10 +81,10 @@ export function HotRow({ h, rank }: { h: Hot; rank: number }) {
           <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: up ? C.green : C.red }}>{up ? '▲' : '▼'} {Math.abs(h.price24).toLocaleString(loc(), { maximumFractionDigits: 0 })}%</Text>
         </View>
         <Mono size={10.5} style={{ marginTop: 2 }}>
-          {FATO} {t('valor {c} · giro 24 h {v} · liquidez {l}', { c: h.cap ? usdShort(h.cap) : '—', v: usdShort(h.vol24), l: usdShort(h.reserveUsd) })}
+          {t('valor {c} · giro 24 h {v} · liquidez {l}', { c: h.cap ? usdShort(h.cap) : '—', v: usdShort(h.vol24), l: usdShort(h.reserveUsd) })}
         </Mono>
         <Mono size={10.5}>
-          {FATO} {t('{b} compradores · {s} vendedores · {d}', { b: h.buyers24.toLocaleString(loc()), s: h.sellers24.toLocaleString(loc()), d: dexName(h.dex).toUpperCase() })}
+          {t('{b} compradores · {s} vendedores · {d}', { b: h.buyers24.toLocaleString(loc()), s: h.sellers24.toLocaleString(loc()), d: dexName(h.dex).toUpperCase() })}
         </Mono>
         {tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: 4 }}>

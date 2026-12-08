@@ -56,9 +56,9 @@ export function Narratives({ onPick }: { onPick: (id: string) => void }) {
   const P = PHASE()
   const L = LABEL()
   return (
-    <View style={{ marginTop: S.l, marginBottom: S.l, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
+    <View style={{ marginTop: S.l, marginBottom: S.l, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, }}>
       <Anchor id="narr" label={t('Narrativas')} sub={t('Que setor esquenta e qual esfria')} />
-      <SectionHead first title={t('NARRATIVAS AGORA')} right={`${CALC} ${t('FASE')}`} />
+      <SectionHead first title={t('NARRATIVAS AGORA')} right={`${t('FASE')}`} />
       {(all ? d.list : d.list.slice(0, 5)).map((x) => {
         const p = P[x.phase] ?? P.estavel
         const isOpen = open === x.id

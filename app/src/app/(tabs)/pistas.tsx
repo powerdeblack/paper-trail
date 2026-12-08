@@ -51,7 +51,7 @@ export default function Pistas() {
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Cover name="investigar" top={S.xs} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Siga o dinheiro')}</Text>
-        <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }} accessibilityRole="tablist">
           {(['token', 'wallet'] as const).map((m) => {
             const on = m === mode
             return (
@@ -101,7 +101,7 @@ function TokenMode({ initial }: { initial?: string }) {
   return (
     <>
       <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={t('Trocar token')}
-        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', gap: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, backgroundColor: C.card }}>
+        style={{ marginTop: S.m, flexDirection: 'row', alignItems: 'center', gap: S.s, borderWidth: 1, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, backgroundColor: C.card }}>
         {r?.info ? <TokenIcon uri={r.info.image_url} label={r.info.symbol} size={30} /> : <Text style={{ fontSize: 16, color: C.ink }}>⌕</Text>}
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>
@@ -313,7 +313,7 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
           placeholderTextColor={C.mute}
           onSubmitEditing={go}
           accessibilityLabel={t('Endereço da carteira')}
-          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
+          style={{ flex: 1, borderWidth: 1, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
         />
         <Pressable onPress={go} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 14, backgroundColor: C.ink }}>
           {busy ? <ActivityIndicator color={C.paper} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Ver')}</Text>}
@@ -421,7 +421,7 @@ function WalletMode({ initial }: { initial?: string }) {
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
           onSubmitEditing={add}
-          style={{ flex: 1, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
+          style={{ flex: 1, borderWidth: 1, borderColor: C.ink, borderRadius: 14, paddingHorizontal: S.m, paddingVertical: S.s + 2, fontFamily: F.mono, fontSize: 12.5, color: C.ink, backgroundColor: C.card }}
         />
         <Pressable onPress={add} accessibilityRole="button" style={{ paddingHorizontal: S.l, justifyContent: 'center', borderRadius: 14, backgroundColor: C.ink }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Seguir')}</Text>
@@ -435,7 +435,7 @@ function WalletMode({ initial }: { initial?: string }) {
             const on = f.address === sel
             return (
               <Pressable key={f.address} onPress={() => setSel(f.address)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{profile.notes?.[f.address]?.label || f.label || short(f.address)}</Text>
                 <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{NETWORK_NAME[networkOf(f.address)]}</Text>
               </Pressable>
@@ -535,9 +535,9 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
         <>
           {/* Resumo */}
           <View style={{ flexDirection: 'row', marginTop: S.m, borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-            <Mini label={`${FATO} ${t('MOVIMENTOU')}`} value={usdShort(total)} />
-            <Mini label={`${FATO} ${t('TROCAS')}`} value={list.length.toLocaleString(loc())} />
-            <Mini label={`${FATO} ${t('ÚLTIMA')}`} value={ago(list[0].ts)} />
+            <Mini label={`${t('MOVIMENTOU')}`} value={usdShort(total)} />
+            <Mini label={`${t('TROCAS')}`} value={list.length.toLocaleString(loc())} />
+            <Mini label={`${t('ÚLTIMA')}`} value={ago(list[0].ts)} />
           </View>
 
           {/* Atividade por dia */}

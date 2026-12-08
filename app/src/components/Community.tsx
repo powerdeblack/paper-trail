@@ -104,7 +104,7 @@ export function CommunityTags({ target, kind, compact }: { target: string; kind:
           const sk = c?.seeker?.[x.id] ?? 0
           return (
             <Tap key={x.id} onPress={() => press(x.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.label}${n ? `, ${n}` : ''}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: compact ? 4 : 6, borderRadius: 20, borderWidth: 1.5, borderColor: x.color, backgroundColor: on ? x.color : 'transparent' }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: compact ? 4 : 6, borderRadius: 20, borderWidth: 1, borderColor: x.color, backgroundColor: on ? x.color : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: compact ? 11.5 : 12.5, color: on ? C.paper : x.color }}>{x.label}</Text>
               {n ? <Text style={{ fontFamily: F.monoBold, fontSize: compact ? 11 : 12, color: on ? C.paper : x.color }}>{n}{sk ? ` · ✓${sk}` : ''}</Text> : null}
             </Tap>

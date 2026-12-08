@@ -1359,4 +1359,12 @@ T2 = [
 ('Carregando', 'Loading', 'Cargando'),
 ('Lendo seu histórico…', 'Reading your history…', 'Leyendo tu historial…'),
 ('Contando os ganhos…', 'Counting the gains…', 'Contando las ganancias…'),
+('Afastar', 'Zoom out', 'Alejar'),
+('Aproximar', 'Zoom in', 'Acercar'),
+('Voltar para agora', 'Back to now', 'Volver a ahora'),
+('Buscando as velas…', 'Loading candles…', 'Cargando velas…'),
+('toque para ler · arraste para voltar no tempo · pinça para aproximar', 'tap to read · drag to go back in time · pinch to zoom', 'toca para leer · arrastra para volver en el tiempo · pellizca para acercar'),
+('{k} das 10 maiores carteiras venderam {v} neste trecho', '{k} of the 10 largest wallets sold {v} in this stretch', '{k} de las 10 mayores billeteras vendieron {v} en este tramo'),
+('Ichimoku: a nuvem precisa de 78 velas; afaste o gráfico com a pinça.', 'Ichimoku: the cloud needs 78 candles; pinch to zoom out.', 'Ichimoku: la nube necesita 78 velas; aleja el gráfico con el pellizco.'),
+('Mostrar só os 3 maiores', 'Show only the top 3', 'Mostrar solo los 3 mayores'),
 ]

@@ -178,12 +178,12 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
   }, [r.coin?.id])
   const { list, verdict } = chapters(r, token, news)
   if (list.length < 2) return null
-  const shown = all ? list : list.slice(0, 3)
+  const shown = all ? list : []
   return (
     <View style={{ marginBottom: S.l }}>
       <SectionHead first title={t('O LIVRO DOS FATOS')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
       <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
-        <Mono size={10} color={verdict.color} bold>{CALC} {t('LEITURA DO ENREDO')}</Mono>
+        <Mono size={10} color={verdict.color} bold>{t('LEITURA DO ENREDO')}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
       </View>
       {shown.map((c, i) => (
@@ -199,7 +199,6 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
             <Text style={{ fontFamily: F.serifSemi, fontSize: 15.5, color: c.color ?? C.ink }}>{c.title}</Text>
             {c.lines.map((l, j) => (
               <Text key={j} style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 19, color: C.body, marginTop: 1 }}>
-                <Text style={{ color: l.mark === FATO ? C.green : C.gold }}>{l.mark} </Text>
                 {l.text}
               </Text>
             ))}
@@ -211,7 +210,7 @@ export function Chronicle({ r, token }: { r: TokenReport; token: string }) {
           </View>
         </View>
       ))}
-      {list.length > 3 ? (
+      {list.length ? (
         <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline' }}>{all ? t('Mostrar menos') : t('Ler a história inteira ({n} capítulos)', { n: list.length })}</Text>
         </Tap>

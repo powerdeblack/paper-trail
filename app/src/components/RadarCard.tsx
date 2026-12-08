@@ -19,7 +19,7 @@ export function RadarCard() {
       <View style={{ position: 'absolute', right: 10, top: -14, zIndex: 2, backgroundColor: C.paper, paddingHorizontal: 4 }}>
         <Stamp text={t('PISTAS QUENTES')} rotate={3} />
       </View>
-      <View style={{ borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, backgroundColor: C.card, paddingHorizontal: S.m, paddingTop: S.m }}>
+      <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 14, backgroundColor: C.card, paddingHorizontal: S.m, paddingTop: S.m }}>
         <Mono size={TS.label} color={C.ink} style={{ letterSpacing: 1 }}>● {t('RADAR · ATUALIZA A CADA 5 MIN')}</Mono>
         {radar.data.clues.slice(0, 3).map((c, i) => (
           <ClueRow key={c.id} c={c} rank={i + 1} />

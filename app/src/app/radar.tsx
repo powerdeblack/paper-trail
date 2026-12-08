@@ -55,7 +55,7 @@ export default function RadarScreen() {
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', marginTop: S.l, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', marginTop: S.l, borderWidth: 1, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }}>
           {(['clues', 'hot'] as const).map((k) => (
             <Tap key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: tab === k ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: tab === k ? C.paper : C.ink }}>{k === 'clues' ? t('Pistas quentes') : t('Tokens do dia')}</Text>
@@ -67,7 +67,7 @@ export default function RadarScreen() {
 
         {tab === 'hot' ? (
           <>
-            <SectionHead title={t('TOKENS QUENTES DO DIA')} right={`${FATO} COINGECKO · 24 H`} />
+            <SectionHead title={t('TOKENS QUENTES DO DIA')} right={`$COINGECKO · 24 H`} />
             <Body size={13}>{t('Os tokens em alta nas últimas 24 h na Solana, na ordem da CoinGecko. Os selos são contas do Paper Trail sobre esses números. Toque para abrir o caso.')}</Body>
             {r && !(r.hot ?? []).length ? <Body color={C.mute}>{t('O ranking do dia aparece na próxima leitura do radar.')}</Body> : null}
             {(r?.hot ?? []).map((h, i) => <HotRow key={h.token} h={h} rank={i + 1} />)}
@@ -79,7 +79,7 @@ export default function RadarScreen() {
         {r && r.clues.length === 0 ? <Body color={C.mute}>{t('Nenhum padrão disparou nas últimas horas. O radar continua olhando.')}</Body> : null}
         {r?.clues.map((c, i) => <ClueRow key={c.id} c={c} rank={i + 1} />)}
 
-        <SectionHead title={t('COMO O RADAR DECIDE')} right={`${CALC} PAPER TRAIL`} />
+        <SectionHead title={t('COMO O RADAR DECIDE')} right={`PAPER TRAIL`} />
         {RULES.map((x) => (
           <View key={x.tag} style={{ flexDirection: 'row', gap: S.m, paddingVertical: 6 }}>
             <View style={{ width: 82 }}>

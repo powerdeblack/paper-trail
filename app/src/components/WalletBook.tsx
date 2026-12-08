@@ -238,12 +238,12 @@ export function WalletBook({ address }: { address: string }) {
   }
   const { list, verdict, stats } = bookChapters(b.data.events, b.data.more, solAt, b.data.kept)
   if (!list.length || !verdict) return null
-  const shown = all ? list : list.slice(0, 4)
+  const shown = all ? list : []
   return (
     <View style={{ marginBottom: S.m }}>
       <SectionHead first title={t('O LIVRO DA CARTEIRA')} right={tp(list.length, '{n} CAPÍTULO', '{n} CAPÍTULOS')} />
       <View style={{ borderLeftWidth: 4, borderLeftColor: verdict.color, paddingLeft: S.s, marginBottom: S.s }}>
-        <Mono size={10} color={verdict.color} bold>{CALC} {t('RESUMO DO LIVRO')}</Mono>
+        <Mono size={10} color={verdict.color} bold>{t('RESUMO DO LIVRO')}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
         {stats && stats.n ? (
           <Tap onPress={() => setSharing(true)} accessibilityRole="button" hitSlop={8} style={{ marginTop: 4, alignSelf: 'flex-start' }}>
@@ -265,14 +265,13 @@ export function WalletBook({ address }: { address: string }) {
             <Text style={{ fontFamily: F.serifSemi, fontSize: 15.5, color: c.color ?? C.ink }}>{c.title}{c.token ? ' ›' : ''}</Text>
             {c.lines.map((l, j) => (
               <Text key={j} style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 19, color: C.body, marginTop: 1 }}>
-                <Text style={{ color: l.mark === FATO ? C.green : C.gold }}>{l.mark} </Text>
                 {l.text}
               </Text>
             ))}
           </View>
         </Tap>
       ))}
-      {list.length > 4 ? (
+      {list.length ? (
         <Tap onPress={() => setAll(!all)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline' }}>{all ? t('Mostrar menos') : t('Ler o livro inteiro ({n} capítulos)', { n: list.length })}</Text>
         </Tap>

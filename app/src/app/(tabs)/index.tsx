@@ -73,7 +73,7 @@ export default function Carteira() {
             <Pressable onPress={() => setPicker(true)} accessibilityRole="button" accessibilityLabel={t('Trocar de carteira')} style={{ borderWidth: 1, borderColor: C.ink, borderRadius: 999, paddingHorizontal: S.m, paddingVertical: 6 }}>
               <Mono size={11} color={C.ink}>{t('Carteiras')} ▾</Mono>
             </Pressable>
-            <Pressable onPress={() => router.push('/perfil')} accessibilityLabel={t('Perfil')} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: C.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.card }}>
+            <Pressable onPress={() => router.push('/perfil')} accessibilityLabel={t('Perfil')} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: C.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.card }}>
               {profile.photo ? <Image source={{ uri: profile.photo }} style={{ width: 34, height: 34 }} /> : <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.ink }}>{(profile.name || 'P').slice(0, 1).toUpperCase()}</Text>}
             </Pressable>
           </View>
@@ -110,7 +110,7 @@ export default function Carteira() {
                 const on = a === address
                 return (
                   <Pressable key={a} onPress={() => setAddress(a)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                    style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                    style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{nameOf(a)}</Text>
                     <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{a === ALL ? t('juntas') : `${NETWORK_NAME[networkOf(a)]} · ${short(a)}`}</Text>
                   </Pressable>
@@ -170,7 +170,7 @@ function OneView({ address }: { address: string }) {
           <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }} accessibilityLabel={`${t('Valor de saída')} ${money(sum.exitUsd, 2)}`}>
             {money(sum.exitUsd, empty ? 2 : 0)}
           </Text>
-          <Mono size={9.5}>{CALC} {t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
+          <Mono size={9.5}>{t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
           {sum.gap > 0.005 ? (
             <Body>
               {t('A carteira mostra')} <Text style={{ fontFamily: F.mono, textDecorationLine: 'line-through', textDecorationColor: C.red }}>{usd(sum.shownUsd, empty ? 2 : 0)}</Text>. {t('Na real:')}{' '}
@@ -183,7 +183,7 @@ function OneView({ address }: { address: string }) {
           <Sheet style={{ marginTop: S.m }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
               <Mono size={TS.label}>{t('TOKEN · PREÇO · 24 H')}</Mono>
-              <Mono size={TS.label}>{CALC} {t('VOCÊ RECEBE')}</Mono>
+              <Mono size={TS.label}>{t('VOCÊ RECEBE')}</Mono>
             </View>
             {sum.positions.length === 0 ? <Body color={C.mute} style={{ marginTop: S.s }}>{t('Nenhuma posição com valor.')}</Body> : null}
             {sum.positions.slice(0, allPos ? 40 : 6).map((p) => (
@@ -263,14 +263,14 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
     <>
       <Part n="1" title={t('AGORA')} sub={t('somando as carteiras com saldo informado')} />
       <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }}>{money(exit, exit < 1 ? 2 : 0)}</Text>
-      <Mono size={9.5}>{CALC} {t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
+      <Mono size={9.5}>{t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
       <Body>{hasRonin ? t('Valor de saída das carteiras Solana. A Ronin entra no rastro, porque a CoinGecko não informa saldos dela.') : t('Valor de saída somado das carteiras do dossiê.')}</Body>
 
       <Part n="2" title={t('RASTRO')} sub={tp(wallets.length, 'o dinheiro na carteira', 'o dinheiro nas {n} carteiras')} />
       <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${FATO} ${t('ENTROU · US$')}`} v={amountShort(tot.inUsd)} />
-        <Ledger label={`${FATO} ${t('SAIU · US$')}`} v={amountShort(tot.outUsd)} color={C.green} border />
-        <Ledger label={`${FATO} ${t('LUCRO NAS VENDAS')}`} v={(tot.realized < 0 ? '−' : '+') + amountShort(tot.realized)} color={tot.realized >= 0 ? C.green : C.red} border />
+        <Ledger label={`${t('ENTROU · US$')}`} v={amountShort(tot.inUsd)} />
+        <Ledger label={`${t('SAIU · US$')}`} v={amountShort(tot.outUsd)} color={C.green} border />
+        <Ledger label={`${t('LUCRO NAS VENDAS')}`} v={(tot.realized < 0 ? '−' : '+') + amountShort(tot.realized)} color={tot.realized >= 0 ? C.green : C.red} border />
       </View>
       <Body size={TS.small} style={{ marginTop: S.xs }}>
         <Text style={{ fontFamily: F.sansSemi, color: tot.realized >= 0 ? C.green : C.red }}>
@@ -283,7 +283,6 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
           <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{t('Perda no que ficou')}: −{usdShort(-tot.stuck)}</Text> {t('em tokens que ainda estão nas carteiras Solana (conferido no saldo).')}
         </Body>
       ) : null}
-      <Origem />
       {rows.map((r) => (
         <Pressable key={r.m.address} onPress={() => onOpen(r.m.address)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
           <View style={{ flex: 1, minWidth: 120 }}>
@@ -325,7 +324,7 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
   const solana = networkOf(w.wallet_address) === 'solana'
   const tags = profile.tags ?? {}
   const sorted = [...st].sort((a, b) => n(b.total_buy_usd) + n(b.total_sell_usd) - n(a.total_buy_usd) - n(a.total_sell_usd))
-  const top = all ? sorted : sorted.slice(0, 5)
+  const top = all ? sorted : sorted.slice(0, 3)
   const max = Math.max(...top.map((s) => Math.max(n(s.total_buy_usd), n(s.total_sell_usd))), 1)
   const groups = groupsOf(w, tags)
   return (
@@ -334,12 +333,12 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
         {tp(tr.moves, '{n} negócio', '{n} negócios')} {tp(tr.tokens, 'em {n} token', 'em {n} tokens')}. {t('Troca conta como venda + compra.')}
       </Body>
       <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${FATO} ${t('ENTROU · US$')}`} v={amountShort(tr.inUsd)} />
-        <Ledger label={`${FATO} ${t('SAIU · US$')}`} v={amountShort(tr.outUsd)} color={C.green} border />
+        <Ledger label={`${t('ENTROU · US$')}`} v={amountShort(tr.inUsd)} />
+        <Ledger label={`${t('SAIU · US$')}`} v={amountShort(tr.outUsd)} color={C.green} border />
         {solana ? (
-          <Ledger label={`${CALC} ${t('AINDA TEM · US$')}`} v={amountShort(tr.heldNow)} color={tr.heldNow < tr.heldCost * 0.9 ? C.red : C.ink} border />
+          <Ledger label={`${t('AINDA TEM · US$')}`} v={amountShort(tr.heldNow)} color={tr.heldNow < tr.heldCost * 0.9 ? C.red : C.ink} border />
         ) : (
-          <Ledger label={`${FATO} ${t('LUCRO NAS VENDAS')}`} v={(tr.realized < 0 ? '−' : '+') + amountShort(tr.realized)} color={tr.realized >= 0 ? C.green : C.red} border />
+          <Ledger label={`${t('LUCRO NAS VENDAS')}`} v={(tr.realized < 0 ? '−' : '+') + amountShort(tr.realized)} color={tr.realized >= 0 ? C.green : C.red} border />
         )}
       </View>
       <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>
@@ -366,9 +365,9 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, flexShrink: 1 }}>
                 <TokenIcon uri={w?.balances?.find((x) => x.address === s.address)?.img} label={s.symbol} size={22} />
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{s.symbol}</Text>
-                <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t('Etiqueta de {s}', { s: s.symbol })} hitSlop={8}>
-                  {tags[s.address] ? <Tag text={tags[s.address].toUpperCase()} color={C.purple} /> : <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.mute, textDecorationLine: 'underline' }}>+ {t('etiqueta')}</Text>}
+                <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t('Etiqueta de {s}', { s: s.symbol })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{s.symbol}</Text>
+                  {tags[s.address] ? <Tag text={tags[s.address].toUpperCase()} color={C.purple} /> : null}
                 </Pressable>
               </View>
               {pk < -1 ? <Text style={{ fontFamily: F.monoBold, fontSize: 11.5, color: C.red }}>{t('{v} a menos no que ficou', { v: usdShort(-pk) })}</Text> : null}
@@ -384,7 +383,7 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
       <View style={{ flexDirection: 'row', gap: S.l, marginTop: S.s, alignItems: 'center' }}>
         <Legend color={C.ink} text={t('comprou')} />
         <Legend color={C.green} text={t('vendeu')} />
-        {sorted.length > 5 ? <Link label={all ? t('Mostrar só os 5 maiores') : t('Ver todos os {n} tokens', { n: sorted.length })} onPress={() => setAll((x) => !x)} /> : null}
+        {sorted.length > 3 ? <Link label={all ? t('Mostrar só os 3 maiores') : t('Ver todos os {n} tokens', { n: sorted.length })} onPress={() => setAll((x) => !x)} /> : null}
       </View>
       <Groups groups={groups} solana={solana} />
       <TagSheet stat={editing} current={editing ? tags[editing.address] : undefined} labels={[...new Set(Object.values(tags))]} onClose={() => setEditing(null)} onSave={(l) => { if (editing) setTag(editing.address, l); setEditing(null) }} />
@@ -430,7 +429,7 @@ function Groups({ groups, solana }: { groups: Group[]; solana: boolean }) {
               <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: res >= 0 ? C.green : C.red }}>{res >= 0 ? '+' : '−'}{usdShort(Math.abs(res))}</Text>
             </View>
             <Mono size={10.5} style={{ marginTop: 3 }}>
-              {CALC} {tp(g.tokens, '{n} token', '{n} tokens')} · {t('comprou {v}', { v: usdShort(g.bought) })} · {t('realizado {v}', { v: (g.realized >= 0 ? '+' : '−') + usdShort(Math.abs(g.realized)) })}
+              {tp(g.tokens, '{n} token', '{n} tokens')} · {t('comprou {v}', { v: usdShort(g.bought) })} · {t('realizado {v}', { v: (g.realized >= 0 ? '+' : '−') + usdShort(Math.abs(g.realized)) })}
               {solana && g.heldCost > 0.005 ? ' · ' + t('ainda tem {a} (custou {b})', { a: usdShort(g.heldNow), b: usdShort(g.heldCost) }) : ''}
             </Mono>
           </View>
@@ -454,13 +453,13 @@ function TagSheet({ stat, current, labels, onClose, onSave }: { stat: PnlStat | 
         <Body size={13} style={{ marginTop: 2 }}>{t('Dê um nome a esta compra para medir o grupo separado do resto da carteira.')}</Body>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.s, marginTop: opts.length ? S.m : 0 }}>
           {opts.map((o) => (
-            <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22, borderWidth: 1.5, borderColor: text === o ? C.purple : C.line, backgroundColor: text === o ? C.purple + '18' : 'transparent' }}>
+            <Pressable key={o} onPress={() => setText(o)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22, borderWidth: 1, borderColor: text === o ? C.purple : C.line, backgroundColor: text === o ? C.purple + '18' : 'transparent' }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: text === o ? C.purple : C.ink }}>{o}</Text>
             </Pressable>
           ))}
         </View>
         <TextInput value={text} onChangeText={(x) => setText(x.slice(0, 24))} placeholder={opts.length ? t('Ou escreva outro nome') : t('Nome da etiqueta')} placeholderTextColor={C.mute} maxLength={24}
-          style={{ marginTop: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.sans, fontSize: 15, color: C.ink, backgroundColor: C.card }} />
+          style={{ marginTop: S.m, borderWidth: 1, borderColor: C.ink, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.sans, fontSize: 15, color: C.ink, backgroundColor: C.card }} />
         <View style={{ flexDirection: 'row', gap: S.s, marginTop: S.m }}>
           {current ? <View style={{ flex: 1 }}><Button dark={false} label={t('Tirar etiqueta')} onPress={() => onSave(null)} /></View> : null}
           <View style={{ flex: 1 }}><Button label={t('Salvar')} onPress={() => onSave(text.trim() || null)} /></View>

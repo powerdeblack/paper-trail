@@ -138,7 +138,7 @@ export default function Perfil() {
 
         {/* Quem é você */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.l, marginTop: S.l }}>
-          <Tap onPress={pickPhoto} accessibilityLabel={t('Trocar foto')} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          <Tap onPress={pickPhoto} accessibilityLabel={t('Trocar foto')} style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 1, borderColor: C.ink, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {profile.photo ? (
               <Image source={{ uri: profile.photo }} style={{ width: 76, height: 76 }} />
             ) : (
@@ -164,7 +164,7 @@ export default function Perfil() {
         <Anchor id="signin" label={t('Entrar')} sub={t('Sua carteira, nome e foto')} />
         <SectionHead title={t('ENTRAR')} />
         {owner ? (
-          <Card style={{ borderColor: C.green, borderWidth: 1.5 }}>
+          <Card style={{ borderColor: C.green, borderWidth: 1 }}>
             <Stamp text={t('ASSINADO PELA CARTEIRA')} color={C.green} rotate={-2} />
             <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink, marginTop: S.s }}>{owner.label} · {short(owner.address)}</Text>
             <Mono size={TS.label}>{t('assinatura')} {owner.signed?.slice(0, 8)}…{owner.signed?.slice(-6)}</Mono>
@@ -303,7 +303,7 @@ export default function Perfil() {
             const on = l.id === profile.lang
             return (
               <Tap key={l.id} onPress={() => update({ lang: l.id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+                style={{ paddingHorizontal: S.m, paddingVertical: S.s, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{l.name}</Text>
               </Tap>
             )

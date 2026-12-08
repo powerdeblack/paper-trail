@@ -8,7 +8,7 @@ import { Modal, Platform, ScrollView, Text, View, useWindowDimensions } from 're
 import Svg, { G as SvgG, Line, Path, Rect, Circle, Polygon } from 'react-native-svg'
 import { amountShort, pct, price, short, usdShort } from '../lib/analysis'
 import { cg, holderSells, type HolderSell } from '../lib/data'
-import { atr, bollinger, ema, fibonacci, ichimoku, levels, macd, pivots, regression, rsi, stoch, vwap } from '../lib/scalp'
+import { bollinger, ema, fibonacci, ichimoku, levels, macd, pivots, regression, rsi, vwap } from '../lib/scalp'
 import { loadKinds } from '../lib/kinds'
 import { loc, t } from '../lib/i18n'
 import type { Candle, TokenReport } from '../lib/types'
@@ -17,7 +17,13 @@ import { Leverage, leverageMath, leverageOf, RiskReward } from './Anatomy'
 import { dexName, PoolYield, times } from './TokenPeriod'
 import { FATO, Mono, Tap, Fine } from './ui'
 
-type Range = '1h' | '4h' | '24h' | '7d' | '30d'
+type Range = '1m' | '5m' | '15m' | '1h' | '4h' | '1d'
+/** Tempo de cada vela: unidade e agrupamento da CoinGecko e quantas velas buscar. */
+const TF: Record<Range, [string, number, number]> = { '1m': ['minute', 1, 300], '5m': ['minute', 5, 300], '15m': ['minute', 15, 300], '1h': ['hour', 1, 300], '4h': ['hour', 4, 300], '1d': ['day', 1, 365] }
+const TFS = Object.keys(TF) as Range[]
+const TF_LABEL: Record<Range, string> = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1D' }
+/** Velas já buscadas nesta sessão (pool + tempo). */
+const SERIES: Record<string, Candle[]> = {}
 type Overlay = 'velas' | 'ema' | 'vwap' | 'niveis' | 'ichimoku' | 'bollinger' | 'fib' | 'reg' | 'pivos'
 const EMA9 = '#B7791F'
 const EMA21 = '#6A4BC4'
@@ -27,17 +33,13 @@ const KIJUN = '#9B2C2C'
 const BOLL = '#718096'
 const FIB = '#B7791F'
 
-function seriesOf(r: TokenReport, range: Range, mins?: Partial<Record<Range, Candle[]>>): Candle[] {
-  if (range === '1h' || range === '4h') return mins?.[range] ?? []
-  const now = Date.now() / 1000
-  const hourly = r.hourly ?? []
-  const daily = r.candles ?? []
-  if (range === '24h') return hourly.filter((x) => x[0] >= now - 86400)
-  if (range === '7d') {
-    const h = hourly.filter((x) => x[0] >= now - 7 * 86400)
-    return h.length && h[0][0] <= now - 3 * 86400 ? h : daily.slice(-8)
-  }
-  return daily.slice(-31)
+/** Velas do tempo escolhido: as buscadas da maior pool; sem elas, as que já vieram no relatório (hora e dia). */
+function seriesOf(r: TokenReport, range: Range, got?: Partial<Record<Range, Candle[]>>): Candle[] {
+  const x = got?.[range]
+  if (x && x.length >= 3) return x
+  if (range === '1h') return r.hourly ?? []
+  if (range === '1d') return r.candles ?? []
+  return []
 }
 
 /** Preço no eixo: sem o símbolo da moeda, para caber na coluna. */
@@ -75,24 +77,30 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const { width: screen } = useWindowDimensions()
   const top = useTopSells(r, token)
   const pool = r.mainPool?.address
-  const ranges = useMemo(() => [...(pool ? (['1h', '4h'] as Range[]) : []), ...(['24h', '7d', '30d'] as Range[]).filter((k) => seriesOf(r, k).length >= 3)], [r, pool])
+  const ranges = useMemo(() => (pool ? TFS : (['1h', '1d'] as Range[]).filter((k) => seriesOf(r, k).length >= 3)), [r, pool])
   const [range, setRange] = useState<Range | null>(null)
-  const cur = range && ranges.includes(range) ? range : ranges.includes('24h') ? '24h' : ranges[0]
-  // Velas de minuto para 1 H (1 min) e 4 H (5 min): buscadas só quando escolhidas, e de novo a cada 30 s.
-  const [mins, setMins] = useState<Partial<Record<Range, Candle[]>>>({})
+  const cur = range && ranges.includes(range) ? range : ranges.includes('1h') ? '1h' : ranges[0]
+  // Velas do tempo escolhido, buscadas quando ele é escolhido; as de minuto se renovam a cada 30 s, as outras a cada 5 min.
+  const [got, setGot] = useState<Partial<Record<Range, Candle[]>>>(() => (pool ? Object.fromEntries(TFS.filter((k) => SERIES[pool + k]).map((k) => [k, SERIES[pool + k]])) : {}))
+  const [loading, setLoading] = useState(false)
   const [ov, setOv] = useState<Overlay[]>([])
   useEffect(() => {
-    if (!pool || (cur !== '1h' && cur !== '4h')) return
+    if (!pool || !cur) return
     let alive = true
-    const get = () =>
-      cg<any>(`/onchain/networks/solana/pools/${pool}/ohlcv/minute?aggregate=${cur === '1h' ? 1 : 5}&limit=${cur === '1h' ? 60 : 48}&currency=usd`)
+    const [unit, agg, lim] = TF[cur]
+    const get = () => {
+      if (!SERIES[pool + cur]) setLoading(true)
+      cg<any>(`/onchain/networks/solana/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=${lim}&currency=usd`)
         .then((x) => {
           const c: Candle[] = (x?.data?.attributes?.ohlcv_list ?? []).map((v: number[]) => [v[0], v[1], v[2], v[3], v[4], v[5]] as Candle).sort((a: Candle, b: Candle) => a[0] - b[0])
-          if (alive) setMins((m) => ({ ...m, [cur]: c }))
+          if (c.length) SERIES[pool + cur] = c
+          if (alive && c.length) setGot((m) => ({ ...m, [cur]: c }))
         })
         .catch(() => {})
+        .finally(() => alive && setLoading(false))
+    }
     get()
-    const id = setInterval(get, 30000)
+    const id = setInterval(get, unit === 'minute' ? 30000 : 300000)
     return () => { alive = false; clearInterval(id) }
   }, [pool, cur])
   const has = (o: Overlay) => ov.includes(o)
@@ -101,8 +109,8 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const [ink, setInk] = useState<number[][]>([])
   const [saved, setSaved] = useState<string | null>(null)
   const shot = useRef<any>(null)
-  // Zoom: quantas vezes aproxima (mostra só as últimas velas) e quantas velas volta no tempo.
-  const [zoom, setZoom] = useState(1)
+  // Janela do gráfico: quantas velas aparecem (pinça com dois dedos, ou + e −) e quantas velas volta no tempo (arrastar).
+  const [span, setSpan] = useState(80)
   // Preço ou valor de mercado: as mesmas velas multiplicadas pela oferta em circulação.
   const [mode, setMode] = useState<'price' | 'mcap'>('price')
   const [pan, setPan] = useState(0)
@@ -128,12 +136,13 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   if (!m?.price) return null
   const supply = co?.circ || m.supply || 0
   const k = mode === 'mcap' && supply > 0 ? supply : 1
-  const raw = cur ? seriesOf(r, cur, mins) : []
+  const raw = cur ? seriesOf(r, cur, got) : []
   const all: Candle[] = k === 1 ? raw : raw.map((x) => [x[0], x[1] * k, x[2] * k, x[3] * k, x[4] * k, x[5]] as Candle)
   const fmtV = (v: number) => (k === 1 ? price(v) : usdShort(v))
   const axisV = (v: number) => (k === 1 ? axis(v) : usdShort(v).replace(/^US\$\s?|^\$/, ''))
-  const vis = Math.max(8, Math.ceil(all.length / zoom))
-  const end = Math.max(Math.min(vis, all.length), all.length - pan)
+  const vis = Math.max(Math.min(10, all.length), Math.min(span, all.length))
+  const panC = Math.max(0, Math.min(pan, all.length - vis))
+  const end = all.length - panC
   const start = Math.max(0, end - vis)
   const line = all.slice(start, end)
   const cut = <T,>(a: T[]) => a.slice(start, end)
@@ -145,13 +154,13 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const hi24 = day.length ? Math.max(...day.map((x) => x[2]), now) : null
   const ch24 = day.length && day[0][1] ? now / day[0][1] - 1 : null
 
-  const H = full ? Math.max(120, hFull - 190) : 150
+  const H = full ? Math.max(120, hFull - 190) : 230
   const VH = full ? 26 : 34
   const w = full ? wFull : wIn
   const hi = line.length ? Math.max(...line.map((x) => x[2])) : 0
   const lo = line.length ? Math.min(...line.map((x) => x[3])) : 0
-  const span = Math.max(hi - lo, hi * 1e-9)
-  const yOf = (v: number) => H - 8 - ((v - lo) / span) * (H - 16)
+  const ySpan = Math.max(hi - lo, hi * 1e-9)
+  const yOf = (v: number) => H - 8 - ((v - lo) / ySpan) * (H - 16)
   const G = 58 // coluna dos preços à direita, fora da linha (como na CoinGecko)
   const pw = Math.max(0, w - G)
   const pts = line.map((x, i) => [(i / Math.max(1, line.length - 1)) * pw, yOf(x[4])] as const)
@@ -172,8 +181,6 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const md = macd(all.slice(0, end))
   const rg = has('reg') ? regression(line) : null
   const pv = has('pivos') ? pivots(line) : null
-  const at = atr(all.slice(0, end))
-  const st = stoch(all.slice(0, end))
   // Vendas das maiores carteiras dentro do período do gráfico: posição pelo horário, no ponto do preço mais próximo.
   const t0 = line[0]?.[0] ?? 0
   const t1 = line[line.length - 1]?.[0] ?? 0
@@ -197,24 +204,51 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const shown = sel ? sel[4] : now * k
   const chg = first ? (sel ? sel[4] : line[line.length - 1]?.[4] ?? now) / first - 1 : null
   const col = (chg ?? 0) >= 0 ? C.green : C.red
+  const wide0 = line.length > 1 && line[line.length - 1][0] - line[0][0] > 86400
   const when = (sec: number) =>
-    new Date(sec * 1000).toLocaleString(loc(), cur === '1h' || cur === '4h' ? { hour: '2-digit', minute: '2-digit' } : cur === '30d' ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '')
-  const onTouch = (x: number) => {
-    if (!w || line.length < 2) return
-    setPick(Math.max(0, Math.min(line.length - 1, Math.round((Math.min(x, pw) / Math.max(1, pw)) * (line.length - 1)))))
+    new Date(sec * 1000).toLocaleString(loc(), cur === '1d' ? { day: '2-digit', month: 'short', ...(line.length > 200 ? { year: '2-digit' } : {}) } : wide0 ? { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' }).replace('.', '')
+  const idxAt = (x: number) => Math.max(0, Math.min(line.length - 1, Math.round((Math.min(x, pw) / Math.max(1, pw)) * (line.length - 1))))
+  const labelOf = TF_LABEL
+  // Gestos: um dedo arrasta no tempo, dois dedos fazem pinça (aproximar e afastar), um toque parado lê a vela.
+  const g = useRef({ mode: '', x0: 0, d0: 0, span0: 0, pan0: 0, t0: 0, moved: false, lx: 0 }).current
+  const dist = (ts: any[]) => Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY)
+  const zoomTo = (n: number) => { setSpan(Math.max(10, Math.min(all.length || 10, Math.round(n)))); setPick(null); setInk([]) }
+  const gStart = (e: any) => {
+    const ts = e.nativeEvent.touches ?? []
+    if (pen) { setInk([...ink, [e.nativeEvent.locationX, e.nativeEvent.locationY]]); return true }
+    Object.assign(g, { mode: ts.length >= 2 ? 'pinch' : 'pan', x0: e.nativeEvent.pageX, d0: ts.length >= 2 ? dist(ts) : 0, span0: vis, pan0: panC, t0: Date.now(), moved: false, lx: e.nativeEvent.locationX })
+    return true
   }
-  const labelOf: Record<Range, string> = { '1h': t('1 H'), '4h': t('4 H'), '24h': t('24 H'), '7d': t('7 D'), '30d': t('30 D') }
+  const gMove = (e: any) => {
+    if (pen) { setInk((k) => [...k.slice(0, -1), [...(k[k.length - 1] ?? []), e.nativeEvent.locationX, e.nativeEvent.locationY]]); return }
+    const ts = e.nativeEvent.touches ?? []
+    if (ts.length >= 2) {
+      if (g.mode !== 'pinch') Object.assign(g, { mode: 'pinch', d0: dist(ts), span0: vis, pan0: panC })
+      const d = dist(ts)
+      if (g.d0 > 0 && d > 0) { g.moved = true; setPick(null); setSpan(Math.max(10, Math.min(all.length, Math.round(g.span0 * (g.d0 / d))))) }
+      return
+    }
+    if (g.mode !== 'pan') return
+    const dx = e.nativeEvent.pageX - g.x0
+    if (!g.moved && Math.abs(dx) < 6) return
+    g.moved = true
+    setPick(null)
+    const per = pw / Math.max(1, vis)
+    setPan(Math.max(0, Math.min(all.length - vis, g.pan0 + Math.round(dx / Math.max(1, per)))))
+  }
+  const gEnd = () => {
+    if (!pen && g.mode === 'pan' && !g.moved && Date.now() - g.t0 < 600 && line.length > 1) {
+      const i = idxAt(g.lx)
+      setPick(pick === i ? null : i)
+    }
+    g.mode = ''
+  }
 
   const mcap = m.mcap ?? co?.mcap ?? null
   const stats: { k: string; v: string; hot?: boolean }[] = [
     ...(mcap ? [{ k: t('Valor de mercado'), v: usdShort(mcap) }] : []),
-    ...(m.fdv ? [{ k: t('Valor com toda a oferta (FDV)'), v: usdShort(m.fdv) }] : []),
     { k: t('Volume 24 h nas pools da Solana'), v: usdShort(m.vol24) },
-    ...(r.leverage?.oi ? [{ k: t('Apostas alavancadas abertas'), v: usdShort(r.leverage.oi) }] : []),
     ...((r.pools ?? []).length ? [{ k: t('Liquidez nas pools'), v: usdShort((r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)) }] : []),
-    ...(co?.circ ? [{ k: t('Em circulação'), v: amountShort(co.circ) }] : []),
-    ...(co?.total || m.supply ? [{ k: t('Oferta total'), v: amountShort(co?.total || m.supply) }] : []),
-    ...(co?.max ? [{ k: t('Oferta máxima'), v: amountShort(co.max) }] : co?.maxInfinite ? [{ k: t('Oferta máxima'), v: t('sem teto') }] : []),
     ...(co?.ath ? [{ k: t('Recorde de preço'), v: price(co.ath) + (co.athChange != null ? ` · ${co.athChange >= 0 ? '+' : '−'}${pct(Math.abs(co.athChange) / 100, 0)}` : ''), hot: (co.athChange ?? 0) <= -80 }] : []),
   ]
   const wide = screen >= 720
@@ -222,70 +256,66 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const chart = (
     <View style={{ flex: wide ? 1.4 : undefined }}>
       {ranges.length ? (
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: S.s }}>
+        <View style={{ flexDirection: 'row', gap: 4, marginTop: S.s, alignItems: 'center' }}>
           {ranges.map((k) => (
-            <Tap key={k} onPress={() => { setRange(k); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: k === cur }}
-              style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: k === cur ? C.ink : C.line, backgroundColor: k === cur ? C.ink : 'transparent' }}>
-              <Mono size={11} bold color={k === cur ? C.paper : C.ink}>{labelOf[k]}</Mono>
+            <Tap key={k} onPress={() => { setRange(k); setPan(0); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: k === cur }}
+              style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: k === cur ? C.ink : C.line, backgroundColor: k === cur ? C.ink : 'transparent' }}>
+              <Mono size={10.5} bold color={k === cur ? C.paper : C.ink}>{labelOf[k]}</Mono>
             </Tap>
           ))}
           <View style={{ flex: 1 }} />
-          <Tap onPress={() => savePrint(shot, setSaved, postOf(r, cur ? labelOf[cur] : ''))} accessibilityRole="button" accessibilityLabel={t('Postar o gráfico no X')} hitSlop={6}
-            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: C.ink }}>𝕏</Text>
-          </Tap>
-          <Tap onPress={() => { setPen(!pen); setPick(null) }} accessibilityRole="button" accessibilityLabel={t('Lápis')} accessibilityState={{ selected: pen }}
-            style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: pen ? C.red : C.line, backgroundColor: pen ? C.red : 'transparent' }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: pen ? C.paper : C.ink }}>✎</Text>
-          </Tap>
           <Tap onPress={full ? closeFull : openFull} accessibilityRole="button" accessibilityLabel={full ? t('Fechar tela cheia') : t('Tela cheia deitada')} hitSlop={6}
             style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: full ? C.ink : C.line, backgroundColor: full ? C.ink : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: full ? C.paper : C.ink }}>{full ? '✕' : '⤢'}</Text>
           </Tap>
         </View>
       ) : null}
-      {supply > 0 || all.length > 16 ? (
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
-          {supply > 0 ? (
-            <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.ink, borderRadius: 12, overflow: 'hidden', marginRight: 4 }}>
-              {(['price', 'mcap'] as const).map((md2) => (
-                <Tap key={md2} onPress={() => { setMode(md2); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: mode === md2 }}
-                  style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: mode === md2 ? C.ink : 'transparent' }}>
-                  <Mono size={10} bold color={mode === md2 ? C.paper : C.ink}>{md2 === 'price' ? t('PREÇO') : t('MKT CAP')}</Mono>
-                </Tap>
-              ))}
-            </View>
-          ) : null}
-          {all.length > 16 ? <Mono size={10}>{t('ZOOM')}</Mono> : null}
-          {(all.length > 16 ? [1, 2, 4] : []).map((z) => (
-            <Tap key={z} onPress={() => { setZoom(z); setPan(0); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: z === zoom }}
-              style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, borderWidth: 1, borderColor: z === zoom ? C.ink : C.line, backgroundColor: z === zoom ? C.ink : 'transparent' }}>
-              <Mono size={10.5} bold color={z === zoom ? C.paper : C.ink}>{z}×</Mono>
+      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
+        {supply > 0 ? (
+          <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.ink, borderRadius: 12, overflow: 'hidden' }}>
+            {(['price', 'mcap'] as const).map((md2) => (
+              <Tap key={md2} onPress={() => { setMode(md2); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: mode === md2 }}
+                style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: mode === md2 ? C.ink : 'transparent' }}>
+                <Mono size={10} bold color={mode === md2 ? C.paper : C.ink}>{md2 === 'price' ? t('PREÇO') : t('MKT CAP')}</Mono>
+              </Tap>
+            ))}
+          </View>
+        ) : null}
+        <Tap onPress={() => setOv(has('velas') ? ov.filter((x) => x !== 'velas') : [...ov, 'velas'])} accessibilityRole="button" accessibilityState={{ selected: has('velas') }}
+          style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: has('velas') ? C.ink : 'transparent' }}>
+          <Mono size={10} bold color={has('velas') ? C.paper : C.ink}>{t('Velas')}</Mono>
+        </Tap>
+        <View style={{ flex: 1 }} />
+        {all.length > 10 ? (
+          <>
+            <Tap onPress={() => zoomTo(vis * 1.6)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Afastar')} disabled={vis >= all.length}
+              style={{ width: 28, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
+              <Text style={{ fontFamily: F.sansBold, fontSize: 15, color: vis >= all.length ? C.line : C.ink }}>−</Text>
             </Tap>
-          ))}
-          {zoom > 1 ? (
-            <>
-              <View style={{ flex: 1 }} />
-              <Tap onPress={() => { setPan(Math.min(all.length - vis, pan + Math.ceil(vis / 2))); setPick(null); setInk([]) }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Voltar no tempo')} disabled={start === 0}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: start === 0 ? C.line : C.ink }}>◀</Text>
+            <Tap onPress={() => zoomTo(vis / 1.6)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Aproximar')} disabled={vis <= 10}
+              style={{ width: 28, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
+              <Text style={{ fontFamily: F.sansBold, fontSize: 15, color: vis <= 10 ? C.line : C.ink }}>+</Text>
+            </Tap>
+            {panC > 0 ? (
+              <Tap onPress={() => { setPan(0); setPick(null) }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Voltar para agora')}
+                style={{ paddingHorizontal: 8, height: 24, justifyContent: 'center', borderRadius: 12, backgroundColor: C.ink }}>
+                <Mono size={10} bold color={C.paper}>{t('AGORA')} ▸</Mono>
               </Tap>
-              <Tap onPress={() => { setPan(Math.max(0, pan - Math.ceil(vis / 2))); setPick(null); setInk([]) }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Avançar no tempo')} disabled={pan === 0}>
-                <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: pan === 0 ? C.line : C.ink }}>▶</Text>
-              </Tap>
-            </>
-          ) : null}
-        </View>
-      ) : null}
+            ) : null}
+          </>
+        ) : null}
+      </View>
       {line.length >= 2 ? (
         <>
           <View
             onLayout={(e) => (full ? setWFull : setW)(e.nativeEvent.layout.width)}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
-            onResponderTerminationRequest={() => !pen}
-            onResponderGrant={(e) => (pen ? setInk([...ink, [e.nativeEvent.locationX, e.nativeEvent.locationY]]) : onTouch(e.nativeEvent.locationX))}
-            onResponderMove={(e) => (pen ? setInk((k) => [...k.slice(0, -1), [...(k[k.length - 1] ?? []), e.nativeEvent.locationX, e.nativeEvent.locationY]]) : onTouch(e.nativeEvent.locationX))}
-            onResponderRelease={() => setPick(null)}
+            onResponderTerminationRequest={() => false}
+            onResponderGrant={gStart}
+            onResponderMove={gMove}
+            onResponderRelease={gEnd}
+            onResponderTerminate={gEnd}
             style={{ height: H + VH + 4, marginTop: S.s }}
             accessibilityLabel={t('Gráfico de preço')}>
             {w > 0 ? (
@@ -404,7 +434,11 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               {ink.length ? <Tap onPress={() => savePrint(shot, setSaved)} hitSlop={6}><Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: C.ink, textDecorationLine: 'underline' }}>{t('Guardar print')} ↓</Text></Tap> : null}
             </View>
           ) : null}
-          <Mono size={10} color={sel ? C.ink : C.mute} bold={!!sel} style={{ marginTop: 2, textAlign: 'center' }}>{sel ? when(sel[0]) + ' · ' + t('vol. {v}', { v: usdShort(sel[5]) }) : t('toque no gráfico para ler cada ponto')}</Mono>
+          <Mono size={10} color={sel ? C.ink : C.mute} bold={!!sel} style={{ marginTop: 2, textAlign: 'center' }}>
+            {sel
+              ? `${when(sel[0])} · A ${fmtV(sel[1])} · M ${fmtV(sel[2])} · m ${fmtV(sel[3])} · F ${fmtV(sel[4])} · ${t('vol. {v}', { v: usdShort(sel[5]) })}`
+              : loading ? t('Buscando as velas…') : t('toque para ler · arraste para voltar no tempo · pinça para aproximar')}
+          </Mono>
           {atPick.length ? (
             <View style={{ marginTop: 4 }}>
               {atPick.slice(0, 4).map((x, j) => (
@@ -412,19 +446,11 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               ))}
             </View>
           ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6 }}>
-            <Text style={{ color: C.red, fontSize: 12 }}>▼</Text>
-            <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 12, color: C.body, lineHeight: 16 }}>
-              {!top.ready || (top.people && top.sells == null)
-                ? t('Lendo as vendas das 10 maiores carteiras…')
-                : !top.people
-                  ? t('As 10 maiores são pools, cofres e corretoras: não há pessoas entre elas para marcar.')
-                  : marks.length
-                    ? t('{k} das 10 maiores carteiras de pessoas venderam {v} neste período, em {n} vendas. Cada ▼ é uma venda; o tamanho é o valor.', { k: sellers, v: usdShort(soldTotal), n: marks.length })
-                    : t('Nenhuma das 10 maiores carteiras de pessoas vendeu neste período.')}
-              {top.ready && top.people ? ' ' + t('Só pessoas, cerca de 7 dias.') : ''}
-            </Text>
-          </View>
+          {marks.length ? (
+            <Mono size={10.5} color={C.red} bold style={{ marginTop: 4 }}>
+              ▼ {t('{k} das 10 maiores carteiras venderam {v} neste trecho', { k: sellers, v: usdShort(soldTotal) })}
+            </Mono>
+          ) : null}
         </>
       ) : (
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute, marginTop: S.s }}>{t('A CoinGecko ainda não tem o histórico de preço deste token.')}</Text>
@@ -448,7 +474,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       ) : null}
       {stats.map((s, i) => (
         <View key={s.k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.s, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, flexShrink: 1 }}>{FATO} {s.k}</Text>
+          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, flexShrink: 1 }}>{s.k}</Text>
           <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: s.hot ? C.red : C.ink }}>{s.v}</Text>
         </View>
       ))}
@@ -457,7 +483,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
 
   const overlayChips = (row: boolean) => (
     <View style={{ flexDirection: 'row', flexWrap: row ? 'nowrap' : 'wrap', gap: 6, marginTop: 4 }}>
-        {([['velas', t('Velas')], ['ema', 'EMA 9/21'], ['vwap', 'VWAP'], ['niveis', t('Suporte/resistência')], ['ichimoku', 'Ichimoku'], ['bollinger', 'Bollinger'], ['fib', 'Fibonacci'], ['reg', t('Regressão')], ['pivos', t('Pivôs')]] as [Overlay, string][]).map(([k, label]) => {
+        {([['ema', 'EMA 9/21'], ['vwap', 'VWAP'], ['niveis', t('Suporte/resistência')], ['ichimoku', 'Ichimoku'], ['bollinger', 'Bollinger'], ['fib', 'Fibonacci'], ['reg', t('Regressão')], ['pivos', t('Pivôs')]] as [Overlay, string][]).map(([k, label]) => {
           const on = has(k)
           return (
             <Tap key={k} onPress={() => setOv(on ? ov.filter((x) => x !== k) : [...ov, k])} accessibilityRole="button" accessibilityState={{ selected: on }}
@@ -480,16 +506,6 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               RSI 14: {rs.toFixed(0)} · {rs >= 70 ? t('sobrecomprado: subiu rápido demais') : rs <= 30 ? t('sobrevendido: caiu rápido demais') : t('neutro')}
             </Mono>
           ) : null}
-          {at != null ? (
-            <Mono size={10.5} bold>
-              ATR 14: {pct(at, at < 0.01 ? 2 : 1)} · {t('cada vela anda isso, em média')}
-            </Mono>
-          ) : null}
-          {st != null ? (
-            <Mono size={10.5} bold color={st >= 80 ? C.red : st <= 20 ? C.green : C.ink}>
-              {t('Estocástico')} 14: {st.toFixed(0)} · {st >= 80 ? t('perto do topo da faixa') : st <= 20 ? t('perto do fundo da faixa') : t('no meio da faixa')}
-            </Mono>
-          ) : null}
           {rg ? (
             <Mono size={10.5} bold>
               {t('Regressão')}: {rg.slopePct >= 0 ? '▲' : '▼'} {pct(Math.abs(rg.slopePct), 1)} {t('na janela')}
@@ -505,7 +521,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               MACD: {md.hist >= 0 ? t('linha acima do sinal: impulso de alta') : t('linha abaixo do sinal: impulso de baixa')}
             </Mono>
           ) : null}
-          {has('ichimoku') && !(ich && ich.spanB.some((v) => v != null)) ? <Mono size={10.5}>{t('Ichimoku: a nuvem precisa de 78 velas; escolha 7 D ou 30 D, ou tire o zoom.')}</Mono> : null}
+          {has('ichimoku') && !(ich && ich.spanB.some((v) => v != null)) ? <Mono size={10.5}>{t('Ichimoku: a nuvem precisa de 78 velas; afaste o gráfico com a pinça.')}</Mono> : null}
           {ich && line.length ? (() => {
             const a = ich.spanA[ich.spanA.length - 1], b = ich.spanB[ich.spanB.length - 1], px = line[line.length - 1][4]
             if (a == null || b == null) return null
@@ -591,14 +607,14 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   )
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: S.m }}>
       <View ref={full ? undefined : shot} collapsable={false} style={{ backgroundColor: C.card }}>
-      <Mono size={TS.label}>{FATO} {r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
+      <Mono size={TS.label}>{r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 32, color: C.ink, letterSpacing: -0.5 }}>{fmtV(shown)}</Text>
         {chg != null ? (
           <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: col }}>
-            {chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)} <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.mute }}>({cur ? labelOf[cur] : ''})</Text>
+            {chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)}
           </Text>
         ) : null}
       </View>

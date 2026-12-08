@@ -217,7 +217,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   const headline = headlineOf(level.text, vec)
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: S.m }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
           <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1 }}>{t('QUADRO DO CASO')}</Mono>
@@ -241,7 +241,7 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14.5, color: C.ink }}>{e.title}</Text>
             <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 1 }}>
-              <Text style={{ color: C.green }}>{FATO} </Text>
+              <Text style={{ color: C.green }}></Text>
               {e.fact}
             </Text>
             {e.bars?.length ? (

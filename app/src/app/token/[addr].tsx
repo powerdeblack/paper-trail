@@ -130,7 +130,9 @@ export default function Ficha() {
               </Body>
             ) : null}
 
-            {/* 1. O veredito do período. 2. A história. 3. Preço. 4. Comunidade. O resto recolhido. */}
+            {/* 1. Preço e gráfico. 2. O veredito do período. 3. A história. O resto recolhido. */}
+            <Anchor id="price" label={t('Preço')} sub={t('Gráfico, indicadores e simuladores')} />
+            {r ? <Quote r={r} token={addr} /> : null}
             <Anchor id="verdict" label={t('Veredito')} sub={t('Veredito do caso e os sinais que pesam')} />
             <Periods days={days} onPick={setDays} age={r ? ageDaysOf(r) : null} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
@@ -138,8 +140,6 @@ export default function Ficha() {
             {r ? <View style={{ marginTop: S.l }} /> : null}
             <Anchor id="story" label={t('História')} sub={t('A trilha do token contada em capítulos')} />
             {r ? <Sheet><Chronicle r={r} token={addr} /></Sheet> : null}
-            <Anchor id="price" label={t('Preço')} sub={t('Gráfico, indicadores e simuladores')} />
-            {r ? <Quote r={r} token={addr} /> : null}
             <Anchor id="conv" label={t('Conversor')} sub={t('Token em qualquer moeda e quanto você recebe')} />
             {r ? <Converter symbol={r.info?.symbol ?? ''} price={r.market?.price || r.coin?.price || 0} reserveUsd={Math.max(0, ...r.pools.map((p) => p.reserveUsd))} /> : null}
             {r ? (

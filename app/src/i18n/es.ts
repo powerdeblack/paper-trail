@@ -1454,6 +1454,14 @@ const es: Record<string, string> = {
   "Juntando as pistas…": "Juntando las pistas…",
   "Carregando": "Cargando",
   "Lendo seu histórico…": "Leyendo tu historial…",
-  "Contando os ganhos…": "Contando las ganancias…"
+  "Contando os ganhos…": "Contando las ganancias…",
+  "Afastar": "Alejar",
+  "Aproximar": "Acercar",
+  "Voltar para agora": "Volver a ahora",
+  "Buscando as velas…": "Cargando velas…",
+  "toque para ler · arraste para voltar no tempo · pinça para aproximar": "toca para leer · arrastra para volver en el tiempo · pellizca para acercar",
+  "{k} das 10 maiores carteiras venderam {v} neste trecho": "{k} de las 10 mayores billeteras vendieron {v} en este tramo",
+  "Ichimoku: a nuvem precisa de 78 velas; afaste o gráfico com a pinça.": "Ichimoku: la nube necesita 78 velas; aleja el gráfico con el pellizco.",
+  "Mostrar só os 3 maiores": "Mostrar solo los 3 mayores"
 }
 export default es

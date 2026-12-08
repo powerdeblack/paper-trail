@@ -72,7 +72,7 @@ export function CreatorWatch() {
 
   return (
     <View style={{ marginTop: S.l }}>
-      <SectionHead title={t('VIGIA DO CRIADOR')} right={`${FATO} COINGECKO`} />
+      <SectionHead title={t('VIGIA DO CRIADOR')} right={`$COINGECKO`} />
       {!rows ? <Mono size={TS.label}>{t('CONFERINDO AS CARTEIRAS DOS CRIADORES DOS SEUS TOKENS SALVOS…')}</Mono> : null}
       {moved.map((r) => (
         <View key={r.token} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: S.s, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>

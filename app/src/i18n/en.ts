@@ -1454,6 +1454,14 @@ const en: Record<string, string> = {
   "Juntando as pistas…": "Putting the clues together…",
   "Carregando": "Loading",
   "Lendo seu histórico…": "Reading your history…",
-  "Contando os ganhos…": "Counting the gains…"
+  "Contando os ganhos…": "Counting the gains…",
+  "Afastar": "Zoom out",
+  "Aproximar": "Zoom in",
+  "Voltar para agora": "Back to now",
+  "Buscando as velas…": "Loading candles…",
+  "toque para ler · arraste para voltar no tempo · pinça para aproximar": "tap to read · drag to go back in time · pinch to zoom",
+  "{k} das 10 maiores carteiras venderam {v} neste trecho": "{k} of the 10 largest wallets sold {v} in this stretch",
+  "Ichimoku: a nuvem precisa de 78 velas; afaste o gráfico com a pinça.": "Ichimoku: the cloud needs 78 candles; pinch to zoom out.",
+  "Mostrar só os 3 maiores": "Show only the top 3"
 }
 export default en

@@ -104,11 +104,11 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
   })()
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, }}>
       <Cover name="stable" />
       <SectionHead first title={t('PÁGINA DA STABLECOIN')} right={eur ? t('PAREADA AO EURO') : t('PAREADA AO DÓLAR')} />
 
-      <Mono size={9.5}>{FATO} {t('PARIDADE AGORA')}</Mono>
+      <Mono size={9.5}>{t('PARIDADE AGORA')}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, flexWrap: 'wrap' }}>
         <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink }}>{eur ? `€ ${rel ? rel.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—'}` : `US$ ${now.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`}</Text>
         {b != null ? <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: sev }}>{bpsTxt(b)}</Text> : null}
@@ -119,7 +119,7 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
 
       {ph.length >= 5 ? (
         <View style={{ marginTop: S.m }}>
-          <Mono size={9.5}>{FATO} {t('PARIDADE NOS ÚLTIMOS {d} DIAS', { d: ph.length - 1 })}</Mono>
+          <Mono size={9.5}>{t('PARIDADE NOS ÚLTIMOS {d} DIAS', { d: ph.length - 1 })}</Mono>
           <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, marginTop: 4 }}>
             {spark ? (
               <Svg width={w} height={H}>
@@ -137,16 +137,16 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
       ) : null}
 
       <View style={{ flexDirection: 'row', marginTop: S.m, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
-        <Cell label={`${FATO} ${t('EM CIRCULAÇÃO')}`} v={circ ? usdShort(circ * (eur && eurUsd ? eurUsd : 1)).replace(/^US\$\s?/, eur ? '€ ' : 'US$ ') : '—'} />
-        <Cell label={`${CALC} ${t('30 DIAS')}`} v={d30 != null ? (d30 >= 0 ? '+' : '−') + usdShort(Math.abs(d30)).replace(/^US\$\s?/, '') : '—'} color={d30 == null ? C.ink : d30 >= 0 ? C.green : C.red} border />
-        <Cell label={`${CALC} ${t('90 DIAS')}`} v={d90 != null ? (d90 >= 0 ? '+' : '−') + usdShort(Math.abs(d90)).replace(/^US\$\s?/, '') : '—'} color={d90 == null ? C.ink : d90 >= 0 ? C.green : C.red} border />
+        <Cell label={`${t('EM CIRCULAÇÃO')}`} v={circ ? usdShort(circ * (eur && eurUsd ? eurUsd : 1)).replace(/^US\$\s?/, eur ? '€ ' : 'US$ ') : '—'} />
+        <Cell label={`${t('30 DIAS')}`} v={d30 != null ? (d30 >= 0 ? '+' : '−') + usdShort(Math.abs(d30)).replace(/^US\$\s?/, '') : '—'} color={d30 == null ? C.ink : d30 >= 0 ? C.green : C.red} border />
+        <Cell label={`${t('90 DIAS')}`} v={d90 != null ? (d90 >= 0 ? '+' : '−') + usdShort(Math.abs(d90)).replace(/^US\$\s?/, '') : '—'} color={d90 == null ? C.ink : d90 >= 0 ? C.green : C.red} border />
       </View>
       <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: C.body, marginTop: 4 }}>
         {d30 == null ? t('A CoinGecko ainda não tem o histórico de oferta desta stablecoin.') : d30 >= 0 ? t('Emitiu mais do que resgatou em 30 dias: tem gente chegando com dinheiro.') : t('Resgatou mais do que emitiu em 30 dias: tem gente saindo.')}
         {turn != null ? ' ' + t('Gira {p} da oferta por dia.', { p: pct(turn, turn < 0.1 ? 1 : 0) }) : ''}
       </Text>
 
-      <SectionHead title={t('SAIR NA SOLANA')} right={`${CALC} ${t('MAIOR POOL')}`} />
+      <SectionHead title={t('SAIR NA SOLANA')} right={`${t('MAIOR POOL')}`} />
       <View style={{ flexDirection: 'row' }}>
         <Cell label={t('LIQUIDEZ NAS POOLS')} v={liq ? usdShort(liq) : '—'} />
         <Cell label={t('VENDER US$ 100 MIL')} v={costTxt(cost(1e5))} border color={(cost(1e5) ?? 0) >= 0.01 ? C.red : C.ink} />
@@ -160,7 +160,7 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
 
       {peers && peers.length ? (
         <>
-          <SectionHead title={t('AS STABLECOINS DA SOLANA')} right={`${FATO} COINGECKO`} />
+          <SectionHead title={t('AS STABLECOINS DA SOLANA')} right={`$COINGECKO`} />
           {peers.map((p) => {
             const rp = p.peg === 'eur' ? (eurUsd ? p.price / eurUsd : null) : p.price
             const pb = rp != null && p.peg === 'usd' ? bps(rp) : null

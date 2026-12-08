@@ -33,7 +33,7 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
   const oldest = all?.length ? all[all.length - 1].at : null
   return (
     <View style={{ marginTop: S.l }}>
-      <SectionHead title={t('NOTÍCIAS EM {d} DIAS', { d: days })} right={`${FATO} COINGECKO`} />
+      <SectionHead title={t('NOTÍCIAS EM {d} DIAS', { d: days })} right={`$COINGECKO`} />
       {all && !list.length ? (
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute }}>
           {all.length ? t('Nenhuma notícia neste período. A mais recente é de {d}.', { d: new Date(all[0].at).toLocaleDateString(loc()) }) : t('A CoinGecko não tem notícias sobre este token.')}
@@ -53,7 +53,7 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: x.ad || x.related > 3 ? C.body : C.ink, marginTop: 2 }}>{x.title} ↗</Text>
             {d != null ? (
               <Mono size={10} color={Math.abs(d) < 0.05 ? C.mute : d > 0 ? C.green : C.red} bold style={{ marginTop: 2 }}>
-                {CALC} {t('PREÇO NAS 24 H SEGUINTES')}: {d >= 0 ? '▲' : '▼'} {pct(Math.abs(d), Math.abs(d) < 0.1 ? 1 : 0)}{Math.abs(d) < 0.05 ? ' · ' + t('NÃO MEXEU') : ''}
+                {t('PREÇO NAS 24 H SEGUINTES')}: {d >= 0 ? '▲' : '▼'} {pct(Math.abs(d), Math.abs(d) < 0.1 ? 1 : 0)}{Math.abs(d) < 0.05 ? ' · ' + t('NÃO MEXEU') : ''}
               </Mono>
             ) : null}
           </Tap>

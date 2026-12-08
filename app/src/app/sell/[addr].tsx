@@ -144,7 +144,7 @@ function Row<T extends number>({ options, value, onChange, label }: { options: T
         const on = o === value
         return (
           <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-            style={{ flex: 1, alignItems: 'center', paddingVertical: S.s + 2, borderRadius: 12, borderWidth: 1.5, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
+            style={{ flex: 1, alignItems: 'center', paddingVertical: S.s + 2, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: on ? C.paper : C.ink }}>{label(o)}</Text>
           </Pressable>
         )

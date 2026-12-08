@@ -104,13 +104,13 @@ export function Converter({ symbol, price, reserveUsd }: { symbol: string; price
   const val = parse(cash)
 
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Mono size={11} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{t('CONVERSOR')}</Mono>
         <Mono size={9.5}>1 {symbol} = {money(price * k, live)}</Mono>
       </View>
 
-      <View style={{ marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 16, overflow: 'hidden' }}>
+      <View style={{ marginTop: S.s, borderWidth: 1, borderColor: C.ink, borderRadius: 16, overflow: 'hidden' }}>
         <Field value={qty} onChange={fromQty} label={t('Quantidade de {s}', { s: symbol })}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.mute }} numberOfLines={1}>{symbol}</Text>
         </Field>
@@ -148,7 +148,7 @@ export function Converter({ symbol, price, reserveUsd }: { symbol: string; price
 
       {usdValue > 0 ? (
         <View style={{ marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line }}>
-          <Mono size={9.5}>{CALC} {t('VENDENDO ISSO AGORA, VOCÊ RECEBE')}</Mono>
+          <Mono size={9.5}>{t('VENDENDO ISSO AGORA, VOCÊ RECEBE')}</Mono>
           <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink }}>{money(exit * k, live)}</Text>
           <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: loss >= 0.05 ? C.red : C.body }}>
             {reserveUsd > 0

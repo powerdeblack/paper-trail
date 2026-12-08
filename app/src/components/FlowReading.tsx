@@ -63,24 +63,24 @@ export function FlowReading({ trades, liquidity, scope, spanH, onInvestigate }: 
       ) : null}
       <View style={{ flexDirection: 'row', gap: S.m }}>
         <View style={{ flex: 1 }}>
-          <Mono size={TS.label}>{FATO} {t('COMPRAS')}</Mono>
+          <Mono size={TS.label}>{t('COMPRAS')}</Mono>
           <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.green }} numberOfLines={1} adjustsFontSizeToFit>{usdShort(buys)}</Text>
           <Mono size={TS.label}>{tp(buyers, '{n} carteira', '{n} carteiras')}</Mono>
         </View>
         <View style={{ flex: 1, alignItems: 'flex-end' }}>
-          <Mono size={TS.label}>{FATO} {t('VENDAS')}</Mono>
+          <Mono size={TS.label}>{t('VENDAS')}</Mono>
           <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.red }} numberOfLines={1} adjustsFontSizeToFit>{usdShort(sells)}</Text>
           <Mono size={TS.label}>{tp(sellers, '{n} carteira', '{n} carteiras')}</Mono>
         </View>
       </View>
 
       <View style={{ marginTop: S.m, borderLeftWidth: 3, borderLeftColor: pressure.color, paddingLeft: S.s }}>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: pressure.color }}>{CALC} {pressure.title} · {t('saldo')} {net < 0 ? '−' : '+'}{usdShort(Math.abs(net))}</Text>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: pressure.color }}>{pressure.title} · {t('saldo')} {net < 0 ? '−' : '+'}{usdShort(Math.abs(net))}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>{pressure.text}</Text>
       </View>
       {topSell.length >= 2 && trades.length >= 8 ? (
         <View style={{ marginTop: S.s, borderLeftWidth: 3, borderLeftColor: concentrated ? C.red : C.line, paddingLeft: S.s }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: concentrated ? C.red : C.ink }}>{CALC} {concentrated ? t('Venda concentrada') : t('Venda espalhada')}</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: concentrated ? C.red : C.ink }}>{concentrated ? t('Venda concentrada') : t('Venda espalhada')}</Text>
           <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
             {t('As {n} carteiras que mais venderam fizeram {p}% das vendas.', { n: topSell.length, p: pct(conc) })}{' '}
             {concentrated ? t('Poucas mãos estão saindo: vale ver quem são.') : t('É muita gente vendendo um pouco, não uma baleia saindo.')}
@@ -95,7 +95,7 @@ export function FlowReading({ trades, liquidity, scope, spanH, onInvestigate }: 
       </View>
       <Fine>
         {spanH ? '' : scope + '\n'}
-        {FATO} {t('NEGÓCIOS: COINGECKO')} · {CALC} {t('SALDO, CONCENTRAÇÃO E LEITURA: PAPER TRAIL')}
+        {t('NEGÓCIOS: COINGECKO')} · {t('SALDO, CONCENTRAÇÃO E LEITURA: PAPER TRAIL')}
       </Fine>
     </>
   )

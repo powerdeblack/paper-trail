@@ -65,7 +65,7 @@ export function NoteEditor({ address, onClose }: { address: string; onClose: () 
   const cur = profile.notes?.[address]
   const [label, setLabel] = useState(cur?.label ?? '')
   const [note, setNoteText] = useState(cur?.note ?? '')
-  const input = { borderWidth: 1.5, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card } as const
+  const input = { borderWidth: 1, borderColor: C.ink, borderRadius: 8, paddingHorizontal: S.m, paddingVertical: S.s, fontFamily: F.sans, fontSize: 14, color: C.ink, backgroundColor: C.card } as const
   return (
     <View style={{ width: '100%', marginTop: S.s, padding: S.m, borderRadius: 16, backgroundColor: C.note, borderWidth: 1, borderColor: C.line, gap: S.s }}>
       <Text style={{ fontFamily: F.monoBold, fontSize: 10.5, color: C.ink, letterSpacing: 1 }}>{t('APONTAR ESTA CARTEIRA')}</Text>
@@ -77,7 +77,7 @@ export function NoteEditor({ address, onClose }: { address: string; onClose: () 
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.paper }}>{t('Salvar')}</Text>
         </Tap>
         {cur ? (
-          <Tap onPress={() => { setNote(address, null); onClose() }} accessibilityRole="button" style={{ borderWidth: 1.5, borderColor: C.red, borderRadius: 14, paddingHorizontal: S.l, paddingVertical: S.s }}>
+          <Tap onPress={() => { setNote(address, null); onClose() }} accessibilityRole="button" style={{ borderWidth: 1, borderColor: C.red, borderRadius: 14, paddingHorizontal: S.l, paddingVertical: S.s }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.red }}>{t('Apagar')}</Text>
           </Tap>
         ) : null}

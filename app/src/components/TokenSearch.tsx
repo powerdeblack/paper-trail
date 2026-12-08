@@ -48,7 +48,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 18, backgroundColor: C.card, paddingHorizontal: S.m }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.line, borderRadius: 18, backgroundColor: C.card, paddingHorizontal: S.m }}>
         <Text style={{ fontSize: 17, color: C.ink, marginRight: S.s }}>⌕</Text>
         <TextInput
           value={q}

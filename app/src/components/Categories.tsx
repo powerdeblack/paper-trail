@@ -90,7 +90,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       />
       {middle}
       <Anchor id="cats" label={t('Categorias')} sub={t('Tokens da Solana por setor: memes, IA, jogos…')} />
-      <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`${FATO} COINGECKO`} />
+      <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`$COINGECKO`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
         {CATS().map(([id, label]) => (
           <Tap key={id} onPress={() => setCat(cat === id ? null : id)} accessibilityRole="button" accessibilityState={{ selected: cat === id }}
@@ -101,7 +101,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       </ScrollView>
 
       {cat ? (
-        <View style={{ marginTop: S.s, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
+        <View style={{ marginTop: S.s, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 4 }}>
             <Mono size={10.5}>{t('ORDEM')}</Mono>
             {([['vol', t('Mais negociados')], ['liq', t('Mais liquidez')], ['up', t('Maior alta 24 h')]] as const).map(([k, label]) => (

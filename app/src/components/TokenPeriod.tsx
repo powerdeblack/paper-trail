@@ -46,7 +46,7 @@ export function Periods({ days, onPick, age }: { days: number; onPick: (d: numbe
           const off = d > top
           return (
             <Tap key={d} disabled={off} onPress={() => onPick(d)} accessibilityRole="tab" accessibilityState={{ selected: on, disabled: off }}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 12, borderWidth: 1.5, borderColor: off ? C.line : C.ink, borderStyle: off ? 'dashed' : 'solid', backgroundColor: on ? C.ink : 'transparent' }}>
+              style={{ flex: 1, alignItems: 'center', paddingVertical: S.s, borderRadius: 12, borderWidth: 1, borderColor: off ? C.line : C.ink, borderStyle: off ? 'dashed' : 'solid', backgroundColor: on ? C.ink : 'transparent' }}>
               <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: on ? C.paper : off ? C.line : C.ink }}>{t('{d} DIAS', { d })}</Text>
             </Tap>
           )
@@ -92,8 +92,8 @@ export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
   const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const label = (sec: number) => (useHourly ? hour(sec) : day(sec))
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: S.m }}>
-      <Mono size={TS.label}>{FATO} {t('DESEMPENHO EM {d} DIAS', { d: days })}</Mono>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: S.m }}>
+      <Mono size={TS.label}>{t('DESEMPENHO EM {d} DIAS', { d: days })}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 30, color: col, letterSpacing: -0.5 }}>
           {up ? '+' : '−'}
@@ -148,15 +148,15 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
         </Text>
       </View>
       <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
-        <Small label={`${FATO} ${t('DINHEIRO QUE GIROU EM 24 H')}`} value={usdShort(m.vol24)} />
-        <Small label={`${FATO} ${capName.toUpperCase()}`} value={usdShort(capNow)} border />
+        <Small label={`${t('DINHEIRO QUE GIROU EM 24 H')}`} value={usdShort(m.vol24)} />
+        <Small label={`${capName.toUpperCase()}`} value={usdShort(capNow)} border />
       </View>
       {!m.mcap ? <Explain term="fdv" /> : null}
 
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('QUEM FEZ ESSE GIRO')}</Mono>
-      <Fact k={`${FATO} ${t('Carteiras diferentes')}`} v={m.traders24.toLocaleString(loc())} />
-      <Fact k={`${FATO} ${t('Negócios')}`} v={`${m.trades24.toLocaleString(loc())} · ${t('{k} por carteira', { k: tradesPer.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}`} hot={tradesPer >= 20} />
-      <Fact k={`${CALC} ${t('Média por carteira')}`} v={`${usdShort(perTrader)} · ${t('{p} do token', { p: walletShare < 0.001 ? '<0,1%'.replace(',', (0.5).toLocaleString(loc()).charAt(1)) : pct(walletShare, walletShare < 0.1 ? 1 : 0) })}`} hot={walletShare >= 0.01} />
+      <Fact k={`${t('Carteiras diferentes')}`} v={m.traders24.toLocaleString(loc())} />
+      <Fact k={`${t('Negócios')}`} v={`${m.trades24.toLocaleString(loc())} · ${t('{k} por carteira', { k: tradesPer.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}`} hot={tradesPer >= 20} />
+      <Fact k={`${t('Média por carteira')}`} v={`${usdShort(perTrader)} · ${t('{p} do token', { p: walletShare < 0.001 ? '<0,1%'.replace(',', (0.5).toLocaleString(loc()).charAt(1)) : pct(walletShare, walletShare < 0.1 ? 1 : 0) })}`} hot={walletShare >= 0.01} />
 
       {rows.length > 1 ? (
         <>
@@ -182,7 +182,7 @@ function Turnover({ r, daily }: { r: TokenReport; daily: Candle[] }) {
       ) : null}
 
       <View style={{ marginTop: S.m, backgroundColor: v.color + '14', borderLeftWidth: 4, borderLeftColor: v.color, padding: S.s, borderRadius: 8 }}>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: v.color }}>{CALC} {v.title}</Text>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: v.color }}>{v.title}</Text>
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18 }}>{v.text}</Text>
         {v.color === C.red ? <Explain term="wash" /> : null}
       </View>
@@ -219,7 +219,7 @@ export function PoolYield({ r }: { r: TokenReport }) {
         <Mono size={TS.label} bold>{t('GIRO DA POOL EM 24 H')}</Mono>
       </View>
       <Body size={13} style={{ marginTop: 2 }}>
-        {CALC} {t('Na maior pool ({d}) há {l} de liquidez e giraram {v} em 24 h: cada US$ 1 da pool girou {k}. Quem põe liquidez ganha a taxa da pool sobre esse giro: rendimento do dia = taxa da pool × {n}.', { d: dexName(y.pool.dex), l: usdShort(y.pool.reserveUsd), v: usdShort(y.pool.volume24h), k: times(y.turn), n: y.turn.toLocaleString(loc(), { maximumFractionDigits: 2 }) })}
+        {t('Na maior pool ({d}) há {l} de liquidez e giraram {v} em 24 h: cada US$ 1 da pool girou {k}. Quem põe liquidez ganha a taxa da pool sobre esse giro: rendimento do dia = taxa da pool × {n}.', { d: dexName(y.pool.dex), l: usdShort(y.pool.reserveUsd), v: usdShort(y.pool.volume24h), k: times(y.turn), n: y.turn.toLocaleString(loc(), { maximumFractionDigits: 2 }) })}
       </Body>
       <Body size={13} color={C.red} style={{ marginTop: 4 }}>
         {t('O outro lado: se o token cair 50%, a sua parte na pool vale ≈ 71% do que você pôs (perda impermanente). As taxas precisam cobrir isso.')}
@@ -305,7 +305,7 @@ export function Holders({ r, dev, onPick }: { r: TokenReport; dev?: string | nul
   const parked = h.filter((x) => notPerson(kinds[x.address])).reduce((s, x) => s + parseFloat(x.percentage || '0'), 0)
   return (
     <>
-      <SectionHead title={t('MAIORES CARTEIRAS')} right={`${FATO} ${t('top 10: {p}%', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}`} />
+      <SectionHead title={t('MAIORES CARTEIRAS')} right={`${t('top 10: {p}%', { p: top10.toLocaleString(loc(), { maximumFractionDigits: 1 }) })}`} />
       {h.map((x) => {
         const p = parseFloat(x.percentage || '0')
         const k = kinds[x.address]
@@ -339,7 +339,7 @@ export function Holders({ r, dev, onPick }: { r: TokenReport; dev?: string | nul
       })}
       {known && parked > 0 ? (
         <Body size={12.5} style={{ marginTop: S.s }}>
-          {CALC} {t('{p}% do top 10 está em pools, cofres, staking ou corretoras. Tirando esses, as maiores carteiras comuns têm {q}%.', { p: parked.toLocaleString(loc(), { maximumFractionDigits: 1 }), q: Math.max(0, top10 - parked).toLocaleString(loc(), { maximumFractionDigits: 1 }) })}
+          {t('{p}% do top 10 está em pools, cofres, staking ou corretoras. Tirando esses, as maiores carteiras comuns têm {q}%.', { p: parked.toLocaleString(loc(), { maximumFractionDigits: 1 }), q: Math.max(0, top10 - parked).toLocaleString(loc(), { maximumFractionDigits: 1 }) })}
         </Body>
       ) : null}
       <Body size={12} color={C.mute} style={{ marginTop: S.xs }}>
@@ -375,7 +375,7 @@ export function Story({ r }: { r: TokenReport }) {
   if (!facts.length) return null
   return (
     <>
-      <SectionHead title={t('HISTÓRIA DO TOKEN')} right={`${FATO} COINGECKO`} />
+      <SectionHead title={t('HISTÓRIA DO TOKEN')} right={`$COINGECKO`} />
       {facts.map((f) => (
         <View key={f.k} style={{ flexDirection: 'row', gap: S.m, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
           <Mono size={TS.label} color={C.ink} style={{ width: 92 }}>{f.k}</Mono>

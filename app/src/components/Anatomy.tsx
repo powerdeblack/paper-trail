@@ -157,7 +157,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
 
   return (
     <>
-      <SectionHead title={t('ANATOMIA DO TOKEN')} right={`${FATO} COINGECKO`} />
+      <SectionHead title={t('ANATOMIA DO TOKEN')} right={`$COINGECKO`} />
 
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xs }}>1 · {t('QUEM MANDA NO TOKEN')}</Mono>
       <Power q={t('O criador pode fabricar mais tokens?')} a={mint} bad={t('Sim: pode aumentar a oferta e diluir quem tem.')} good={t('Não: ninguém pode criar mais.')} />
@@ -236,7 +236,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
             <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: is.cap === 'fixed' ? C.ink : C.red }}>{is.capLine}</Text>
             {is.rateLine ? (
               <Text style={{ fontFamily: F.sans, fontSize: 13, color: is.rate30 != null && is.rate30 >= 0.05 ? C.red : C.body }}>
-                {CALC} {is.rateLine}
+                {is.rateLine}
                 {is.flat && sup && sup.share < 0.98 ? ' ' + t('O resto está travado e pode ser liberado depois.') : ''}
               </Text>
             ) : null}
@@ -355,7 +355,7 @@ export function RiskReward({ r }: { r: TokenReport }) {
     <View style={{ marginTop: S.m }}>
       <Mono size={TS.label} color={C.ink} bold>{t('RISCO E RECOMPENSA, COM OS NÚMEROS DESTE TOKEN')}</Mono>
       <Body size={13} style={{ marginTop: 2 }}>
-        {CALC} {t('Num dia típico dos últimos {n} dias, o preço mexeu {p} (para cima ou para baixo). A alavancagem multiplica isso nos dois sentidos.', { n: m.days, p: pct(m.typical, 1) })}
+        {t('Num dia típico dos últimos {n} dias, o preço mexeu {p} (para cima ou para baixo). A alavancagem multiplica isso nos dois sentidos.', { n: m.days, p: pct(m.typical, 1) })}
       </Body>
       <View style={{ flexDirection: 'row', marginTop: S.s, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: C.line }}>
         <Text style={[head, { width: 36, textAlign: 'left' }]}>{t('ALAV.')}</Text>

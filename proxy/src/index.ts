@@ -47,7 +47,7 @@ const RULES: Rule[] = [
   { re: new RegExp(`^/onchain/networks/${NET}/pools/${ADDR}/trades$`), params: { cursor: CURSOR }, ttl: 60 },
   // Velas de minuto (scalper): cache curto para o gráfico andar junto com o mercado.
   { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/minute$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|5|15)$/ }, ttl: 30 },
-  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|15)$/ }, ttl: 600 },
+  { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|4|12|15)$/ }, ttl: 600 },
   { re: /^\/derivatives$/, params: { include_tickers: /^unexpired$/ }, ttl: 600 },
   { re: /^\/derivatives\/exchanges\/(?:hyperliquid|binance_futures|bybit)$/, params: { include_tickers: /^(?:all|unexpired)$/ }, ttl: 900 },
   // Comparação de stablecoins (e outras listas curtas): só ids, em dólar.
