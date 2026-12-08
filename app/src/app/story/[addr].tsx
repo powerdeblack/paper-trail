@@ -5,11 +5,11 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Body, Foot, Mono, CALC, FATO, Legend } from '../../components/ui'
-import { amountShort, clock, operation, price, qty, short, signedUsd, usdShort, when, type Operation } from '../../lib/analysis'
-import { NETWORK_NAME, loadWallet, networkOf, useAsync } from '../../lib/data'
+import { Body, Foot, Mono } from '../../components/ui'
+import { clock, operation, price, qty, short, signedUsd, usdShort, type Operation } from '../../lib/analysis'
+import { NETWORK_NAME, loadWallet, networkOf, useAsync, useEntry } from '../../lib/data'
 import { C, F, S, TS } from '../../theme'
-import { t, tp } from '../../lib/i18n'
+import { loc, t, tp } from '../../lib/i18n'
 import { safeOpen, walletUrl } from '../../lib/links'
 
 const num = (x: any) => parseFloat(x ?? '0') || 0
@@ -25,7 +25,7 @@ export default function Story() {
   const ops = useMemo<Operation[]>(() => {
     const st = w.data?.pnl?.token_stats ?? []
     return [...st]
-      .filter((s) => num(s.total_buy_usd) + num(s.total_sell_usd) > 0.01)
+      .filter((s) => num(s.total_buy_usd) + num(s.total_sell_usd) >= 1)
       .sort((a, b) => num(b.total_buy_usd) + num(b.total_sell_usd) - num(a.total_buy_usd) - num(a.total_sell_usd))
       .slice(0, 8)
       .map((s) => {
@@ -81,24 +81,75 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
   const stuck = op.verified && op.held > 0 && op.unrealized != null && op.unrealized < -0.005
   const dated = op.events.slice(-10)
   const hidden = op.events.length - dated.length
+  // A primeira entrada do token, lida na blockchain (a CoinGecko só data os negócios dos últimos 7 dias).
+  // SOL nativo não tem conta de token: não há o que procurar.
+  const ent = useEntry(wallet, op.address, net === 'solana' && op.address !== 'So11111111111111111111111111111111111111112')
+  const first = ent.e
+  // Sem compra: os tokens chegaram de graça (airdrop, transferência, recompensa).
+  const free = op.buyUsd < 0.01 && op.sellUsd > 0 && first?.kind !== 'buy'
+  // Quanto entrou: o que a CoinGecko soma das compras; sem isso, o que a primeira compra na blockchain custou.
+  const buyIn = op.buyUsd >= 0.01 ? op.buyUsd : first?.kind === 'buy' ? first.paidUsd ?? first.usd ?? 0 : 0
+  const holds = op.held > 0 && op.heldCost >= 0.01 && op.verified
+  const out = !(op.held > 0 && op.heldCost >= 0.01) && op.movedOut <= 0
+  const v = usdShort(Math.abs(result))
+  const s = op.symbol
+  // Uma frase que conta a história inteira antes dos detalhes.
+  const story = free
+    ? out
+      ? t('Esta carteira não comprou {s}: os tokens chegaram de graça. Vendeu tudo e recebeu {v}.', { s, v: usdShort(op.sellUsd) })
+      : t('Esta carteira não comprou {s}: os tokens chegaram de graça. Já vendeu {v} e ainda tem uma parte.', { s, v: usdShort(op.sellUsd) })
+    : holds
+      ? t('Colocou {a} em {s}, já tirou {b} e ainda tem {c} lá.', { s, a: usdShort(buyIn), b: usdShort(op.sellUsd), c: usdShort(op.heldNow ?? 0) })
+      : result >= 0
+        ? t('Colocou {a} em {s} e tirou {b}: ganhou {v}.', { s, a: usdShort(buyIn), b: usdShort(op.sellUsd), v })
+        : t('Colocou {a} em {s} e tirou {b}: perdeu {v}.', { s, a: usdShort(buyIn), b: usdShort(op.sellUsd), v })
+  // O que foi vendido ou comprado antes da semana com datas.
+  const datedSell = op.events.filter((e) => e.kind === 'sell').reduce((a, e) => a + e.usd, 0)
+  const datedBuy = op.events.filter((e) => e.kind === 'buy').reduce((a, e) => a + e.usd, 0)
+  const oldSell = Math.max(0, op.sellUsd - datedSell)
+  const oldBuy = Math.max(0, op.buyUsd - datedBuy)
+  const oldParts = [
+    op.undatedBuys ? tp(op.undatedBuys, 'Comprou 1 vez', 'Comprou {n} vezes') + (oldBuy >= 0.01 ? ' ' + t('({v})', { v: usdShort(oldBuy) }) : '') : '',
+    op.undatedSells ? tp(op.undatedSells, 'Vendeu 1 vez', 'Vendeu {n} vezes') + (oldSell >= 0.01 ? ' ' + t('({v})', { v: usdShort(oldSell) }) : '') : '',
+  ].filter(Boolean)
+  const day = (iso: string) => new Date(iso).toLocaleDateString(loc(), { day: '2-digit', month: 'short' }).replace('.', '').toUpperCase()
+  const fullDay = (sec: number) => new Date(sec * 1000).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '').toUpperCase()
+  const paid = first ? (first.paidUsd ? usdShort(first.paidUsd) : first.paidSol ? `${first.paidSol.toLocaleString(loc(), { maximumFractionDigits: 3 })} SOL` : null) : null
   return (
     <View style={{ marginTop: S.xl }}>
-      {/* Resumo: três números, mesma régua */}
-      <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Cell label={`${t('COLOCOU · US$')}`} value={amountShort(op.buyUsd)} />
-        <Cell label={`${t('TIROU · US$')}`} value={amountShort(op.sellUsd)} border />
-        <Cell label={op.verified ? `${t('RESULTADO · US$')}` : `${t('LUCRO NAS VENDAS')}`} value={(result < 0 ? '−' : '+') + amountShort(result)} color={result >= 0 ? C.green : C.red} border />
-      </View>
-      <Legend />
+      <Text style={{ fontFamily: F.serifSemi, fontSize: 19, lineHeight: 26, color: C.ink }}>{story}</Text>
 
-      {/* Roteiro */}
-      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xl, letterSpacing: 1.2 }}>{t("ROTEIRO")}</Mono>
+      {/* Três números, mesma régua */}
+      <View style={{ flexDirection: 'row', marginTop: S.m, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
+        <Cell label={t('COMPROU') + ' · US$'} value={buyIn >= 0.01 ? usdShort(buyIn) : '—'} />
+        <Cell label={t('VENDEU') + ' · US$'} value={op.sellUsd >= 0.01 ? usdShort(op.sellUsd) : '—'} border />
+        <Cell label={(result >= 0 ? t('GANHOU') : t('PERDEU')) + ' · US$'} value={usdShort(Math.abs(result))} color={result >= 0 ? C.green : C.red} border />
+      </View>
+
+      {/* Roteiro: do mais antigo ao agora */}
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xl, letterSpacing: 1.2 }}>{t('PASSO A PASSO')}</Mono>
       <View style={{ marginTop: S.m }}>
-        {op.undatedBuys + op.undatedSells > 0 ? (
+        {first ? (
           <Node
-            date={dated.length ? t('ANTES DE {d}', { d: when(dated[0].at).toUpperCase() }) : t('SEM DATA NA FONTE')}
-            title={tp(op.undatedBuys, '{n} compra', '{n} compras') + ' · ' + tp(op.undatedSells, '{n} venda', '{n} vendas')}
-            body={t('Preço médio de compra {p}', { p: price(op.avgBuy) }) + (op.sells ? ' · ' + t('de venda {p}', { p: price(op.avgSell) }) : '') + '.'}
+            date={(first.partial ? t('ATÉ {d}', { d: fullDay(first.at) }) : fullDay(first.at)) + ' · ' + t('PRIMEIRA ENTRADA')}
+            title={first.kind === 'buy' ? t('Comprou {q} {s}', { q: qty(first.amount), s }) : t('Recebeu {q} {s} sem comprar', { q: qty(first.amount), s })}
+            body={
+              first.kind === 'buy'
+                ? [paid ? t('Pagou {v}', { v: paid }) : '', first.usd != null ? t('valiam {v} naquele dia', { v: usdShort(first.usd) }) : ''].filter(Boolean).join(' · ') + '.'
+                : (first.usd != null ? t('Valiam {v} naquele dia.', { v: usdShort(first.usd) }) + ' ' : '') + t('Airdrop, transferência de outra carteira ou recompensa.')
+            }
+            dot={first.kind === 'buy' ? C.ink : C.purple}
+          />
+        ) : net === 'solana' && op.address !== 'So11111111111111111111111111111111111111112' && !ent.done ? (
+          <Node date={t('PRIMEIRA ENTRADA')} title={t('Procurando na blockchain…')} dot={C.line} />
+        ) : free ? (
+          <Node date={t('NO COMEÇO')} title={t('Recebeu {s} sem comprar', { s })} body={t('Airdrop, transferência de outra carteira ou recompensa.')} dot={C.purple} />
+        ) : null}
+        {oldParts.length ? (
+          <Node
+            date={dated.length ? t('ANTES DE {d}', { d: day(dated[0].at) }) : t('SEM DATA')}
+            title={oldParts.join(' · ')}
+            body={[op.undatedBuys && op.avgBuy > 0 ? t('preço médio de compra {p}', { p: price(op.avgBuy) }) : '', op.undatedSells && op.avgSell > 0 ? t('preço médio de venda {p}', { p: price(op.avgSell) }) : ''].filter(Boolean).join(' · ')}
             dot={C.mute}
           />
         ) : null}
@@ -106,14 +157,17 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
         {dated.map((e, i) => (
           <Node
             key={i}
-            date={(e.end ? `${when(e.at)} → ${clock(e.end)}` : when(e.at)).toUpperCase()}
-            tag={(e.kind === 'buy' ? t('COMPRA') : t('VENDA')) + (e.count ? ` ×${e.count}` : '')}
-            tagColor={e.kind === 'buy' ? C.ink : C.gold}
-            title={t(e.kind === 'buy' ? 'Comprou {q} {s} por {v}' : 'Vendeu {q} {s} por {v}', { q: qty(e.amount), s: op.symbol, v: usdShort(e.usd) })}
-            body={t(e.count ? 'preço médio {p}' : 'a {p}', { p: price(e.price) })}
+            date={day(e.at)}
+            title={t(e.kind === 'buy' ? 'Comprou {q} {s} por {v}' : 'Vendeu {q} {s} por {v}', { q: qty(e.amount), s, v: usdShort(e.usd) })}
+            body={
+              (e.count && e.count > 1
+                ? tp(e.count, 'em 1 vez', 'em {n} vezes') + (e.end ? ' ' + t('entre {a} e {b}', { a: clock(e.at), b: clock(e.end) }) : '')
+                : t('às {a}', { a: clock(e.at) })) +
+              ' · ' + t(e.count && e.count > 1 ? 'preço médio {p}' : 'a {p}', { p: price(e.price) })
+            }
             right={e.realized != null && Math.abs(e.realized) >= 0.01 ? signedUsd(e.realized) : undefined}
             rightColor={(e.realized ?? 0) >= 0 ? C.green : C.red}
-            rightLabel={`${t('REALIZOU')}`}
+            rightLabel={(e.realized ?? 0) >= 0 ? t('GANHOU') : t('PERDEU')}
             dot={e.kind === 'buy' ? C.ink : C.gold}
           />
         ))}
@@ -123,11 +177,11 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
           title={
             op.held > 0 && op.heldCost >= 0.01
               ? op.verified
-                ? t('{q} {s} nesta carteira', { q: qty(op.held), s: op.symbol })
-                : t('Saldo de {s} não informado', { s: op.symbol })
+                ? t('Ainda tem {q} {s}', { q: qty(op.held), s })
+                : t('Saldo de {s} não informado', { s })
               : op.movedOut > 0
-                ? t('{q} {s} saíram sem venda', { q: qty(op.movedOut), s: op.symbol })
-                : t('Saiu de tudo')
+                ? t('{q} {s} saíram sem venda', { q: qty(op.movedOut), s })
+                : t('Não tem mais {s}', { s })
           }
           body={
             op.held > 0 && op.heldCost >= 0.01
@@ -136,7 +190,11 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
                 : t('A CoinGecko não informa saldos da {r}. Para ver o que ainda está na carteira, abra o explorador.', { r: NETWORK_NAME[net] })
               : op.movedOut > 0
                 ? t('Saíram por transferência, marketplace ou ponte, não por venda. Toque em “ver transferências” abaixo para achar o destino.')
-                : t('Lucro ou perda já foi realizado nas vendas: {v}.', { v: signedUsd(op.realized) })
+                : free
+                  ? t('Vendeu tudo o que recebeu.')
+                  : op.realized >= 0
+                    ? t('Fechou com ganho de {v}.', { v: usdShort(op.realized) })
+                    : t('Fechou com perda de {v}.', { v: usdShort(-op.realized) })
           }
           dot={stuck ? C.red : op.verified ? C.green : C.gold}
         />
@@ -144,17 +202,17 @@ function OpView({ op, wallet, net }: { op: Operation; wallet: string; net: strin
 
       {op.movedOut > 0 ? (
         <Pressable onPress={() => safeOpen(walletUrl(net, wallet, op.address))} style={{ marginTop: S.s, marginLeft: 28 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Ver transferências de {s}', { s: op.symbol })} ›</Text>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>{t('Ver transferências de {s}', { s })} ›</Text>
         </Pressable>
       ) : null}
       {stuck ? (
         <View style={{ marginTop: S.l, borderLeftWidth: 4, borderLeftColor: C.red, backgroundColor: C.card, padding: S.m }}>
           <Mono size={TS.label} color={C.red} bold style={{ letterSpacing: 1 }}>{t("ONDE ESTÁ PRESO")}</Mono>
           <Text style={{ fontFamily: F.serifSemi, fontSize: TS.h2, color: C.ink, marginTop: S.xs }}>
-            {t('{v} em {s}', { v: usdShort(-(op.unrealized ?? 0)), s: op.symbol })}
+            {t('{v} em {s}', { v: usdShort(-(op.unrealized ?? 0)), s })}
           </Text>
           <Body size={TS.small} style={{ marginTop: S.xs }}>
-            {t('Você segura {q} {s} (conferido no saldo). Para esse dinheiro voltar, o preço precisa subir de {a} para {b}, o seu preço médio de compra.', { q: qty(op.held), s: op.symbol, a: price(op.heldNow && op.held ? op.heldNow / op.held : 0), b: price(op.avgBuy) })}
+            {t('Você segura {q} {s} (conferido no saldo). Para esse dinheiro voltar, o preço precisa subir de {a} para {b}, o seu preço médio de compra.', { q: qty(op.held), s, a: price(op.heldNow && op.held ? op.heldNow / op.held : 0), b: price(op.avgBuy) })}
           </Body>
         </View>
       ) : null}
@@ -171,7 +229,7 @@ function Cell({ label, value, color, border }: { label: string; value: string; c
   return (
     <View style={{ flex: 1, paddingVertical: S.s + 2, paddingHorizontal: S.s, borderLeftWidth: border ? 1 : 0, borderLeftColor: C.line }}>
       <Mono size={9.5}>{label}</Mono>
-      <Text style={{ fontFamily: F.serif, fontSize: 19, color: color ?? C.ink, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 17, color: color ?? C.ink, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{value.replace(/^US\$\s?/, '')}</Text>
     </View>
   )
 }

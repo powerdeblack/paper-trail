@@ -15,6 +15,7 @@ import { challenge, clean, readBody, session, verify, type CloudProfile, type Pr
 import { leverage } from './leverage'
 import { category, narratives, refreshNarratives } from './categories'
 import { sparks } from './spark'
+import { entryOf } from './entry'
 import { counts, eraseVotes, member, myVotes, syncWatch, vote } from './community'
 import { seekerOf } from './seeker'
 import { walletBook } from './book'
@@ -89,7 +90,7 @@ export default {
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
-    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && url.pathname !== '/spark' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && url.pathname !== '/spark' && url.pathname !== '/entry' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
     if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
 
     if (env.LIMITER) {
@@ -122,6 +123,10 @@ export default {
     if (url.pathname === '/spark') {
       const r = await sparks(env, ctx, (url.searchParams.get('t') ?? '').split(',').slice(0, 12))
       return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=900', 'x-data-source': 'CoinGecko API (onchain OHLCV)', ...cors(req) } })
+    }
+    if (url.pathname === '/entry') {
+      const r = await entryOf(env, ctx, url.searchParams.get('w') ?? '', url.searchParams.get('m') ?? '')
+      return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=3600', 'x-data-source': 'Solana RPC + CoinGecko API (onchain OHLCV)', ...cors(req) } })
     }
     if (url.pathname === '/cat') {
       const r = await category(env, ctx, url.searchParams.get('id') ?? '')

@@ -562,3 +562,23 @@ export function useSparks(mints: string[]): Record<string, number[]> {
   for (const m of mints) { const v = sparkMem.get(mintOf(m)); if (v?.length) out[m] = v }
   return out
 }
+
+/** Primeira entrada de um token na carteira, lida na blockchain: data, quantidade, compra ou recebimento e valor do dia. */
+export type Entry = { at: number; amount: number; kind: 'buy' | 'receive'; usd: number | null; paidSol: number | null; paidUsd: number | null; sig: string; partial: boolean }
+const ENTRIES: Record<string, Entry | null> = {}
+export function useEntry(wallet: string, mint: string, on: boolean) {
+  const k = wallet + mint
+  const [v, setV] = useState<{ e: Entry | null; done: boolean }>(() => (k in ENTRIES ? { e: ENTRIES[k], done: true } : { e: null, done: false }))
+  useEffect(() => {
+    if (!on) return
+    if (k in ENTRIES) { setV({ e: ENTRIES[k], done: true }); return }
+    let live = true
+    setV({ e: null, done: false })
+    fetch(`${PROXY}/entry?w=${encodeURIComponent(wallet)}&m=${encodeURIComponent(mint)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((e: Entry | null) => { ENTRIES[k] = e; if (live) setV({ e, done: true }) })
+    return () => { live = false }
+  }, [k, on])
+  return v
+}
