@@ -4,6 +4,7 @@
  * quem segura a oferta, o que o emissor pode fazer e como ela se compara às outras stablecoins da Solana.
  * Preços, oferta e histórico: CoinGecko. Contas (≈): Paper Trail.
  */
+import { Cover } from './Cover'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
@@ -104,6 +105,7 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
 
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: 14, }}>
+      <Cover name="stable" />
       <SectionHead first title={t('PÁGINA DA STABLECOIN')} right={eur ? t('PAREADA AO EURO') : t('PAREADA AO DÓLAR')} />
 
       <Mono size={9.5}>{FATO} {t('PARIDADE AGORA')}</Mono>

@@ -1,4 +1,5 @@
 import { getBase58Decoder, getBase64Decoder, getBase64Encoder } from '@solana/kit'
+import { Cover } from '../../components/Cover'
 import { forgetBooks } from '../../lib/data'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
@@ -132,6 +133,7 @@ export default function Perfil() {
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+        <Cover name="perfil" top={S.xs} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Perfil')}</Text>
 
         {/* Quem é você */}

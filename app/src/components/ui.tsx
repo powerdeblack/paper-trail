@@ -14,12 +14,13 @@ export const T = {
   mono: (size: number, extra?: TextStyle): TextStyle => ({ fontFamily: F.mono, fontSize: size, color: C.ink, ...extra }),
 }
 
+/** Rótulos e linhas de detalhe. Antes em fonte mono; agora na DM Sans, um ponto maior, para não cansar a leitura. */
 export function Mono({ children, size = 11, color = C.mute, bold, style }: { children: React.ReactNode; size?: number; color?: string; bold?: boolean; style?: TextStyle }) {
-  return <Text style={[{ fontFamily: bold ? F.monoBold : F.mono, fontSize: size, color, letterSpacing: 0.4 }, style]}>{children}</Text>
+  return <Text style={[{ fontFamily: bold ? F.sansBold : F.sansMed, fontSize: size + 1, lineHeight: Math.round((size + 1) * 1.4), color, letterSpacing: 0.3 }, style]}>{children}</Text>
 }
 
 export function Body({ children, size = 14, color = C.body, style, bold }: { children: React.ReactNode; size?: number; color?: string; style?: TextStyle; bold?: boolean }) {
-  return <Text style={[{ fontFamily: bold ? F.sansSemi : F.sans, fontSize: size, color, lineHeight: size * 1.45 }, style]}>{children}</Text>
+  return <Text style={[{ fontFamily: bold ? F.sansSemi : F.sans, fontSize: size, color, lineHeight: size * 1.5 }, style]}>{children}</Text>
 }
 
 export function SectionHead({ title, right, first }: { title: string; right?: string; first?: boolean }) {

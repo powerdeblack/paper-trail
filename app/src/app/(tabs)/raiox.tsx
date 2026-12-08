@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { Cover } from '../../components/Cover'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,6 +29,7 @@ export default function RaioX() {
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
         <Anchor id="search" label={t('Busca')} sub={t('Ache qualquer token da Solana')} />
+        <Cover name="mercado" top={S.xs} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Mercado")}</Text>
         <Body style={{ marginTop: S.xs }}>{t("O que esquenta e o que esfria na Solana.")}</Body>
 

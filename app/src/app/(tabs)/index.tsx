@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { Cover } from '../../components/Cover'
 import { Loading } from '../../components/Loading'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { WalletBook } from '../../components/WalletBook'
@@ -77,6 +78,7 @@ export default function Carteira() {
             </Pressable>
           </View>
         </View>
+        <Cover name="carteira" top={S.s} />
         <Mono size={TS.label} style={{ marginTop: S.xs }}>
           {isLive ? t('DADOS AO VIVO · COINGECKO') : t('DEMONSTRAÇÃO · DADOS DE {d}', { d: new Date(snapshot.capturedAt).toLocaleDateString(loc()) })}
         </Mono>

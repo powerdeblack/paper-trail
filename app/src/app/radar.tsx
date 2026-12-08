@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Cover } from '../components/Cover'
 import { Loading } from '../components/Loading'
 import { useCallback, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -42,6 +43,7 @@ export default function RadarScreen() {
         <Tap onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Voltar')} hitSlop={10} style={{ alignSelf: 'flex-start', height: 36, justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: C.ink }}>‹ {t('Voltar')}</Text>
         </Tap>
+        <Cover name="radar" top={S.xs} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Radar')}</Text>
         <Body style={{ marginTop: S.xs }}>
           {t('O radar lê as pools novas e as mais negociadas da Solana na CoinGecko a cada 5 minutos, compara com a leitura anterior e ranqueia os padrões mais quentes.')}

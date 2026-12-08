@@ -4,8 +4,8 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
 import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces'
-import { IBMPlexMono_400Regular, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono'
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans'
+import { DMMono_500Medium } from '@expo-google-fonts/dm-mono'
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans'
 import { View } from 'react-native'
 import { WalletAddressProvider } from '../lib/data'
 import { ProfileProvider } from '../lib/profile'
@@ -17,13 +17,11 @@ export default function Layout() {
   const [ok] = useFonts({
     Fraunces_600SemiBold,
     Fraunces_700Bold,
-    IBMPlexMono_400Regular,
-    IBMPlexMono_500Medium,
-    IBMPlexMono_600SemiBold,
-    IBMPlexSans_400Regular,
-    IBMPlexSans_500Medium,
-    IBMPlexSans_600SemiBold,
-    IBMPlexSans_700Bold,
+    DMMono_500Medium,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
   })
   if (!ok) return <View style={{ flex: 1, backgroundColor: C.paper }} />
   return (

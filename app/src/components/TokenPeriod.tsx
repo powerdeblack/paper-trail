@@ -92,7 +92,7 @@ export function PeriodCard({ r, days }: { r: TokenReport; days: number }) {
   const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const label = (sec: number) => (useHourly ? hour(sec) : day(sec))
   return (
-    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: S.m }}>
+    <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.ink, borderRightWidth: 3.5, borderBottomWidth: 3.5, borderRadius: 20, padding: S.m }}>
       <Mono size={TS.label}>{FATO} {t('DESEMPENHO EM {d} DIAS', { d: days })}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 30, color: col, letterSpacing: -0.5 }}>

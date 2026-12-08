@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Cover } from '../../components/Cover'
 import { Loading } from '../../components/Loading'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
@@ -48,6 +49,7 @@ export default function Pistas() {
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
+        <Cover name="investigar" top={S.xs} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t('Siga o dinheiro')}</Text>
         <View style={{ flexDirection: 'row', marginTop: S.s, borderWidth: 1.5, borderColor: C.ink, borderRadius: 14, overflow: 'hidden' }} accessibilityRole="tablist">
           {(['token', 'wallet'] as const).map((m) => {

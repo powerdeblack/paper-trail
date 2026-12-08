@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Cover } from '../../components/Cover'
 import { Loading } from '../../components/Loading'
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -42,6 +43,7 @@ export default function Story() {
         <Pressable onPress={() => router.back()} accessibilityLabel={t("Voltar")} style={{ height: 44, justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>‹ {t('Voltar')}</Text>
         </Pressable>
+        <Cover name="historia" />
         <Mono size={TS.label}>{t('SIGA O DINHEIRO')} · {NETWORK_NAME[net].toUpperCase()} · {short(addr)}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.6, marginTop: S.xs }}>{t("Operações")}</Text>
         <Body style={{ marginTop: S.xs }}>{t("Escolha um token e veja quando o dinheiro entrou, quando saiu e onde está agora.")}</Body>
