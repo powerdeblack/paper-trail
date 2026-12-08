@@ -64,7 +64,8 @@ export default function Investigar() {
   const skipped = list.slice(0, shown).filter((w) => notPerson(kinds[w])).length
   const bought = done.reduce((s, x) => s + inToken(x).bought, 0)
   const sold = done.reduce((s, x) => s + inToken(x).sold, 0)
-  const result = done.reduce((s, x) => s + (inToken(x).result ?? 0), 0)
+  const known = done.filter((x) => inToken(x).result != null)
+  const result = known.reduce((s, x) => s + (inToken(x).result ?? 0), 0)
   const holdPct = done.reduce((s, x) => s + (x.holder ? num(x.holder.percentage) : 0), 0)
   const stillIn = done.filter((x) => x.holder || (x.stat && num(x.stat.total_buy_token_amount) > num(x.stat.total_sell_token_amount) * 1.01)).length
 
@@ -81,22 +82,18 @@ export default function Investigar() {
         {rep.loading ? <Loading style={{ marginTop: S.l }} /> : null}
         {rep.error ? <Body color={C.red} style={{ marginTop: S.l }}>{rep.error}</Body> : null}
 
-        {done.length ? (
+        {/* Com uma carteira só, o resumo repetiria o cartão dela. */}
+        {done.length > 1 ? (
           <Card style={{ marginTop: S.m }}>
-            <Mono size={TS.label} color={C.ink} bold>{t('JUNTAS, NESTE TOKEN')}</Mono>
-            <View style={{ flexDirection: 'row', marginTop: S.s }}>
-              <Stat label={`${t('COMPRARAM')}`} value={usdShort(bought)} />
-              <Stat label={`${t('VENDERAM')}`} value={usdShort(sold)} />
-              <Stat label={`${t('RESULTADO')}`} value={signed(result)} color={result >= 0 ? C.green : C.red} />
-            </View>
-            <Body size={12.5} style={{ marginTop: S.s }}>
-              {t('{a} de {b} ainda seguram o token', { a: stillIn, b: done.length })}
-              {holdPct > 0 ? ' · ' + t('as que estão entre as maiores somam {p}% do total', { p: holdPct.toLocaleString(loc(), { maximumFractionDigits: 2 }) }) : ''}.
+            <Mono size={TS.label} color={C.ink} bold>{t('AS {n} CARTEIRAS, NESTE TOKEN', { n: done.length })}</Mono>
+            {bought + sold >= 0.01 ? <Big v={known.length ? result : null} group /> : null}
+            <Body style={{ marginTop: S.xs }}>
+              {bought + sold >= 0.01 ? t('Colocaram {a} e tiraram {b}.', { a: usdShort(bought), b: usdShort(sold) }) : t('Nenhuma comprou ou vendeu este token no período que a CoinGecko mostra.')}{' '}
+              {stillIn === 0 ? t('Nenhuma ainda segura o token.') : tp(stillIn, '{n} ainda segura o token.', '{n} ainda seguram o token.')}
+              {holdPct > 0 ? ' ' + t('As que estão entre as maiores somam {p}% do total.', { p: holdPct.toLocaleString(loc(), { maximumFractionDigits: 2 }) }) : ''}
             </Body>
-            <Mono size={9.5} style={{ marginTop: S.xs }}>
-              {t('SOMA DAS {n} CARTEIRAS JÁ LIDAS', { n: done.length })}
-              {skipped ? ' · ' + tp(skipped, '{n} POOL OU COFRE FORA DA SOMA', '{n} POOLS OU COFRES FORA DA SOMA') : ''}
-            </Mono>
+            {bought + sold >= 0.01 && known.length < done.length ? <Mono size={9.5} style={{ marginTop: S.xs }}>{tp(done.length - known.length, '{n} CARTEIRA SEM RESULTADO CONHECIDO FICA FORA DA CONTA', '{n} CARTEIRAS SEM RESULTADO CONHECIDO FICAM FORA DA CONTA')}</Mono> : null}
+            {skipped ? <Mono size={9.5} style={{ marginTop: 2 }}>{tp(skipped, '{n} POOL OU COFRE FORA DA SOMA', '{n} POOLS OU COFRES FORA DA SOMA')}</Mono> : null}
           </Card>
         ) : null}
 
@@ -118,7 +115,9 @@ function inToken(x: WalletInToken) {
   const ts = x.trades.filter((v) => v[2] === 'sell').reduce((s, v) => s + v[3], 0)
   const bought = Math.max(x.stat ? num(x.stat.total_buy_usd) : 0, tb)
   const sold = Math.max(x.stat ? num(x.stat.total_sell_usd) : 0, ts)
-  const result = x.stat ? num(x.stat.realized_pnl_usd) + num(x.stat.unrealized_pnl_usd) : null
+  // Sem PnL da CoinGecko: se a carteira já saiu (não segura e vendeu ao menos o que comprou), o resultado é o que tirou menos o que pôs.
+  const out = !x.holder && bought > 0 && sold >= bought * 0.9
+  const result = x.stat ? num(x.stat.realized_pnl_usd) + num(x.stat.unrealized_pnl_usd) : out ? sold - bought : null
   return { bought, sold, result }
 }
 
@@ -152,11 +151,10 @@ function WalletCard({ w, i, row, dev, b0, k }: { w: string; i: number; row?: Wal
       {row === 'err' ? <Body color={C.red} style={{ marginTop: S.s }}>{t('Não consegui ler essa carteira agora.')}</Body> : null}
       {x && it && !notPerson(k) ? (
         <>
-          <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
-            <Stat label={t('COMPROU')} value={usdShort(it.bought)} />
-            <Stat label={t('VENDEU')} value={usdShort(it.sold)} />
-            <Stat label={t('RESULTADO')} value={it.result == null ? '—' : signed(it.result)} color={it.result == null ? C.ink : it.result >= 0 ? C.green : C.red} />
-          </View>
+          {it.bought + it.sold >= 0.01 ? <View style={{ marginTop: S.s, borderTopWidth: 1, borderColor: C.line, paddingTop: S.s }}>
+            <Big v={it.result} small />
+            <Body size={13.5} style={{ marginTop: 2 }}>{t('Comprou {a} e vendeu {b} neste token.', { a: usdShort(it.bought), b: usdShort(it.sold) })}</Body>
+          </View> : null}
           {first ? (
             <Body size={12.5} style={{ marginTop: S.s }}>
               {t('Primeira negociação vista: {k} de {v} em {d}.', { k: first[2] === 'buy' ? t('compra') : t('venda'), v: usd(first[3], first[3] < 100 ? 2 : 0), d: when(first[1]) })}
@@ -184,11 +182,15 @@ function WalletCard({ w, i, row, dev, b0, k }: { w: string; i: number; row?: Wal
   )
 }
 
-function Stat({ label, value, color = C.ink }: { label: string; value: string; color?: string }) {
+/** O resultado em destaque: ganhou ou perdeu, um número só. */
+function Big({ v, small, group }: { v: number | null; small?: boolean; group?: boolean }) {
+  if (v == null) {
+    return <Body size={small ? 13.5 : 15} color={C.mute} style={{ marginTop: S.xs }}>{group ? t('Resultado ainda não conhecido: elas seguram o token e a CoinGecko não informa o lucro delas.') : t('Resultado ainda não conhecido: a carteira segura o token e a CoinGecko não informa o lucro dela.')}</Body>
+  }
   return (
-    <View style={{ flex: 1, paddingVertical: S.s }}>
-      <Mono size={9.5}>{label}</Mono>
-      <Text style={{ fontFamily: F.serif, fontSize: 18, color }}>{value}</Text>
+    <View style={{ marginTop: S.xs }}>
+      <Mono size={9.5} bold color={v >= 0 ? C.green : C.red}>{Math.abs(v) < 0.5 ? t('EMPATOU') : v >= 0 ? t('GANHOU') : t('PERDEU')}</Mono>
+      <Text style={{ fontFamily: F.serif, fontSize: small ? 26 : 34, color: Math.abs(v) < 0.5 ? C.ink : v >= 0 ? C.green : C.red }}>{signed(v)}</Text>
     </View>
   )
 }

@@ -9,8 +9,8 @@ import { SparkBg } from '../../components/SparkBg'
 import { useState } from 'react'
 import { Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Sheet, Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
-import { amountShort, pct, short, summarizeWallet, usd, usdShort, type Position } from '../../lib/analysis'
+import { Sheet, Body, Button, Chevron, Foot, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
+import { pct, short, summarizeWallet, usd, usdShort, type Position } from '../../lib/analysis'
 import { ALL, NETWORK_NAME, isLive, loadWallet, networkOf, snapshot, useAsync, useSparks, useWalletAddress } from '../../lib/data'
 import { loc, t, tp } from '../../lib/i18n'
 import { useDossie, useProfile, type DossieWallet } from '../../lib/profile'
@@ -49,6 +49,8 @@ function trail(w?: WalletData | null) {
     heldCost: hs.reduce((a, h) => a + h.cost, 0),
     heldNow: hs.reduce((a, h) => a + h.now, 0),
     realized: st.reduce((a, s) => a + n(s.realized_pnl_usd), 0),
+    /** Resultado total: o que ganhou nas vendas + a diferença do que ainda tem (custo × valor hoje). */
+    get result() { return this.realized + this.heldNow - this.heldCost },
     moves: st.reduce((a, s) => a + (s.total_buy_count ?? 0) + (s.total_sell_count ?? 0), 0),
   }
 }
@@ -58,7 +60,9 @@ export default function Carteira() {
   const router = useRouter()
   const { address, setAddress } = useWalletAddress()
   const { profile } = useProfile()
-  const { wallets, isDemo } = useDossie()
+  const { wallets: every, isDemo } = useDossie()
+  // Por enquanto o app é só Solana: outras redes ficam guardadas no perfil, mas fora da tela principal.
+  const wallets = every.filter((w) => w.network === 'solana')
   const [picker, setPicker] = useState(false)
   const inDossie = address === ALL || wallets.some((w) => w.address === address)
   const nameOf = (a: string) => (a === ALL ? t('Todas') : wallets.find((w) => w.address === a)?.label ?? short(a))
@@ -103,7 +107,7 @@ export default function Carteira() {
         {inDossie ? (
           <>
             <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.l, letterSpacing: 1.2 }}>
-              {isDemo ? t('DOSSIÊ DE EXEMPLO') : t('MEU DOSSIÊ')} · {tp(wallets.length, '{n} CARTEIRA', '{n} CARTEIRAS')} · {tp(new Set(wallets.map((m) => m.network)).size, '{n} REDE', '{n} REDES')}
+              {isDemo ? t('DOSSIÊ DE EXEMPLO') : t('MEU DOSSIÊ')} · {tp(wallets.length, '{n} CARTEIRA', '{n} CARTEIRAS')}
             </Mono>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: S.s, marginHorizontal: -(S.xl - 4) }} contentContainerStyle={{ paddingHorizontal: S.xl - 4, gap: S.s }}>
               {[ALL, ...wallets.map((m) => m.address)].map((a) => {
@@ -112,7 +116,7 @@ export default function Carteira() {
                   <Pressable key={a} onPress={() => setAddress(a)} accessibilityRole="tab" accessibilityState={{ selected: on }}
                     style={{ paddingHorizontal: S.m, paddingVertical: S.s - 2, borderRadius: 12, borderWidth: 1, borderColor: C.ink, backgroundColor: on ? C.ink : 'transparent' }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: on ? C.paper : C.ink }}>{nameOf(a)}</Text>
-                    <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{a === ALL ? t('juntas') : `${NETWORK_NAME[networkOf(a)]} · ${short(a)}`}</Text>
+                    <Text style={{ fontFamily: F.mono, fontSize: 10, color: on ? C.paper : C.mute }}>{a === ALL ? t('juntas') : short(a)}</Text>
                   </Pressable>
                 )
               })}
@@ -156,7 +160,6 @@ function OneView({ address }: { address: string }) {
   const net = w.data?.network ?? networkOf(address)
   const hasBalances = !!w.data && w.data.balances.length > 0
   const sum = w.data && hasBalances ? summarizeWallet(w.data) : null
-  const empty = !!sum && sum.shownUsd < 1
   const sparks = useSparks((sum?.positions ?? []).slice(0, allPos ? 40 : 6).map((p) => p.address))
 
   if (w.loading) return <Loading style={{ marginTop: 40 }} />
@@ -164,23 +167,12 @@ function OneView({ address }: { address: string }) {
   if (!w.data) return null
   return (
     <>
-      <Part n="1" title={t('AGORA')} sub={t('quanto você receberia vendendo tudo')} />
       {sum ? (
         <>
-          <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }} accessibilityLabel={`${t('Valor de saída')} ${money(sum.exitUsd, 2)}`}>
-            {money(sum.exitUsd, empty ? 2 : 0)}
-          </Text>
-          <Mono size={9.5}>{t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
-          {sum.gap > 0.005 ? (
-            <Body>
-              {t('A carteira mostra')} <Text style={{ fontFamily: F.mono, textDecorationLine: 'line-through', textDecorationColor: C.red }}>{usd(sum.shownUsd, empty ? 2 : 0)}</Text>. {t('Na real:')}{' '}
-              <Text style={{ fontFamily: F.monoBold, backgroundColor: C.hl }}>{usd(sum.exitUsd, empty ? 2 : 0)}</Text>
-              {sum.gap > 0.1 ? <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{' · ' + t('{p} some na venda', { p: pct(sum.gap) })}</Text> : null}
-            </Body>
-          ) : (
-            <Body>{t('Quase igual ao valor mostrado ({v}).', { v: usd(sum.shownUsd, 2) })}</Body>
-          )}
-          <Sheet style={{ marginTop: S.m }}>
+          <Hero exit={sum.exitUsd} shown={sum.shownUsd} />
+          <Result realized={trail(w.data).realized} heldCost={trail(w.data).heldCost} heldNow={trail(w.data).heldNow} trades={!!w.data.pnl?.token_stats.length} />
+          <Part n="1" title={t('POSIÇÕES')} sub={t('o que você recebe vendendo cada uma')} />
+          <Sheet>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: S.xs, borderBottomWidth: 1, borderBottomColor: C.ink }}>
               <Mono size={TS.label}>{t('TOKEN · PREÇO · 24 H')}</Mono>
               <Mono size={TS.label}>{t('VOCÊ RECEBE')}</Mono>
@@ -212,7 +204,7 @@ function OneView({ address }: { address: string }) {
         </>
       )}
 
-      <Part n="2" title={t('RASTRO')} sub={t('por onde o dinheiro passou')} />
+      <Part n="2" title={t('RASTRO')} sub={t('resultado de cada token')} />
       <Sheet>
         <Rastro w={w.data} net={net} />
       </Sheet>
@@ -258,46 +250,74 @@ function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: str
     (s, r) => ({ inUsd: s.inUsd + r.t.inUsd, outUsd: s.outUsd + r.t.outUsd, stuck: s.stuck + r.t.stuck, realized: s.realized + r.t.realized }),
     { inUsd: 0, outUsd: 0, stuck: 0, realized: 0 },
   )
-  const hasRonin = wallets.some((w) => w.network !== 'solana')
+  const heldCost = rows.reduce((s, r) => s + r.t.heldCost, 0)
+  const heldNow = rows.reduce((s, r) => s + r.t.heldNow, 0)
   return (
     <>
-      <Part n="1" title={t('AGORA')} sub={t('somando as carteiras com saldo informado')} />
-      <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 56 }}>{money(exit, exit < 1 ? 2 : 0)}</Text>
-      <Mono size={9.5}>{t('VALOR DE VENDA · SALDO E LIQUIDEZ: COINGECKO')}</Mono>
-      <Body>{hasRonin ? t('Valor de saída das carteiras Solana. A Ronin entra no rastro, porque a CoinGecko não informa saldos dela.') : t('Valor de saída somado das carteiras do dossiê.')}</Body>
+      <Hero exit={exit} />
+      <Result realized={tot.realized} heldCost={heldCost} heldNow={heldNow} trades={rows.some((r) => r.t.tokens > 0)} />
 
-      <Part n="2" title={t('RASTRO')} sub={tp(wallets.length, 'o dinheiro na carteira', 'o dinheiro nas {n} carteiras')} />
-      <View style={{ flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${t('ENTROU · US$')}`} v={amountShort(tot.inUsd)} />
-        <Ledger label={`${t('SAIU · US$')}`} v={amountShort(tot.outUsd)} color={C.green} border />
-        <Ledger label={`${t('LUCRO NAS VENDAS')}`} v={(tot.realized < 0 ? '−' : '+') + amountShort(tot.realized)} color={tot.realized >= 0 ? C.green : C.red} border />
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xl, letterSpacing: 1.2 }}>{tp(wallets.length, 'A CARTEIRA', 'AS {n} CARTEIRAS')}</Mono>
+      <View style={{ marginTop: S.xs, borderTopWidth: 1, borderTopColor: C.ink }}>
+        {rows.map((r) => {
+          const res = r.t.tokens ? r.t.result : null
+          return (
+            <Pressable key={r.m.address} onPress={() => onOpen(r.m.address)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }} numberOfLines={1}>{r.m.label}</Text>
+                <Mono size={TS.label}>{short(r.m.address)}</Mono>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: C.ink }}>{r.exit != null ? usd(r.exit, r.exit < 100 ? 2 : 0) : '—'}</Text>
+                <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: res == null ? C.mute : res >= 0 ? C.green : C.red }}>{res == null ? t('sem negociações') : signedShort(res)}</Text>
+              </View>
+              <Chevron />
+            </Pressable>
+          )
+        })}
       </View>
-      <Body size={TS.small} style={{ marginTop: S.xs }}>
-        <Text style={{ fontFamily: F.sansSemi, color: tot.realized >= 0 ? C.green : C.red }}>
-          {tot.realized >= 0 ? t('Ganhou {v} no que já vendeu', { v: usdShort(tot.realized) }) : t('Perdeu {v} no que já vendeu', { v: usdShort(-tot.realized) })}
-        </Text>{' '}
-        {t('(recebeu na venda menos o que tinha pago por aquela parte).')} {Math.abs(tot.outUsd - tot.inUsd) < Math.max(tot.inUsd, 1) * 0.2 ? t('Entrou e saiu quase empatam porque trocar um token por outro conta como uma venda e uma compra ao mesmo tempo.') : ''}
-      </Body>
-      {tot.stuck < -0.005 ? (
-        <Body size={TS.small} style={{ marginTop: S.xs }}>
-          <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{t('Perda no que ficou')}: −{usdShort(-tot.stuck)}</Text> {t('em tokens que ainda estão nas carteiras Solana (conferido no saldo).')}
+    </>
+  )
+}
+
+const signedShort = (v: number) => (v < 0 ? '−' : '+') + usdShort(Math.abs(v))
+
+/** Quanto vale se vender tudo hoje: o número principal do app. */
+function Hero({ exit, shown }: { exit: number; shown?: number }) {
+  const gap = shown && shown > 0 ? (shown - exit) / shown : 0
+  return (
+    <View style={{ marginTop: S.l }}>
+      <Mono size={TS.label} color={C.ink} bold style={{ letterSpacing: 1.2 }}>{t('SE VENDER TUDO HOJE, RECEBE')}</Mono>
+      <Text style={{ fontFamily: F.serif, fontSize: TS.display + 4, color: C.ink, letterSpacing: -1.5, lineHeight: 58 }} numberOfLines={1} adjustsFontSizeToFit>{money(exit, exit < 100 ? 2 : 0)}</Text>
+      {shown != null && gap > 0.005 ? (
+        <Body>
+          {t('A carteira mostra')} <Text style={{ fontFamily: F.mono, textDecorationLine: 'line-through', textDecorationColor: C.red }}>{usd(shown, shown < 100 ? 2 : 0)}</Text>
+          {gap > 0.1 ? <Text style={{ fontFamily: F.sansSemi, color: C.red }}>{' · ' + t('{p} some na venda', { p: pct(gap) })}</Text> : null}
         </Body>
       ) : null}
-      {rows.map((r) => (
-        <Pressable key={r.m.address} onPress={() => onOpen(r.m.address)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: S.m, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-          <View style={{ flex: 1, minWidth: 120 }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }} numberOfLines={1}>{r.m.label}</Text>
-            <Mono size={TS.label}>{NETWORK_NAME[r.m.network].toUpperCase()} · {short(r.m.address)}</Mono>
-          </View>
-          <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
-            <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: C.ink }}>{r.exit != null ? t('sai {v}', { v: usd(r.exit, r.exit < 100 ? 2 : 0) }) : t('saldo —')}</Text>
-            <Text style={{ fontFamily: F.mono, fontSize: 10.5, color: C.mute, textAlign: 'right' }}>{r.t.tokens ? t('comprou {v}', { v: usdShort(r.t.inUsd) }) : t('sem negociações')}</Text>
-            {r.t.tokens && r.t.stuck < -0.5 ? <Text style={{ fontFamily: F.mono, fontSize: 10.5, color: C.red, textAlign: 'right' }}>{t('{v} a menos no que ficou', { v: usdShort(-r.t.stuck) })}</Text> : null}
-          </View>
-          <Chevron />
-        </Pressable>
-      ))}
-    </>
+    </View>
+  )
+}
+
+/** Ganhou ou perdeu até agora, num número só, e uma frase dizendo de onde ele vem. */
+function Result({ realized, heldCost, heldNow, trades }: { realized: number; heldCost: number; heldNow: number; trades: boolean }) {
+  if (!trades) return null
+  const open = heldNow - heldCost
+  const res = realized + open
+  const color = res >= 0 ? C.green : C.red
+  return (
+    <View style={{ marginTop: S.l, paddingTop: S.m, borderTopWidth: 1, borderTopColor: C.line }}>
+      <Mono size={TS.label} bold color={color} style={{ letterSpacing: 1.2 }}>{res >= 0 ? t('GANHOU ATÉ AGORA') : t('PERDEU ATÉ AGORA')}</Mono>
+      <Text style={{ fontFamily: F.serif, fontSize: 36, color, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>{signedShort(res)}</Text>
+      <Body size={TS.small} style={{ marginTop: 2 }}>
+        {realized >= 0 ? t('{v} de lucro no que já vendeu.', { v: usdShort(realized) }) : t('{v} de perda no que já vendeu.', { v: usdShort(-realized) })}{' '}
+        {heldCost > 0.005
+          ? open >= 0
+            ? t('O que ainda tem vale {v} a mais do que pagou.', { v: usdShort(open) })
+            : t('O que ainda tem vale {v} a menos do que pagou.', { v: usdShort(-open) })
+          : t('Não sobrou nada do que comprou.')}
+      </Body>
+    </View>
   )
 }
 
@@ -325,66 +345,32 @@ function Rastro({ w, net }: { w: WalletData; net: string }) {
   const tags = profile.tags ?? {}
   const sorted = [...st].sort((a, b) => n(b.total_buy_usd) + n(b.total_sell_usd) - n(a.total_buy_usd) - n(a.total_sell_usd))
   const top = all ? sorted : sorted.slice(0, 3)
-  const max = Math.max(...top.map((s) => Math.max(n(s.total_buy_usd), n(s.total_sell_usd))), 1)
   const groups = groupsOf(w, tags)
   return (
     <>
-      <Body>
-        {tp(tr.moves, '{n} negócio', '{n} negócios')} {tp(tr.tokens, 'em {n} token', 'em {n} tokens')}. {t('Troca conta como venda + compra.')}
-      </Body>
-      <View style={{ flexDirection: 'row', marginTop: S.s, borderTopWidth: 2, borderBottomWidth: 2, borderColor: C.ink }}>
-        <Ledger label={`${t('ENTROU · US$')}`} v={amountShort(tr.inUsd)} />
-        <Ledger label={`${t('SAIU · US$')}`} v={amountShort(tr.outUsd)} color={C.green} border />
-        {solana ? (
-          <Ledger label={`${t('AINDA TEM · US$')}`} v={amountShort(tr.heldNow)} color={tr.heldNow < tr.heldCost * 0.9 ? C.red : C.ink} border />
-        ) : (
-          <Ledger label={`${t('LUCRO NAS VENDAS')}`} v={(tr.realized < 0 ? '−' : '+') + amountShort(tr.realized)} color={tr.realized >= 0 ? C.green : C.red} border />
-        )}
-      </View>
-      <Body size={TS.small} color={C.mute} style={{ marginTop: S.xs }}>
-        {solana
-          ? tr.heldCost > 0.005
-            ? t('Ainda tem: custou {c}, vale {v} hoje', { c: usdShort(tr.heldCost), v: usdShort(tr.heldNow) }) +
-              (tr.heldNow < tr.heldCost ? ` (−${usdShort(tr.heldCost - tr.heldNow)}).` : '.')
-            : t('Ainda tem: nada do que comprou.')
-          : t('Realizado: lucro ou perda nas vendas. O que ainda está na carteira não entra, porque a CoinGecko não informa saldos da {r}.', { r: NETWORK_NAME[net] })}
-      </Body>
-      <Origem />
+      <Body size={TS.small} color={C.mute}>{tp(tr.tokens, 'Negociou {n} token. Toque no nome para dar uma etiqueta.', 'Negociou {n} tokens. Toque no nome para dar uma etiqueta.')}</Body>
       {top.map((s) => {
         const b = n(s.total_buy_usd)
         const v = n(s.total_sell_usd)
-        const pk = parked(w, s)
-        const r = n(s.realized_pnl_usd)
-        const turns = s.total_buy_count + s.total_sell_count
-        const line =
-          v < b * 0.1
-            ? t('comprou {v} e quase não vendeu', { v: usdShort(b) })
-            : tp(turns, '{n} negócio', '{n} negócios') + ' · ' + t(r >= 0 ? 'vendeu com {v} de lucro' : 'vendeu com {v} de perda', { v: usdShort(Math.abs(r)) })
+        const h = held(w, s)
+        const res = n(s.realized_pnl_usd) + (solana ? h.now - h.cost : 0)
         return (
-          <View key={s.address} style={{ paddingVertical: S.s + 2, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, flexShrink: 1 }}>
-                <TokenIcon uri={w?.balances?.find((x) => x.address === s.address)?.img} label={s.symbol} size={22} />
-                <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t('Etiqueta de {s}', { s: s.symbol })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
-                  <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{s.symbol}</Text>
-                  {tags[s.address] ? <Tag text={tags[s.address].toUpperCase()} color={C.purple} /> : null}
-                </Pressable>
-              </View>
-              {pk < -1 ? <Text style={{ fontFamily: F.monoBold, fontSize: 11.5, color: C.red }}>{t('{v} a menos no que ficou', { v: usdShort(-pk) })}</Text> : null}
+          <View key={s.address} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: S.s + 2, borderBottomWidth: 1, borderBottomColor: C.line }}>
+            <TokenIcon uri={w?.balances?.find((x) => x.address === s.address)?.img} label={s.symbol} size={30} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t('Etiqueta de {s}', { s: s.symbol })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s }}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }} numberOfLines={1}>{s.symbol}</Text>
+                {tags[s.address] ? <Tag text={tags[s.address].toUpperCase()} color={C.purple} /> : null}
+              </Pressable>
+              <Text style={{ fontFamily: F.mono, fontSize: 11.5, color: C.mute, marginTop: 1 }}>
+                {t('comprou {a} · vendeu {b}', { a: usdShort(b), b: usdShort(v) })}{solana && h.cost > 0.005 ? ' · ' + t('ainda tem {v}', { v: usdShort(h.now) }) : ''}
+              </Text>
             </View>
-            <View style={{ marginTop: 5, gap: 3 }}>
-              <View style={{ height: 5, width: `${(b / max) * 100}%`, backgroundColor: C.ink }} />
-              <View style={{ height: 5, width: `${Math.max(1, (v / max) * 100)}%`, backgroundColor: C.green }} />
-            </View>
-            <Body size={TS.small} style={{ marginTop: 4 }}>{line}.</Body>
+            <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: res >= 0 ? C.green : C.red }}>{(res < 0 ? '−' : '+') + usdShort(Math.abs(res))}</Text>
           </View>
         )
       })}
-      <View style={{ flexDirection: 'row', gap: S.l, marginTop: S.s, alignItems: 'center' }}>
-        <Legend color={C.ink} text={t('comprou')} />
-        <Legend color={C.green} text={t('vendeu')} />
-        {sorted.length > 3 ? <Link label={all ? t('Mostrar só os 3 maiores') : t('Ver todos os {n} tokens', { n: sorted.length })} onPress={() => setAll((x) => !x)} /> : null}
-      </View>
+      {sorted.length > 3 ? <Link label={all ? t('Mostrar só os 3 maiores') : t('Ver todos os {n} tokens', { n: sorted.length })} onPress={() => setAll((x) => !x)} style={{ marginTop: S.s }} /> : null}
       <Groups groups={groups} solana={solana} />
       <TagSheet stat={editing} current={editing ? tags[editing.address] : undefined} labels={[...new Set(Object.values(tags))]} onClose={() => setEditing(null)} onSave={(l) => { if (editing) setTag(editing.address, l); setEditing(null) }} />
     </>
@@ -469,14 +455,6 @@ function TagSheet({ stat, current, labels, onClose, onSave }: { stat: PnlStat | 
   )
 }
 
-function Legend({ color, text }: { color: string; text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 14, height: 5, backgroundColor: color }} />
-      <Mono size={TS.label}>{text}</Mono>
-    </View>
-  )
-}
 
 /** Uma posição, no jeito das carteiras: ícone, símbolo, preço e variação; à direita, o que você recebe e quanto tem. */
 function Row({ p, onPress, spark }: { p: Position; onPress: () => void; spark?: number[] }) {
@@ -514,16 +492,6 @@ function Row({ p, onPress, spark }: { p: Position; onPress: () => void; spark?: 
 /** Preço com 4 dígitos que contam: US$ 0,003418, US$ 1.457,24. */
 const priceTxt = (v: number) => (v >= 1 ? usd(v, 2) : usd(1, 0).replace(/[\d.,]+/, v.toLocaleString(loc(), { maximumSignificantDigits: 4 })))
 
-function Ledger({ label, v, color, border }: { label: string; v: string; color?: string; border?: boolean }) {
-  return (
-    <View style={{ flex: 1, paddingVertical: 9, paddingHorizontal: 8, borderLeftWidth: border ? 1 : 0, borderLeftColor: C.line }}>
-      <Mono size={9.5}>{label}</Mono>
-      <Text style={{ fontFamily: F.serif, fontSize: 19, color: color ?? C.ink, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
-        {v}
-      </Text>
-    </View>
-  )
-}
 
 /** Escolher qual carteira ver: as do dossiê, ou colar qualquer endereço (só leitura). */
 function Picker({ visible, wallets, onClose, onPick, onSignIn }: { visible: boolean; wallets: DossieWallet[]; onClose: () => void; onPick: (a: string) => void; onSignIn: () => void }) {
