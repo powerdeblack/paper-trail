@@ -159,7 +159,7 @@ export default function Perfil() {
         </View>
 
         {/* Entrar com a carteira */}
-        <Anchor id="signin" label={t('Entrar')} />
+        <Anchor id="signin" label={t('Entrar')} sub={t('Sua carteira, nome e foto')} />
         <SectionHead title={t('ENTRAR')} />
         {owner ? (
           <Card style={{ borderColor: C.green, borderWidth: 1.5 }}>
@@ -235,7 +235,7 @@ export default function Perfil() {
         )}
 
         {/* Dossiê */}
-        <Anchor id="dossie" label={t('Meu dossiê')} />
+        <Anchor id="dossie" label={t('Meu dossiê')} sub={t('Tudo o que você já investigou')} />
         <SectionHead title={t('MEU DOSSIÊ')} right={String(profile.wallets.length)} />
         {profile.wallets.length === 0 ? <Body color={C.mute}>{t('Nenhuma carteira ainda. Entre com a carteira ou cole um endereço abaixo.')}</Body> : null}
         {profile.wallets.map((w) => (
@@ -289,12 +289,12 @@ export default function Perfil() {
         </View>
 
         {/* Idioma */}
-        <Anchor id="badges" label={t('Insígnias')} />
+        <Anchor id="badges" label={t('Insígnias')} sub={t('Seus níveis de investigador')} />
         <Badges member={member} seeker={seeker} signed={!!owner} />
-        <Anchor id="notebook" label={t('Carteiras apontadas')} />
+        <Anchor id="notebook" label={t('Carteiras apontadas')} sub={t('Carteiras que você marcou para seguir')} />
         <Notebook />
 
-        <Anchor id="settings" label={t('Ajustes')} />
+        <Anchor id="settings" label={t('Ajustes')} sub={t('Idioma, dados e conta')} />
         <SectionHead title={t('IDIOMA')} />
         <View style={{ flexDirection: 'row', gap: S.s, flexWrap: 'wrap' }}>
           {LANGS.map((l) => {

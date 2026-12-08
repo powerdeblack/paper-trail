@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import snapshotJson from '../data/snapshot.json'
-import type { Candle, CoinFacts, CoinLinks, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
+import type { Candle, CoinFacts, PoolRow, CoinLinks, PnlStat, Snapshot, TokenMarket, TokenReport, Trade, WalletData } from './types'
 import solanaCoins from '../data/solana-coins.json'
 import { t } from './i18n'
 import { devMoves } from './analysis'
@@ -234,6 +234,9 @@ async function loadTokenLive(address: string): Promise<TokenReport> {
       volume24h: parseFloat(p.attributes.volume_usd?.h24 || '0'),
       tx: p.attributes.transactions?.h24 ?? {},
     }))
+    // Pools de mentira: reserva enorme e quase nenhum negócio (ex.: "MONERO / USDC" com bilhões parados).
+    // Uma pool de verdade com mais de US$ 1 mi gira pelo menos 0,5% da reserva por dia.
+    .filter((p: PoolRow) => !(p.reserveUsd > 1e6 && p.volume24h < p.reserveUsd * 0.005))
   const attrs = info.data.attributes
   const isPump = address.endsWith('pump') || !!attrs.launchpad_details
   const curve = isPump ? poolRows.find((p: any) => p.dex === 'pump-fun' && (pools?.data ?? []).some((x: any) => x.attributes.address === p.address && x.relationships?.base_token?.data?.id === own)) : undefined
@@ -529,4 +532,33 @@ export async function loadBook(address: string): Promise<WalletBookData | null> 
   for (const [m, sym] of Object.entries(names)) if (typeof sym === 'string' && !symbols.has(`solana:${m}`)) symbols.set(`solana:${m}`, sym)
   await resolveSymbols('solana', events.flatMap((e) => e[5].map((x) => x[0])))
   return { events, more: !!b?.more && !kept, solDaily: chart?.prices ?? [], names, keptSince: old ? since : null, kept }
+}
+
+/** Mini gráficos de 7 dias (fechamentos de 4 em 4 h) para o fundo das linhas de token. Guardados na memória da sessão. */
+const sparkMem = new Map<string, number[]>()
+export function useSparks(mints: string[]): Record<string, number[]> {
+  const want = [...new Set(mints.filter((m) => m && !m.startsWith('0x')).map(mintOf))]
+  const key = want.join(',')
+  const [, bump] = useState(0)
+  useEffect(() => {
+    if (!PROXY) return
+    const miss = want.filter((m) => !sparkMem.has(m))
+    if (!miss.length) return
+    let live = true
+    const chunks: string[][] = []
+    for (let i = 0; i < miss.length; i += 12) chunks.push(miss.slice(i, i + 12))
+    Promise.all(
+      chunks.map((c) =>
+        fetch(`${PROXY}/spark?t=${c.join(',')}`, { headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {} })
+          .then((r) => (r.ok ? r.json() : {}))
+          .then((d: Record<string, number[]>) => { for (const m of c) sparkMem.set(m, Array.isArray(d?.[m]) ? d[m] : []) })
+          .catch(() => {}),
+      ),
+    ).then(() => live && bump((n) => n + 1))
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  const out: Record<string, number[]> = {}
+  for (const m of mints) { const v = sparkMem.get(mintOf(m)); if (v?.length) out[m] = v }
+  return out
 }

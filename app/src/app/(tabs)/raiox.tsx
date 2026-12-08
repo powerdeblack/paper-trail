@@ -10,6 +10,8 @@ import { TokenSearch } from '../../components/TokenSearch'
 import { Categories } from '../../components/Categories'
 import { CreatorWatch } from '../../components/CreatorWatch'
 import { RadarCard } from '../../components/RadarCard'
+import { SparkBg } from '../../components/SparkBg'
+import { useSparks } from '../../lib/data'
 import { C, F, S, TS } from '../../theme'
 import { t } from '../../lib/i18n'
 
@@ -19,12 +21,13 @@ export default function RaioX() {
   const router = useRouter()
   const { profile } = useProfile()
   const stars = profile.stars ?? []
+  const sparks = useSparks(stars.map((s) => s.address))
   const open = (address: string) => router.push({ pathname: '/token/[addr]', params: { addr: address } })
 
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SectionScroll contentContainerStyle={{ paddingTop: S.s, paddingHorizontal: S.xl - 4, paddingBottom: S.xl }} keyboardShouldPersistTaps="handled">
-        <Anchor id="search" label={t('Busca')} />
+        <Anchor id="search" label={t('Busca')} sub={t('Ache qualquer token da Solana')} />
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.5 }}>{t("Mercado")}</Text>
         <Body style={{ marginTop: S.xs }}>{t("O que esquenta e o que esfria na Solana.")}</Body>
 
@@ -32,11 +35,12 @@ export default function RaioX() {
           <TokenSearch onPick={open}>
           <>
             <Categories onPick={open} middle={<RadarCard />} />
-            <Anchor id="saved" label={t('Meus tokens')} />
+            <Anchor id="saved" label={t('Meus tokens')} sub={t('Os tokens que você acompanha')} />
             <SectionHead title={t('MEUS TOKENS')} right={stars.length ? `★ ${stars.length}` : undefined} />
             {stars.length ? (
               stars.map((tk) => (
-                <TapCard key={tk.address} onPress={() => open(tk.address)} style={{ marginBottom: S.s, flexDirection: 'row', alignItems: 'center', gap: S.s }}>
+                <TapCard key={tk.address} onPress={() => open(tk.address)} style={{ marginBottom: S.s, flexDirection: 'row', alignItems: 'center', gap: S.s, overflow: 'hidden' }}>
+                  <SparkBg data={sparks[tk.address]} />
                   <Star address={tk.address} symbol={tk.symbol} name={tk.name} size={22} />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>

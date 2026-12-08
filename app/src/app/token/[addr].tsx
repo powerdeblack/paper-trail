@@ -1,4 +1,5 @@
 import { Star } from '../../components/Star'
+import { Loading } from '../../components/Loading'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
 import { Anatomy } from '../../components/Anatomy'
@@ -11,10 +12,11 @@ import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
 import { Converter } from '../../components/Converter'
+import { isStable, StablePage } from '../../components/StablePage'
 import { Quote } from '../../components/Quote'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Sheet, Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Button, Card, Foot, Link, Mono, SectionHead, Stamp, Tag } from '../../components/ui'
@@ -80,7 +82,7 @@ export default function Ficha() {
         <Pressable onPress={() => router.back()} accessibilityLabel={t("Voltar")} style={{ height: 40, justifyContent: 'center' }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>‹ {t('Voltar')}</Text>
         </Pressable>
-        {rep.loading ? <ActivityIndicator style={{ marginTop: 60 }} color={C.ink} /> : null}
+        {rep.loading ? <Loading style={{ marginTop: 40 }} /> : null}
         {rep.error ? (
           <View style={{ marginTop: 16 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink }}>{t("Sem retrato deste token")}</Text>
@@ -129,15 +131,16 @@ export default function Ficha() {
             ) : null}
 
             {/* 1. O veredito do período. 2. A história. 3. Preço. 4. Comunidade. O resto recolhido. */}
-            <Anchor id="verdict" label={t('Veredito')} />
+            <Anchor id="verdict" label={t('Veredito')} sub={t('Veredito do caso e os sinais que pesam')} />
             <Periods days={days} onPick={setDays} age={r ? ageDaysOf(r) : null} />
             {r ? <Summary r={r} days={days} trades={tradeWindow(r, days).trades} spanH={tradeWindow(r, days).spanH} token={addr} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token: addr, title, wallets: wallets.join(',') } })} /> : null}
+            {r && isStable(r) ? <><Anchor id="stable" label={t('Stablecoin')} sub={t('Paridade, oferta, saída e quem segura')} /><StablePage r={r} token={addr} /></> : null}
             {r ? <View style={{ marginTop: S.l }} /> : null}
-            <Anchor id="story" label={t('História')} />
+            <Anchor id="story" label={t('História')} sub={t('A trilha do token contada em capítulos')} />
             {r ? <Sheet><Chronicle r={r} token={addr} /></Sheet> : null}
-            <Anchor id="price" label={t('Preço')} />
+            <Anchor id="price" label={t('Preço')} sub={t('Gráfico, indicadores e simuladores')} />
             {r ? <Quote r={r} token={addr} /> : null}
-            <Anchor id="conv" label={t('Conversor')} />
+            <Anchor id="conv" label={t('Conversor')} sub={t('Token em qualquer moeda e quanto você recebe')} />
             {r ? <Converter symbol={r.info?.symbol ?? ''} price={r.market?.price || r.coin?.price || 0} reserveUsd={Math.max(0, ...r.pools.map((p) => p.reserveUsd))} /> : null}
             {r ? (
               <Fold anchor={t('Projeto')} title={t('Projeto e contrato')} hint={t('SITE, WHITEPAPER, REDES · QUEM PODE CRIAR OU CONGELAR · OFERTA')}>

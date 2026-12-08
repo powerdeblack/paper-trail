@@ -9,7 +9,7 @@ export function Fold({ title, hint, children, open: start = false, anchor }: { t
   const [open, setOpen] = useState(start)
   return (
     <View style={{ marginTop: S.m }}>
-      {anchor ? <Anchor id={anchor} label={anchor} onJump={() => setOpen(true)} /> : null}
+      {anchor ? <Anchor id={anchor} label={anchor} sub={hint} onJump={() => setOpen(true)} /> : null}
       <Tap onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={title}
         style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 12, paddingHorizontal: S.m, borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, backgroundColor: open ? C.ink : C.card }}>
         <View style={{ flex: 1 }}>

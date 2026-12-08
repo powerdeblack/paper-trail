@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router'
+import { Loading } from '../../components/Loading'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { WalletBook } from '../../components/WalletBook'
 import { Lockup } from '../../components/Logo'
 import { TokenIcon } from '../../components/TokenIcon'
+import { SparkBg } from '../../components/SparkBg'
 import { useState } from 'react'
-import { ActivityIndicator, Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
+import { Image, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Sheet, Body, Button, CALC, Chevron, FATO, Foot, Legend as Origem, Link, Mono, Stamp, Tag, Tap as Pressable, TapCard } from '../../components/ui'
 import { amountShort, pct, short, summarizeWallet, usd, usdShort, type Position } from '../../lib/analysis'
-import { ALL, NETWORK_NAME, isLive, loadWallet, networkOf, snapshot, useAsync, useWalletAddress } from '../../lib/data'
+import { ALL, NETWORK_NAME, isLive, loadWallet, networkOf, snapshot, useAsync, useSparks, useWalletAddress } from '../../lib/data'
 import { loc, t, tp } from '../../lib/i18n'
 import { useDossie, useProfile, type DossieWallet } from '../../lib/profile'
 import type { PnlStat, WalletData } from '../../lib/types'
@@ -153,8 +155,9 @@ function OneView({ address }: { address: string }) {
   const hasBalances = !!w.data && w.data.balances.length > 0
   const sum = w.data && hasBalances ? summarizeWallet(w.data) : null
   const empty = !!sum && sum.shownUsd < 1
+  const sparks = useSparks((sum?.positions ?? []).slice(0, allPos ? 40 : 6).map((p) => p.address))
 
-  if (w.loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.ink} />
+  if (w.loading) return <Loading style={{ marginTop: 40 }} />
   if (w.error) return <Body style={{ marginTop: S.xl }} color={C.red}>{w.error}</Body>
   if (!w.data) return null
   return (
@@ -182,7 +185,7 @@ function OneView({ address }: { address: string }) {
             </View>
             {sum.positions.length === 0 ? <Body color={C.mute} style={{ marginTop: S.s }}>{t('Nenhuma posição com valor.')}</Body> : null}
             {sum.positions.slice(0, allPos ? 40 : 6).map((p) => (
-              <Row key={p.address} p={p} onPress={() => router.push({ pathname: '/token/[addr]', params: { addr: p.address } })} />
+              <Row key={p.address} p={p} spark={sparks[p.address]} onPress={() => router.push({ pathname: '/token/[addr]', params: { addr: p.address } })} />
             ))}
             {sum.positions.length > 6 ? (
               <Pressable onPress={() => setAllPos(!allPos)} accessibilityRole="button" style={{ paddingTop: S.s }}>
@@ -241,7 +244,7 @@ function OneView({ address }: { address: string }) {
 function AllView({ wallets, onOpen }: { wallets: DossieWallet[]; onOpen: (a: string) => void }) {
   const key = wallets.map((w) => w.address).join(',')
   const all = useAsync(() => Promise.all(wallets.map((m) => loadWallet(m.address).catch(() => null))), [key])
-  if (all.loading) return <ActivityIndicator style={{ marginTop: 60 }} color={C.ink} />
+  if (all.loading) return <Loading style={{ marginTop: 40 }} />
   const ws = all.data ?? []
   const rows = wallets.map((m, i) => {
     const w = ws[i]
@@ -475,12 +478,13 @@ function Legend({ color, text }: { color: string; text: string }) {
 }
 
 /** Uma posição, no jeito das carteiras: ícone, símbolo, preço e variação; à direita, o que você recebe e quanto tem. */
-function Row({ p, onPress }: { p: Position; onPress: () => void }) {
+function Row({ p, onPress, spark }: { p: Position; onPress: () => void; spark?: number[] }) {
   const lost = p.impact > 0.02
   const ch = Math.round(p.h24 * 100) / 100
   const qty = p.amount >= 1000 ? p.amount.toLocaleString(loc(), { maximumFractionDigits: 0 }) : p.amount >= 0.0001 ? p.amount.toLocaleString(loc(), { maximumFractionDigits: 4 }) : '< ' + (0.0001).toLocaleString(loc())
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }}>
+      <SparkBg data={spark} up={ch ? ch > 0 : undefined} />
       <TokenIcon uri={p.img} label={p.symbol} size={38} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>

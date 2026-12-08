@@ -4,11 +4,11 @@
  * Tudo vem da CoinGecko: as velas são da maior pool do token na Solana.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, Text, View, useWindowDimensions } from 'react-native'
+import { Modal, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import Svg, { G as SvgG, Line, Path, Rect, Circle, Polygon } from 'react-native-svg'
 import { amountShort, pct, price, short, usdShort } from '../lib/analysis'
 import { cg, holderSells, type HolderSell } from '../lib/data'
-import { ema, levels, rsi, vwap } from '../lib/scalp'
+import { atr, bollinger, ema, fibonacci, ichimoku, levels, macd, pivots, regression, rsi, stoch, vwap } from '../lib/scalp'
 import { loadKinds } from '../lib/kinds'
 import { loc, t } from '../lib/i18n'
 import type { Candle, TokenReport } from '../lib/types'
@@ -18,10 +18,14 @@ import { dexName, PoolYield, times } from './TokenPeriod'
 import { FATO, Mono, Tap, Fine } from './ui'
 
 type Range = '1h' | '4h' | '24h' | '7d' | '30d'
-type Overlay = 'velas' | 'ema' | 'vwap' | 'niveis'
+type Overlay = 'velas' | 'ema' | 'vwap' | 'niveis' | 'ichimoku' | 'bollinger' | 'fib' | 'reg' | 'pivos'
 const EMA9 = '#B7791F'
 const EMA21 = '#6A4BC4'
 const VWAP = '#2B6CB0'
+const TENKAN = '#2563EB'
+const KIJUN = '#9B2C2C'
+const BOLL = '#718096'
+const FIB = '#B7791F'
 
 function seriesOf(r: TokenReport, range: Range, mins?: Partial<Record<Range, Candle[]>>): Candle[] {
   if (range === '1h' || range === '4h') return mins?.[range] ?? []
@@ -97,14 +101,42 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const [ink, setInk] = useState<number[][]>([])
   const [saved, setSaved] = useState<string | null>(null)
   const shot = useRef<any>(null)
-  const [w, setW] = useState(0)
+  // Zoom: quantas vezes aproxima (mostra só as últimas velas) e quantas velas volta no tempo.
+  const [zoom, setZoom] = useState(1)
+  // Preço ou valor de mercado: as mesmas velas multiplicadas pela oferta em circulação.
+  const [mode, setMode] = useState<'price' | 'mcap'>('price')
+  const [pan, setPan] = useState(0)
+  // Tela cheia deitada, só o gráfico.
+  const [full, setFull] = useState(false)
+  const [wFull, setWFull] = useState(0)
+  const [hFull, setHFull] = useState(0)
+  const turn = (land: boolean) => {
+    try {
+      const SO = require('expo-screen-orientation')
+      if (land) SO.lockAsync(SO.OrientationLock.LANDSCAPE).catch(() => {})
+      else SO.unlockAsync().catch(() => {})
+    } catch {}
+  }
+  const openFull = () => { setFull(true); setPick(null); turn(true) }
+  const closeFull = () => { setFull(false); turn(false) }
+  const [wIn, setW] = useState(0)
   const [pick, setPick] = useState<number | null>(null)
   const [tool, setTool] = useState<'long' | 'short' | 'pools' | null>(null)
   const [L, setL] = useState(5)
   const m = r.market
   const co = r.coin
   if (!m?.price) return null
-  const line = cur ? seriesOf(r, cur, mins) : []
+  const supply = co?.circ || m.supply || 0
+  const k = mode === 'mcap' && supply > 0 ? supply : 1
+  const raw = cur ? seriesOf(r, cur, mins) : []
+  const all: Candle[] = k === 1 ? raw : raw.map((x) => [x[0], x[1] * k, x[2] * k, x[3] * k, x[4] * k, x[5]] as Candle)
+  const fmtV = (v: number) => (k === 1 ? price(v) : usdShort(v))
+  const axisV = (v: number) => (k === 1 ? axis(v) : usdShort(v).replace(/^US\$\s?|^\$/, ''))
+  const vis = Math.max(8, Math.ceil(all.length / zoom))
+  const end = Math.max(Math.min(vis, all.length), all.length - pan)
+  const start = Math.max(0, end - vis)
+  const line = all.slice(start, end)
+  const cut = <T,>(a: T[]) => a.slice(start, end)
   const now = m.price
 
   // Faixa de 24 h: mínima e máxima das velas do último dia.
@@ -113,8 +145,9 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const hi24 = day.length ? Math.max(...day.map((x) => x[2]), now) : null
   const ch24 = day.length && day[0][1] ? now / day[0][1] - 1 : null
 
-  const H = 150
-  const VH = 34
+  const H = full ? Math.max(120, hFull - 190) : 150
+  const VH = full ? 26 : 34
+  const w = full ? wFull : wIn
   const hi = line.length ? Math.max(...line.map((x) => x[2])) : 0
   const lo = line.length ? Math.min(...line.map((x) => x[3])) : 0
   const span = Math.max(hi - lo, hi * 1e-9)
@@ -127,11 +160,20 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   // Camadas de scalper sobre as mesmas velas.
   const clampY = (v: number) => Math.max(0, Math.min(H, yOf(v)))
   const pathOf = (vals: (number | null)[]) => vals.map((v, i) => (v == null ? '' : `${vals[i - 1] == null ? 'M' : 'L'}${pts[i][0].toFixed(1)},${clampY(v).toFixed(1)}`)).join(' ')
-  const e9 = has('ema') && line.length > 9 ? ema(line, 9) : null
-  const e21 = has('ema') && line.length > 21 ? ema(line, 21) : null
-  const vw = has('vwap') && line.length > 2 ? vwap(line) : null
+  // As contas rodam sobre a série inteira e depois cortam a janela do zoom (a média do começo da janela conta o que veio antes).
+  const e9 = has('ema') && all.length > 9 ? cut(ema(all, 9)) : null
+  const e21 = has('ema') && all.length > 21 ? cut(ema(all, 21)) : null
+  const vw = has('vwap') && all.length > 2 ? cut(vwap(all)) : null
   const lv = has('niveis') && line.length > 7 ? levels(line, line[line.length - 1][4]) : null
-  const rs = line.length > 15 ? rsi(line) : null
+  const rs = all.length > 15 ? rsi(all.slice(0, end)) : null
+  const ich = has('ichimoku') && all.length > 26 ? (() => { const x = ichimoku(all); return { tenkan: cut(x.tenkan), kijun: cut(x.kijun), spanA: cut(x.spanA), spanB: cut(x.spanB) } })() : null
+  const bb = has('bollinger') && all.length > 20 ? (() => { const x = bollinger(all); return { mid: cut(x.mid), up: cut(x.up), dn: cut(x.dn) } })() : null
+  const fib = has('fib') ? fibonacci(line) : null
+  const md = macd(all.slice(0, end))
+  const rg = has('reg') ? regression(line) : null
+  const pv = has('pivos') ? pivots(line) : null
+  const at = atr(all.slice(0, end))
+  const st = stoch(all.slice(0, end))
   // Vendas das maiores carteiras dentro do período do gráfico: posição pelo horário, no ponto do preço mais próximo.
   const t0 = line[0]?.[0] ?? 0
   const t1 = line[line.length - 1]?.[0] ?? 0
@@ -145,13 +187,14 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   // Simulador: onde uma aposta alavancada aberta agora seria zerada (sem taxas nem margem de manutenção).
   const side = tool === 'long' || tool === 'short' ? tool : null
   const liqP = side ? (side === 'long' ? now * (1 - 1 / L) : now * (1 + 1 / L)) : null
-  const liqIn = liqP != null && liqP >= lo && liqP <= hi
+  const liqS = liqP != null ? liqP * k : null
+  const liqIn = liqS != null && liqS >= lo && liqS <= hi
   const lm = side ? leverageMath(r) : null
   const lrow = lm?.rows.find((x) => x.L === L)
   const hits = lrow ? (side === 'long' ? lrow.longs : lrow.shorts) : null
   const first = line[0]?.[1] ?? 0
   const sel = pick != null && line[pick] ? line[pick] : null
-  const shown = sel ? sel[4] : now
+  const shown = sel ? sel[4] : now * k
   const chg = first ? (sel ? sel[4] : line[line.length - 1]?.[4] ?? now) / first - 1 : null
   const col = (chg ?? 0) >= 0 ? C.green : C.red
   const when = (sec: number) =>
@@ -195,12 +238,48 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
             style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: pen ? C.red : C.line, backgroundColor: pen ? C.red : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: pen ? C.paper : C.ink }}>✎</Text>
           </Tap>
+          <Tap onPress={full ? closeFull : openFull} accessibilityRole="button" accessibilityLabel={full ? t('Fechar tela cheia') : t('Tela cheia deitada')} hitSlop={6}
+            style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: full ? C.ink : C.line, backgroundColor: full ? C.ink : 'transparent' }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 12, color: full ? C.paper : C.ink }}>{full ? '✕' : '⤢'}</Text>
+          </Tap>
+        </View>
+      ) : null}
+      {supply > 0 || all.length > 16 ? (
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
+          {supply > 0 ? (
+            <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.ink, borderRadius: 6, overflow: 'hidden', marginRight: 4 }}>
+              {(['price', 'mcap'] as const).map((md2) => (
+                <Tap key={md2} onPress={() => { setMode(md2); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: mode === md2 }}
+                  style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: mode === md2 ? C.ink : 'transparent' }}>
+                  <Mono size={10} bold color={mode === md2 ? C.paper : C.ink}>{md2 === 'price' ? t('PREÇO') : t('MKT CAP')}</Mono>
+                </Tap>
+              ))}
+            </View>
+          ) : null}
+          {all.length > 16 ? <Mono size={10}>{t('ZOOM')}</Mono> : null}
+          {(all.length > 16 ? [1, 2, 4] : []).map((z) => (
+            <Tap key={z} onPress={() => { setZoom(z); setPan(0); setPick(null); setInk([]) }} accessibilityRole="button" accessibilityState={{ selected: z === zoom }}
+              style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: z === zoom ? C.ink : C.line, backgroundColor: z === zoom ? C.ink : 'transparent' }}>
+              <Mono size={10.5} bold color={z === zoom ? C.paper : C.ink}>{z}×</Mono>
+            </Tap>
+          ))}
+          {zoom > 1 ? (
+            <>
+              <View style={{ flex: 1 }} />
+              <Tap onPress={() => { setPan(Math.min(all.length - vis, pan + Math.ceil(vis / 2))); setPick(null); setInk([]) }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Voltar no tempo')} disabled={start === 0}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: start === 0 ? C.line : C.ink }}>◀</Text>
+              </Tap>
+              <Tap onPress={() => { setPan(Math.max(0, pan - Math.ceil(vis / 2))); setPick(null); setInk([]) }} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Avançar no tempo')} disabled={pan === 0}>
+                <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: pan === 0 ? C.line : C.ink }}>▶</Text>
+              </Tap>
+            </>
+          ) : null}
         </View>
       ) : null}
       {line.length >= 2 ? (
         <>
           <View
-            onLayout={(e) => setW(e.nativeEvent.layout.width)}
+            onLayout={(e) => (full ? setWFull : setW)(e.nativeEvent.layout.width)}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
             onResponderTerminationRequest={() => !pen}
@@ -235,6 +314,24 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
                 {e9 ? <Path d={pathOf(e9)} stroke={EMA9} strokeWidth={1.5} fill="none" /> : null}
                 {e21 ? <Path d={pathOf(e21)} stroke={EMA21} strokeWidth={1.5} fill="none" /> : null}
                 {vw ? <Path d={pathOf(vw)} stroke={VWAP} strokeWidth={1.5} strokeDasharray="5 3" fill="none" /> : null}
+                {ich
+                  ? ich.spanA.map((a, i) => {
+                      const b = ich.spanB[i], a2 = ich.spanA[i + 1], b2 = ich.spanB[i + 1]
+                      if (a == null || b == null || a2 == null || b2 == null || !pts[i + 1]) return null
+                      const x1 = pts[i][0], x2 = pts[i + 1][0]
+                      return <Polygon key={'k' + i} points={`${x1},${clampY(a)} ${x2},${clampY(a2)} ${x2},${clampY(b2)} ${x1},${clampY(b)}`} fill={a >= b ? C.green : C.red} opacity={0.16} />
+                    })
+                  : null}
+                {ich ? <Path d={pathOf(ich.tenkan)} stroke={TENKAN} strokeWidth={1.3} fill="none" /> : null}
+                {ich ? <Path d={pathOf(ich.kijun)} stroke={KIJUN} strokeWidth={1.3} fill="none" /> : null}
+                {bb ? <Path d={pathOf(bb.up)} stroke={BOLL} strokeWidth={1} fill="none" /> : null}
+                {bb ? <Path d={pathOf(bb.mid)} stroke={BOLL} strokeWidth={1} strokeDasharray="3 3" fill="none" /> : null}
+                {bb ? <Path d={pathOf(bb.dn)} stroke={BOLL} strokeWidth={1} fill="none" /> : null}
+                {rg ? <Path d={pathOf(rg.line)} stroke={C.ink} strokeWidth={1.2} fill="none" /> : null}
+                {rg ? <Path d={pathOf(rg.up)} stroke={C.ink} strokeWidth={0.8} strokeDasharray="4 4" fill="none" /> : null}
+                {rg ? <Path d={pathOf(rg.dn)} stroke={C.ink} strokeWidth={0.8} strokeDasharray="4 4" fill="none" /> : null}
+                {pv ? (['R2', 'R1', 'P', 'S1', 'S2'] as const).map((key) => <Line key={key} x1={0} x2={pw} y1={clampY(pv[key])} y2={clampY(pv[key])} stroke={key === 'P' ? C.ink : key[0] === 'R' ? C.red : C.green} strokeWidth={0.9} strokeDasharray="8 3" />) : null}
+                {fib ? fib.map((f) => <Line key={'f' + f.r} x1={0} x2={pw} y1={clampY(f.v)} y2={clampY(f.v)} stroke={FIB} strokeWidth={f.r === 0.618 || f.r === 0.5 ? 1.2 : 0.8} strokeDasharray="1 3" />) : null}
                 {lv?.res != null ? <Line x1={0} x2={pw} y1={clampY(lv.res)} y2={clampY(lv.res)} stroke={C.red} strokeWidth={1} strokeDasharray="2 3" /> : null}
                 {lv?.sup != null ? <Line x1={0} x2={pw} y1={clampY(lv.sup)} y2={clampY(lv.sup)} stroke={C.green} strokeWidth={1} strokeDasharray="2 3" /> : null}
                 {line.map((x, i) => {
@@ -242,7 +339,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
                   const bh = Math.max(1, (x[5] / vmax) * VH)
                   return <Rect key={x[0]} x={(i / line.length) * pw} y={H + 4 + VH - bh} width={bw} height={bh} fill={C.ink} opacity={i === pick ? 0.6 : 0.18} />
                 })}
-                {liqP != null && liqIn ? <Line x1={0} x2={pw} y1={yOf(liqP)} y2={yOf(liqP)} stroke={C.red} strokeWidth={1.5} strokeDasharray="6 4" /> : null}
+                {liqS != null && liqIn ? <Line x1={0} x2={pw} y1={yOf(liqS)} y2={yOf(liqS)} stroke={C.red} strokeWidth={1.5} strokeDasharray="6 4" /> : null}
                 {marks.map((x, j) => {
                   const i = idxOf(x.ts)
                   const cx = pw * Math.max(0, Math.min(1, (x.ts - t0) / Math.max(1, t1 - t0)))
@@ -266,18 +363,32 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
             {w > 0
               ? [hi, (hi + lo) / 2, lo].map((v, k) => (
                   <View key={k} pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: 8 + k * 0.5 * (H - 16) - 7 }}>
-                    <Mono size={9} style={{ textAlign: 'right' }}>{axis(v)}</Mono>
+                    <Mono size={9} style={{ textAlign: 'right' }}>{axisV(v)}</Mono>
                   </View>
                 ))
               : null}
             {w > 0 && !sel ? (
               <View pointerEvents="none" style={{ position: 'absolute', right: 0, width: G - 4, top: Math.max(0, Math.min(H - 16, pts[pts.length - 1][1] - 8)), backgroundColor: col, borderRadius: 3, paddingVertical: 1 }}>
-                <Mono size={9} bold color={C.paper} style={{ textAlign: 'center' }}>{axis(line[line.length - 1][4])}</Mono>
+                <Mono size={9} bold color={C.paper} style={{ textAlign: 'center' }}>{axisV(line[line.length - 1][4])}</Mono>
               </View>
             ) : null}
+            {w > 0 && pv
+              ? (['R2', 'R1', 'P', 'S1', 'S2'] as const).map((key) => (
+                  <View key={'pl' + key} pointerEvents="none" style={{ position: 'absolute', left: pw - 22, top: Math.max(0, clampY(pv[key]) - 11) }}>
+                    <Mono size={8.5} bold color={key === 'P' ? C.ink : key[0] === 'R' ? C.red : C.green}>{key}</Mono>
+                  </View>
+                ))
+              : null}
+            {w > 0 && fib
+              ? fib.filter((f) => f.r > 0 && f.r < 1).map((f) => (
+                  <View key={'fl' + f.r} pointerEvents="none" style={{ position: 'absolute', left: 2, top: Math.max(0, clampY(f.v) - 11) }}>
+                    <Mono size={8.5} bold color={FIB}>{(f.r * 100).toLocaleString(loc(), { maximumFractionDigits: 1 })}%</Mono>
+                  </View>
+                ))
+              : null}
             {w > 0 && liqP != null ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: liqIn ? Math.max(0, yOf(liqP) - 18) : liqP < lo ? H - 18 : 0, backgroundColor: C.card, paddingHorizontal: 3 }}>
-                <Mono size={9.5} bold color={C.red}>{liqIn ? '' : liqP < lo ? '↓ ' : '↑ '}{t('{s} {L}× zerado em {p}', { s: side === 'long' ? 'LONG' : 'SHORT', L, p: price(liqP) })}</Mono>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: liqIn ? Math.max(0, yOf(liqS!) - 18) : liqS! < lo ? H - 18 : 0, backgroundColor: C.card, paddingHorizontal: 3 }}>
+                <Mono size={9.5} bold color={C.red}>{liqIn ? '' : liqS! < lo ? '↓ ' : '↑ '}{t('{s} {L}× zerado em {p}', { s: side === 'long' ? 'LONG' : 'SHORT', L, p: price(liqP) })}</Mono>
               </View>
             ) : null}
           </View>
@@ -344,11 +455,9 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
     </View>
   )
 
-  const toolsPanel = (
-    <>
-      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('SCALPER')}</Mono>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-        {([['velas', t('Velas')], ['ema', 'EMA 9/21'], ['vwap', 'VWAP'], ['niveis', t('Suporte/resistência')]] as [Overlay, string][]).map(([k, label]) => {
+  const overlayChips = (row: boolean) => (
+    <View style={{ flexDirection: 'row', flexWrap: row ? 'nowrap' : 'wrap', gap: 6, marginTop: 4 }}>
+        {([['velas', t('Velas')], ['ema', 'EMA 9/21'], ['vwap', 'VWAP'], ['niveis', t('Suporte/resistência')], ['ichimoku', 'Ichimoku'], ['bollinger', 'Bollinger'], ['fib', 'Fibonacci'], ['reg', t('Regressão')], ['pivos', t('Pivôs')]] as [Overlay, string][]).map(([k, label]) => {
           const on = has(k)
           return (
             <Tap key={k} onPress={() => setOv(on ? ov.filter((x) => x !== k) : [...ov, k])} accessibilityRole="button" accessibilityState={{ selected: on }}
@@ -358,6 +467,12 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
           )
         })}
       </View>
+  )
+
+  const toolsPanel = (
+    <>
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('INDICADORES')}</Mono>
+      {overlayChips(false)}
       {line.length > 2 ? (
         <View style={{ marginTop: 6, gap: 2 }}>
           {rs != null ? (
@@ -365,6 +480,50 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               RSI 14: {rs.toFixed(0)} · {rs >= 70 ? t('sobrecomprado: subiu rápido demais') : rs <= 30 ? t('sobrevendido: caiu rápido demais') : t('neutro')}
             </Mono>
           ) : null}
+          {at != null ? (
+            <Mono size={10.5} bold>
+              ATR 14: {pct(at, at < 0.01 ? 2 : 1)} · {t('cada vela anda isso, em média')}
+            </Mono>
+          ) : null}
+          {st != null ? (
+            <Mono size={10.5} bold color={st >= 80 ? C.red : st <= 20 ? C.green : C.ink}>
+              {t('Estocástico')} 14: {st.toFixed(0)} · {st >= 80 ? t('perto do topo da faixa') : st <= 20 ? t('perto do fundo da faixa') : t('no meio da faixa')}
+            </Mono>
+          ) : null}
+          {rg ? (
+            <Mono size={10.5} bold>
+              {t('Regressão')}: {rg.slopePct >= 0 ? '▲' : '▼'} {pct(Math.abs(rg.slopePct), 1)} {t('na janela')}
+            </Mono>
+          ) : null}
+          {pv ? (
+            <Mono size={10.5} bold>
+              {t('Pivôs')}: P {fmtV(pv.P)} · <Text style={{ color: C.red }}>R1 {fmtV(pv.R1)}</Text> · <Text style={{ color: C.green }}>S1 {fmtV(pv.S1)}</Text>
+            </Mono>
+          ) : null}
+          {md ? (
+            <Mono size={10.5} bold color={md.hist >= 0 ? C.green : C.red}>
+              MACD: {md.hist >= 0 ? t('linha acima do sinal: impulso de alta') : t('linha abaixo do sinal: impulso de baixa')}
+            </Mono>
+          ) : null}
+          {has('ichimoku') && !(ich && ich.spanB.some((v) => v != null)) ? <Mono size={10.5}>{t('Ichimoku: a nuvem precisa de 78 velas; escolha 7 D ou 30 D, ou tire o zoom.')}</Mono> : null}
+          {ich && line.length ? (() => {
+            const a = ich.spanA[ich.spanA.length - 1], b = ich.spanB[ich.spanB.length - 1], px = line[line.length - 1][4]
+            if (a == null || b == null) return null
+            return (
+              <Mono size={10.5} bold color={px > Math.max(a, b) ? C.green : px < Math.min(a, b) ? C.red : C.ink}>
+                Ichimoku: {px > Math.max(a, b) ? t('preço acima da nuvem: tendência de alta') : px < Math.min(a, b) ? t('preço abaixo da nuvem: tendência de baixa') : t('preço dentro da nuvem: indefinido')}
+              </Mono>
+            )
+          })() : null}
+          {bb && line.length && bb.up[bb.up.length - 1] != null ? (() => {
+            const u = bb.up[bb.up.length - 1]!, d = bb.dn[bb.dn.length - 1]!, px = line[line.length - 1][4]
+            return (
+              <Mono size={10.5} bold color={BOLL}>
+                Bollinger: {px >= u ? t('encostou na banda de cima: esticado') : px <= d ? t('encostou na banda de baixo: esticado para baixo') : t('dentro das bandas')} · {t('largura {p}', { p: pct((u - d) / ((u + d) / 2), 1) })}
+              </Mono>
+            )
+          })() : null}
+          {fib && fib.length ? <Mono size={10.5} bold color={FIB}>Fibonacci 61,8%: {price(fib[4].v)} · 50%: {price(fib[3].v)}</Mono> : null}
           {e9 && e21 && e9[e9.length - 1] != null && e21[e21.length - 1] != null ? (
             <Mono size={10.5} color={EMA9} bold>
               {e9[e9.length - 1]! >= e21[e21.length - 1]! ? t('EMA 9 acima da 21: força de alta no curto prazo') : t('EMA 9 abaixo da 21: força de baixa no curto prazo')}
@@ -382,7 +541,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
           ) : null}
         </View>
       ) : null}
-      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('FERRAMENTAS NO GRÁFICO')}</Mono>
+      <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('SIMULADORES')}</Mono>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
         {([['long', t('Simular long')], ['short', t('Simular short')], ['pools', t('Ganho das pools')]] as const).map(([k, label]) => (
           <Tap key={k} onPress={() => setTool(tool === k ? null : k)} accessibilityRole="button" accessibilityState={{ selected: tool === k }}
@@ -433,18 +592,31 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
 
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: S.m }}>
-      <View ref={shot} collapsable={false} style={{ backgroundColor: C.card }}>
-      <Mono size={TS.label}>{FATO} {r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{t('COTAÇÃO')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
+      <View ref={full ? undefined : shot} collapsable={false} style={{ backgroundColor: C.card }}>
+      <Mono size={TS.label}>{FATO} {r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 32, color: C.ink, letterSpacing: -0.5 }}>{price(shown)}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 32, color: C.ink, letterSpacing: -0.5 }}>{fmtV(shown)}</Text>
         {chg != null ? (
           <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: col }}>
             {chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)} <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.mute }}>({cur ? labelOf[cur] : ''})</Text>
           </Text>
         ) : null}
       </View>
-      {wide ? <View style={{ flexDirection: 'row', gap: S.l }}>{chart}{sidePanel}</View> : chart}
+      {full ? null : wide ? <View style={{ flexDirection: 'row', gap: S.l }}>{chart}{sidePanel}</View> : chart}
       </View>
+      {full ? (
+        <Modal visible onRequestClose={closeFull} supportedOrientations={['landscape', 'portrait']} animationType="fade">
+          <View ref={shot} collapsable={false} onLayout={(e) => setHFull(e.nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: C.card, paddingHorizontal: S.l, paddingTop: S.m }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s }}>
+              <Mono size={11} bold color={C.ink}>{r.info?.symbol ? '$' + r.info.symbol.toUpperCase() : ''}</Mono>
+              <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink }}>{fmtV(shown)}</Text>
+              {chg != null ? <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: col }}>{chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)}</Text> : null}
+            </View>
+            {chart}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>{overlayChips(true)}</ScrollView>
+          </View>
+        </Modal>
+      ) : null}
       {wide ? null : <>{toolsPanel}{sidePanel}</>}
       {wide ? toolsPanel : null}
       <Fine>

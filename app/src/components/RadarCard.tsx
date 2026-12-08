@@ -15,7 +15,7 @@ export function RadarCard() {
   if (!radar.data?.clues.length) return null
   return (
     <View style={{ marginTop: S.l + 4, marginBottom: S.s }}>
-      <Anchor id="radar" label={t('Radar')} />
+      <Anchor id="radar" label={t('Radar')} sub={t('Pools novas e liquidez se mexendo agora')} />
       <View style={{ position: 'absolute', right: 10, top: -14, zIndex: 2, backgroundColor: C.paper, paddingHorizontal: 4 }}>
         <Stamp text={t('PISTAS QUENTES')} rotate={3} />
       </View>

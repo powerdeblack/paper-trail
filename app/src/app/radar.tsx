@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Loading } from '../components/Loading'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ClueRow, HotRow, ago } from '../components/RadarList'
 import { Body, CALC, FATO, Foot, Mono, SectionHead, Tag, Tap } from '../components/ui'
@@ -59,7 +60,7 @@ export default function RadarScreen() {
             </Tap>
           ))}
         </View>
-        {!r && !err ? <ActivityIndicator color={C.ink} style={{ marginTop: S.l }} /> : null}
+        {!r && !err ? <Loading style={{ marginTop: S.m }} /> : null}
         {err ? <Body color={C.red}>{err}</Body> : null}
 
         {tab === 'hot' ? (

@@ -4,9 +4,10 @@
  * o que saiu e quanto custou em taxas. Fatos da blockchain (lidos pela Helius) e contas do Paper Trail
  * em dólar, com o preço do SOL de cada dia (CoinGecko). Toque num capítulo de token para abrir a ficha dele.
  */
+import { Loading } from './Loading'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { short, usdShort } from '../lib/analysis'
 import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
 import { loc, shortDate, t, tp } from '../lib/i18n'
@@ -224,7 +225,7 @@ export function WalletBook({ address }: { address: string }) {
   if (b.loading)
     return (
       <View style={{ paddingVertical: S.l, alignItems: 'center' }}>
-        <ActivityIndicator color={C.ink} />
+        <Loading size={44} lines={[t('Lendo seu histórico…'), t('Contando os ganhos…')]} />
       </View>
     )
   if (!b.data) return null

@@ -14,6 +14,7 @@ import { runRadar, type Radar } from './radar'
 import { challenge, clean, readBody, session, verify, type CloudProfile, type ProfileEnv } from './profile'
 import { leverage } from './leverage'
 import { category, narratives, refreshNarratives } from './categories'
+import { sparks } from './spark'
 import { counts, eraseVotes, member, myVotes, syncWatch, vote } from './community'
 import { seekerOf } from './seeker'
 import { walletBook } from './book'
@@ -49,6 +50,8 @@ const RULES: Rule[] = [
   { re: new RegExp(`^/onchain/networks/solana/pools/${SOL}/ohlcv/(?:day|hour)$`), params: { limit: /^\d{1,3}$/, currency: /^usd$/, aggregate: /^(?:1|15)$/ }, ttl: 600 },
   { re: /^\/derivatives$/, params: { include_tickers: /^unexpired$/ }, ttl: 600 },
   { re: /^\/derivatives\/exchanges\/(?:hyperliquid|binance_futures|bybit)$/, params: { include_tickers: /^(?:all|unexpired)$/ }, ttl: 900 },
+  // Comparação de stablecoins (e outras listas curtas): só ids, em dólar.
+  { re: /^\/coins\/markets$/, params: { vs_currency: /^usd$/, ids: /^[a-z0-9-]{1,60}(?:,[a-z0-9-]{1,60}){0,19}$/, sparkline: /^false$/ }, ttl: 300 },
   { re: /^\/coins\/[a-z0-9-]{1,80}\/market_chart$/, params: { vs_currency: /^usd$/, days: /^(?:30|90|180)$/, interval: /^daily$/ }, ttl: 3600 },
   { re: /^\/news$/, params: { coin_id: /^[a-z0-9-]{1,80}$/, page: /^[1-3]$/ }, ttl: 1800 },
   { re: /^\/coins\/[a-z0-9-]{1,80}$/, params: { localization: /^(true|false)$/, tickers: /^(true|false)$/, market_data: /^(true|false)$/, community_data: /^(true|false)$/, developer_data: /^(true|false)$/, sparkline: /^(true|false)$/ }, ttl: 600 },
@@ -86,7 +89,7 @@ export default {
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
     const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
-    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
+    if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && url.pathname !== '/spark' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
     if (env.APP_TOKEN && req.headers.get('x-app-token') !== env.APP_TOKEN) return json(req, 401, { error: 'unauthorized' })
 
     if (env.LIMITER) {
@@ -115,6 +118,10 @@ export default {
 
     if (url.pathname === '/narratives') {
       return new Response(JSON.stringify(await narratives(env)), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=300', 'x-data-source': 'CoinGecko API (onchain categories)', ...cors(req) } })
+    }
+    if (url.pathname === '/spark') {
+      const r = await sparks(env, ctx, (url.searchParams.get('t') ?? '').split(',').slice(0, 12))
+      return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json', ...BASE_HEADERS, 'cache-control': 'public, max-age=900', 'x-data-source': 'CoinGecko API (onchain OHLCV)', ...cors(req) } })
     }
     if (url.pathname === '/cat') {
       const r = await category(env, ctx, url.searchParams.get('id') ?? '')

@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Loading } from '../../components/Loading'
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Tap as Pressable } from '../../components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, Foot, Mono, CALC, FATO, Legend } from '../../components/ui'
@@ -45,7 +46,7 @@ export default function Story() {
         <Text style={{ fontFamily: F.serif, fontSize: TS.h1, color: C.ink, letterSpacing: -0.6, marginTop: S.xs }}>{t("Operações")}</Text>
         <Body style={{ marginTop: S.xs }}>{t("Escolha um token e veja quando o dinheiro entrou, quando saiu e onde está agora.")}</Body>
 
-        {w.loading ? <ActivityIndicator style={{ marginTop: 60 }} color={C.ink} /> : null}
+        {w.loading ? <Loading style={{ marginTop: 40 }} /> : null}
         {w.error ? <Body color={C.red} style={{ marginTop: S.l }}>{w.error}</Body> : null}
         {!w.loading && !op ? <Body style={{ marginTop: S.xl }}>{t("Esta carteira ainda não tem compras e vendas para mostrar.")}</Body> : null}
 

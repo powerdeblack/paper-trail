@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Image, Text, TextInput, View } from 'react-native'
+import { Loading } from './Loading'
+import { Image, Text, TextInput, View } from 'react-native'
 import { Chevron, Tap as Pressable, TapCard, Fine } from './ui'
 import { short, usd, usdShort } from '../lib/analysis'
 import { searchTokens, type Origin, type SearchHit } from '../lib/data'
@@ -79,7 +80,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
         </TapCard>
       ) : null}
 
-      {busy ? <ActivityIndicator style={{ marginTop: S.l }} color={C.ink} /> : null}
+      {busy ? <Loading size={48} /> : null}
       {err ? <Body color={C.red} style={{ marginTop: S.m }}>{err}</Body> : null}
 
       {origin && !busy ? <OriginCard o={origin} /> : null}

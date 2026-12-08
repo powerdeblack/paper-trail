@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Loading } from '../../components/Loading'
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { Tap as Pressable } from '../../components/ui'
@@ -66,7 +67,7 @@ export default function Sell() {
             <View style={{ marginTop: S.m }}><Button label={t("Conectar carteira")} onPress={() => mw.connect().catch(() => {})} /></View>
           </Card>
         ) : w.loading ? (
-          <ActivityIndicator style={{ marginTop: S.xl }} color={C.ink} />
+          <Loading style={{ marginTop: S.l }} />
         ) : !bal ? (
           <Card style={{ marginTop: S.l }}>
             <Body color={C.ink}>{t('A carteira {w} não tem este token.', { w: short(owner) })}</Body>

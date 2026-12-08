@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { Loading } from '../../components/Loading'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { TokenIcon } from '../../components/TokenIcon'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -20,6 +21,7 @@ import { News } from '../../components/News'
 import { Project } from '../../components/Project'
 import { TokenNote } from '../../components/TokenNote'
 import { Converter } from '../../components/Converter'
+import { isStable, StablePage } from '../../components/StablePage'
 import { Quote } from '../../components/Quote'
 import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
@@ -112,27 +114,25 @@ function TokenMode({ initial }: { initial?: string }) {
       </Pressable>
 
       {rep.loading ? (
-        <View style={{ marginTop: S.xl, alignItems: 'center', gap: S.s }}>
-          <ActivityIndicator color={C.ink} />
-          <Mono size={TS.label}>{t('LENDO AS NEGOCIAÇÕES DO TOKEN…')}</Mono>
-        </View>
+        <Loading style={{ marginTop: S.l }} lines={[t('LENDO AS NEGOCIAÇÕES DO TOKEN…'), t('Seguindo o rastro…'), t('Juntando as pistas…')]} />
       ) : null}
       {rep.error ? <Body color={C.red} style={{ marginTop: S.l }}>{rep.error}</Body> : null}
 
       {f && r ? (
         <>
           {/* 1. O veredito: o quadro do caso no período escolhido. */}
-          <Anchor id="verdict" label={t('Veredito')} />
+          <Anchor id="verdict" label={t('Veredito')} sub={t('Veredito do caso e os sinais que pesam')} />
           <Periods days={days} onPick={setDays} age={r ? ageDaysOf(r) : null} />
           <Summary r={r} days={days} trades={inWindow} spanH={spanH} token={token} onInvestigate={(wallets, title) => router.push({ pathname: '/investigar', params: { token, title, wallets: wallets.join(',') } })} />
+          {r && isStable(r) ? <><Anchor id="stable" label={t('Stablecoin')} sub={t('Paridade, oferta, saída e quem segura')} /><StablePage r={r} token={token} /></> : null}
           {/* 2. A história, com prova. */}
           <View style={{ marginTop: S.l }} />
-          <Anchor id="story" label={t('História')} />
+          <Anchor id="story" label={t('História')} sub={t('A trilha do token contada em capítulos')} />
           <Sheet><Chronicle r={r} token={token} /></Sheet>
           {/* 3. O preço e os números. */}
-          <Anchor id="price" label={t('Preço')} />
+          <Anchor id="price" label={t('Preço')} sub={t('Gráfico, indicadores e simuladores')} />
           <Quote r={r} token={token} />
-          <Anchor id="conv" label={t('Conversor')} />
+          <Anchor id="conv" label={t('Conversor')} sub={t('Token em qualquer moeda e quanto você recebe')} />
           <Converter symbol={r.info?.symbol ?? ''} price={r.market?.price || r.coin?.price || 0} reserveUsd={Math.max(0, ...r.pools.map((p) => p.reserveUsd))} />
           {/* 4. A comunidade fica aberta: é onde cada pessoa ajuda a próxima. */}
           {/* 5. O resto, recolhido. */}
@@ -526,7 +526,7 @@ function Live({ address, followed, onUnfollow }: { address: string; followed: bo
       </Fine>
 
       {!items ? (
-        <ActivityIndicator style={{ marginTop: S.l }} color={C.ink} />
+        <Loading />
       ) : list.length === 0 ? (
         <Body style={{ marginTop: S.m }}>{t('Nenhuma troca desta carteira nos últimos dias. Quando ela negociar, aparece aqui.')}</Body>
       ) : (

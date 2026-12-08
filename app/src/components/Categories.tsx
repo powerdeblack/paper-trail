@@ -2,14 +2,17 @@
  * Categorias do Mercado: jogos, IA, memes, DeFi… Só tokens da Solana, das categorias onchain da CoinGecko
  * (o servidor do Paper Trail filtra a rede e guarda 15 min). Toque num token para abrir o retrato dele.
  */
+import { Loading } from './Loading'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { price, usdShort } from '../lib/analysis'
+import { useSparks } from '../lib/data'
 import { loc, t } from '../lib/i18n'
 import { C, F, S, TS } from '../theme'
 import { Narratives } from './Narratives'
 import { Anchor, useJump } from './Sections'
 import { TokenIcon } from './TokenIcon'
+import { SparkBg } from './SparkBg'
 import { dexName } from './TokenPeriod'
 import { FATO, Mono, SectionHead, Tag, Tap, Fine } from './ui'
 
@@ -75,6 +78,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
   const symCount = new Map<string, number>()
   for (const x of list ?? []) symCount.set(x.symbol.toUpperCase(), (symCount.get(x.symbol.toUpperCase()) ?? 0) + 1)
   const rows = [...(list ?? [])].sort((a, b) => (sort === 'liq' ? b.liq - a.liq : sort === 'up' ? b.ch24 - a.ch24 : b.vol24 - a.vol24))
+  const sparks = useSparks(rows.map((x) => x.token))
 
   return (
     <View style={{ marginBottom: S.l }}>
@@ -85,7 +89,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
         }}
       />
       {middle}
-      <Anchor id="cats" label={t('Categorias')} />
+      <Anchor id="cats" label={t('Categorias')} sub={t('Tokens da Solana por setor: memes, IA, jogos…')} />
       <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`${FATO} COINGECKO`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
         {CATS().map(([id, label]) => (
@@ -110,7 +114,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
           {err ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.red, marginTop: S.s }}>{err}</Text> : null}
           {!err && !list ? (
             <View style={{ paddingVertical: S.l, alignItems: 'center' }}>
-              <ActivityIndicator color={C.ink} />
+              <Loading size={44} />
             </View>
           ) : null}
           {list && !list.length ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute, marginTop: S.s }}>{t('Nenhum token da Solana nesta categoria agora.')}</Text> : null}
@@ -121,6 +125,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
             return (
               <Tap key={x.token} onPress={() => onPick(x.token)} accessibilityRole="button" accessibilityLabel={x.symbol}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
+                <SparkBg data={sparks[x.token]} up={up} />
                 <Text style={{ width: 22, fontFamily: F.serif, fontSize: 15, color: C.mute, textAlign: 'center' }}>{i + 1}</Text>
                 <TokenIcon uri={x.img} label={x.symbol} size={28} />
                 <View style={{ flex: 1 }}>

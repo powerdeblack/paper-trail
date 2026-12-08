@@ -2,6 +2,7 @@
  * Investigar as carteiras por trás de uma pista: o que cada uma fez neste token,
  * como vai a carteira inteira, e para onde seguir (ao vivo, rastro completo, explorador).
  */
+import { Loading } from '../components/Loading'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
@@ -77,7 +78,7 @@ export default function Investigar() {
         <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink, letterSpacing: -0.4, marginTop: 2 }}>{p.title ? String(p.title).slice(0, 120) : t('As carteiras por trás da pista')}</Text>
         <Body style={{ marginTop: S.xs }}>{tp(list.length, '{n} carteira investigada.', '{n} carteiras investigadas.')}</Body>
 
-        {rep.loading ? <ActivityIndicator color={C.ink} style={{ marginTop: S.xl }} /> : null}
+        {rep.loading ? <Loading style={{ marginTop: S.l }} /> : null}
         {rep.error ? <Body color={C.red} style={{ marginTop: S.l }}>{rep.error}</Body> : null}
 
         {done.length ? (
