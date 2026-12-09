@@ -1,81 +1,99 @@
 # Paper Trail
 
+[![Daily check](https://github.com/powerdeblack/paper-trail/actions/workflows/debug.yml/badge.svg)](https://github.com/powerdeblack/paper-trail/actions/workflows/debug.yml)
+
 **A detective's notebook for Solana wallets and tokens, on your phone.**
-Paper Trail shows what a wallet is really worth if you sell, follows the money in and out of a token, and runs a radar that ranks hot on-chain clues every 5 minutes. All market data comes from the CoinGecko API; wallet sign-in and selling go through your phone's wallet (Mobile Wallet Adapter).
 
-Built for the **Long Tail hackathon (CoinGecko API × Superteam)**, Seeker Mobile track.
+Your wallet app shows what your memecoins are "worth". Paper Trail shows what you would actually get if you sold, how much you really made or lost on each token, where the money went after you sold, and a proof image of it you can post. It also opens any Solana token as a case: who created it, who is selling to you, and whether the volume is real. Market data comes from the CoinGecko API; sign-in and selling go through your phone's wallet (Mobile Wallet Adapter).
 
-**[⬇ Download the APK](https://github.com/powerdeblack/paper-trail/releases/latest)** · Android 8+ · arm64 · [Video demo](#demo)
+Built for the **Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile Apps track**. Started from the official Solana Mobile template on 4 Dec 2026; everything in this repo was built during the hackathon.
 
-| Wallet | Case board | Turnover | Radar |
+**[⬇ Download the APK](https://github.com/powerdeblack/paper-trail/releases/latest)** · Android 7+ · Seeker, Android phones and x86_64 emulators · [Video demo](#demo)
+
+| Wallet | Token by token | Proof image | Case board |
 |---|---|---|---|
-| ![Wallet](docs/screenshots/wallet.png) | ![Case board](docs/screenshots/token.png) | ![Turnover](docs/screenshots/turnover.png) | ![Radar](docs/screenshots/radar.png) |
+| ![Wallet](docs/screenshots/wallet.png) | ![Operations](docs/screenshots/operations.png) | ![Proof](docs/screenshots/proof.png) | ![Case board](docs/screenshots/token.png) |
+
+## Try it (judges)
+
+1. Install the APK from [Releases](https://github.com/powerdeblack/paper-trail/releases/latest) (allow installs from your browser). Android may say it could not verify the developer, which it does for any APK installed outside Google Play: tap **Install anyway**.
+2. On an emulator or a phone without a wallet, install Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet) first. On a Seeker the built-in wallet works; so do Phantom and Solflare.
+3. Open Paper Trail and tap **Open your wallet's dossier** (or **Profile → Connect and sign**). The wallet asks once to connect and sign a message. It is Sign In With Solana: no transaction, no fee, no funds move.
+4. No funds needed to look around: the home screen starts with a sample dossier of three real mainnet wallets. Tap a wallet, then **See it token by token** for the money flow and the proof image. The **Market** tab searches any Solana token by name, `$TICKER`, contract address or a pasted pump.fun / Solscan link.
+
+Mainnet. Sign-in costs nothing.
 
 ## What it does
 
-- **Exit value, not screen value.** A wallet full of memecoins can show $10k and be worth $900 if you actually sell. Paper Trail adds up each token only as far as its pool liquidity allows, and marks what is stuck.
-- **The trail.** How much money went into a wallet, how much came back, what was realized, and every operation with dates (buy, sell, what's still held).
-- **X-Ray of a token.** Pool age, liquidity, creator, holders, and pump.fun clues (bonding curve, graduation, creator selling right after graduating, wallets buying in the launch block).
-- **Follow the money.** For any token: price and volume over **3, 7, 16 or 30 days**, who bought and who sold, the **top 10 wallets** and the **token's history** (birth, peak, bottom, rank, holders). For any wallet: follow it and see its trades almost live.
-- **Case board.** Every token opens as a case: numbered evidence (creator took out far more than they put in, launch buyers already gone, a few hands doing most of the selling, turnover that looks recycled, a few wallets holding most of the supply), the points each adds, an attention level, and a "next step" that opens the wallets behind it. It is a guide for investigating, not an accusation.
-- **Each token read on its own numbers.** Turnover is 24 h volume ÷ the token's own value, next to who did it (distinct wallets, trades per wallet, and the average wallet's share of the whole token) and the token's own previous days. A token that traded 100× its value with each wallet moving 5% of it reads as out-of-proportion volume. Buy/sell pressure is measured against pool liquidity and labelled with the hours it actually covers.
-- **Token anatomy.** Who controls the token (can the creator mint more? can anyone freeze your wallet? honeypot flag), how it is split (top 10 / 11–20 / 21–40 / everyone else), how much of the supply already circulates, the supply cap (fixed, uncapped or still mintable) and the issuance pace (circulating supply 30 and 90 days ago from `/coins/{id}/market_chart`: market cap ÷ price), and the GeckoTerminal trust score with its parts. The case board splits the top 10 into pools, vaults/locks, exchanges, the creator and regular wallets, and lists the top sellers by rank. Missing data (unlock schedules, team allocations) is shown as not reported, never guessed. Mint, freeze, honeypot and low circulation feed the case board.
-- **Leverage, read carefully.** For tokens with perpetual futures, open interest on Binance Futures and Hyperliquid (from CoinGecko's derivatives data) is divided by the token's market cap, and the funding rate is read only as a direction (who is paying: longs in euphoria, or shorts at risk of a squeeze). Open interest above 20% of market cap goes on the case board as liquidation-cascade risk. It is framed as a risk gauge for degens, never as a buy or sell signal.
-- **Community.** Signed-in investigators tag tokens (confirmed scam, fake volume, creator vanished, real community, active project) and wallets (creator who dumps, scammer, volume bot, early flipper, whale) from a fixed list: no free text, one wallet one vote, only counts are public, erased with the profile. Tokens get a community score (0–100, positive vs negative tags, shown from 3 votes) and show how many investigators are watching (starred), and every signed-in wallet gets an investigator number.
-- **Share on X.** The case board becomes a post that fits 280 characters, credits @coingecko_api and links to the token on GeckoTerminal.
-- **Wallet trail without double counting.** Bought, sold and what the wallet still holds are shown apart: a swap is one sale and one buy of the same money, never summed.
-- **Investigate wallets.** Open the wallets behind any clue: what each bought and sold in the token, its behavior pattern (sniper, in-and-out, holder, nonstop trader), the whole wallet's PnL, and its account type (ordinary wallet, liquidity pool, launch curve, staking, lock, multisig, exchange) read from its owner program on Solana.
-- **Investigation notebook.** Tag any wallet with your own name and note, and star tokens to keep the case; both sync with your profile.
-- **Radar.** A scheduled worker reads Solana's newest and trending pools on CoinGecko every 5 minutes, compares each pool with its previous read, and ranks hot clues: liquidity flowing in or being pulled, a brand-new pool already moving money, sellers lining up in a drop, a spike with many buyers, volume far beyond the pool's size.
-- **Sell in parts.** Sell a stuck token in smaller pieces through Jupiter, each piece signed in your wallet.
-- **Your wallet is your account.** Sign in with Solana (one wallet screen: connect + sign). Your profile (name, photo, dossier of wallets, followed wallets, language) syncs to any phone where you sign in with the same wallet. English, Portuguese and Spanish.
+- **Exit value, not screen value.** A wallet full of memecoins can show $10k and be worth $900 if you actually sell. Paper Trail counts each token only as far as its pool liquidity allows, and says what is stuck.
+- **Did I make or lose money?** One big number per wallet and per token: what went in, what came out, what is still held.
+- **Where the money went.** Token by token: when you bought, when you sold, what you swapped into next and what happened to it after, each step linked to its transaction on Solscan.
+- **Proof image.** One tap turns a token's result into a 4:5 image for X or WhatsApp (plus a text version that links the transaction on Solscan), credited to CoinGecko data.
+- **A token is a case.** Numbered evidence with points and an attention level: the creator took out more than they put in, launch buyers already gone, a few hands doing most of the selling, volume far beyond the token's size, mint or freeze still on. It guides an investigation; it never accuses.
+- **Follow the money.** Who bought and who sold over 3, 7, 16 or 30 days, the top holders, the launch block (pump.fun), and any wallet followed almost live.
+- **Stablecoins read as dollars.** Distance from $1 now and over 90 days, issued vs. redeemed, who can freeze, and how it compares with the other Solana stablecoins.
+- **Scam guards.** A token named "USDC" that is not the real USDC is shown with its address and flagged in search; a token address pasted where a wallet goes is caught.
+- **Radar.** A scheduled worker reads Solana's newest and trending pools every 5 minutes and ranks hot clues: liquidity in or out, new pools already moving money, sellers lining up, spikes, recycled volume. Copycat tokens that share a name are told apart by address.
 
-Every number on screen is marked: **✓ CoinGecko data** or **≈ calculated by Paper Trail**.
+<details>
+<summary>Everything else</summary>
+
+- **Token anatomy.** Mint and freeze authority, honeypot flag, holder split (top 10 / 11–20 / 21–40 / rest), circulating share, supply cap and issuance pace (supply 30 and 90 days ago), GeckoTerminal trust score. Missing data is shown as not reported, never guessed.
+- **Leverage, read carefully.** Open interest on Binance Futures and Hyperliquid ÷ market cap, and the funding rate read only as a direction. A risk gauge, never a signal.
+- **Account types.** Each wallet's owner program tells a person apart from a pool, a pump.fun curve, a stake account, a lock or a multisig.
+- **Wallet book.** A per-wallet history kept on the phone that grows on every visit, including swaps into fake tokens.
+- **Creator watch.** Starred tokens are checked for creator moves every time you open the app.
+- **Community.** Signed-in investigators tag tokens and wallets from a fixed list (no free text, one wallet one vote, only counts are public). Seeker Genesis Token holders get a badge and more weight.
+- **Price chart.** Candles from 1 minute to 1 day, price or market cap, EMA, VWAP, Bollinger, Ichimoku, Fibonacci, RSI, MACD, and long/short and LP simulators.
+- **Sell in parts.** Sell a stuck token in pieces through Jupiter, each piece signed in your wallet.
+- **Converter and news.** Any token to BRL, USD, EUR and more; CoinGecko news.
+- **Your wallet is your account.** Profile (name, photo, dossier, followed wallets, notes, language) syncs to any phone where you sign in with the same wallet. English, Portuguese and Spanish.
+
+</details>
+
+Each section's footnote says which numbers are **CoinGecko data** and which are **calculated by Paper Trail**.
 
 ## How CoinGecko API is used
 
-The app never holds the API key. It calls a small Cloudflare Worker (`proxy/`) that keeps the key as a secret, allows only the exact endpoints below, validates every parameter, rate-limits per IP and globally, and caches at the edge.
+The app never holds the API key. It calls a small Cloudflare Worker (`proxy/`) that keeps the key as a secret, forwards only the endpoints below with validated parameters, rate-limits per IP and globally, and caches at the edge.
 
 | Feature | CoinGecko endpoint |
 |---|---|
-| Wallet balances and value | `/onchain/wallets/{wallet}/balances?networks=solana` |
-| Realized / unrealized PnL per token, the trail and operations | `/onchain/wallets/{wallet}/pnl?networks=solana\|ronin` |
-| Wallet trades (live follow, operations) | `/onchain/networks/{network}/wallets/{wallet}/trades` |
-| Token symbols in feeds | `/onchain/networks/{network}/tokens/multi/{addresses}` |
-| Token X-Ray: creator, launchpad (pump.fun) details, holders count | `/onchain/networks/solana/tokens/{token}/info` |
-| Top 10 wallets of a token | `/onchain/networks/solana/tokens/{token}/top_holders` |
+| Wallet value, exit value | `/onchain/wallets/{wallet}/balances` |
+| Made or lost per token, the trail | `/onchain/wallets/{wallet}/pnl` |
+| Where the money went, live follow | `/onchain/networks/solana/wallets/{wallet}/trades` |
+| Token symbols in feeds, turnover | `/onchain/networks/solana/tokens/multi/{addresses}` |
+| Creator, launchpad (pump.fun), holder count | `/onchain/networks/solana/tokens/{token}/info` |
+| Top holders | `/onchain/networks/solana/tokens/{token}/top_holders` |
 | Pools, liquidity, pool age | `/onchain/networks/solana/tokens/{token}/pools` |
-| Who bought / who sold, launch block | `/onchain/networks/solana/tokens/{token}/trades`, `/onchain/networks/{network}/pools/{pool}/trades` |
-| 3 / 7 / 16 / 30-day price and volume (15-minute or hourly candles for brand-new pools) | `/onchain/networks/solana/pools/{pool}/ohlcv/day\|hour\|minute` |
-| Turnover vs. market cap, traders in 24 h | `/onchain/networks/solana/tokens/multi/{token}` + pool `transactions.h24` |
-| Token history (peak, bottom, rank, categories) | `/coins/{id}` |
-| Supply 30 / 90 days ago (issuance pace) | `/coins/{id}/market_chart` |
-| Leverage: open interest and funding per venue | `/derivatives/exchanges/{binance_futures\|hyperliquid}?include_tickers=unexpired` |
-| Search (and BTC/ETH price with their Solana versions) | `/search`, `/simple/price` |
-| Radar | `/onchain/networks/solana/new_pools`, `/onchain/networks/solana/trending_pools`, `/onchain/networks/solana/pools?sort=h24_volume_usd_desc` |
+| Who bought / who sold, launch block | `/onchain/networks/solana/tokens/{token}/trades`, `/onchain/networks/solana/pools/{pool}/trades` |
+| Price chart, 1 minute to 1 day | `/onchain/networks/solana/pools/{pool}/ohlcv/{minute\|hour\|day}?token={token}` |
+| Token history, rank, 24 h range | `/coins/{id}` |
+| Issuance pace, stablecoin peg over 90 days | `/coins/{id}/market_chart` |
+| Solana stablecoins side by side | `/coins/markets` |
+| Leverage (open interest, funding) | `/derivatives`, `/derivatives/exchanges/{binance_futures\|hyperliquid}` |
+| Search, prices of coins from other networks | `/search`, `/simple/price` |
+| News | `/news` |
+| Radar | `/onchain/networks/solana/new_pools`, `/onchain/networks/solana/trending_pools`, `/onchain/networks/solana/pools` |
 
-Data is attributed on every screen ("Data provided by CoinGecko", linking to coingecko.com). Labels, patterns, heat scores, exit value and stuck value are Paper Trail's own calculations and are marked as such.
+CoinGecko is attributed on every screen and in every shared image ("Data provided by CoinGecko", linking to coingecko.com). Labels, evidence points, exit value and results are Paper Trail's own calculations and are marked as such.
 
-## How Solana is used
+## How Solana Mobile is used
 
-- **Mobile Wallet Adapter.** Sign In With Solana (`authorize` with `sign_in_payload`): the wallet connects and signs in one screen. The Worker issues a single-use nonce, checks the domain, the nonce and its age, verifies the Ed25519 signature against the wallet address, and only then opens a session. Nothing is a transaction; it costs nothing.
-- **Transactions.** "Sell in parts" builds a Jupiter swap for the exact token and amount, checks the quote (token, amount, output SOL, slippage ≤ 3%) and that the fee payer is the connected wallet, then the wallet signs and sends it (`signAndSendTransactions`).
-- **On-chain data.** Solana wallets, tokens, pools, trades and holders through CoinGecko's on-chain API; pump.fun bonding-curve and PumpSwap data for launch clues.
-- **Account types.** The owner program of each address (`getMultipleAccounts` on a public Solana RPC) tells a person's wallet apart from a Raydium/Orca/Meteora/PumpSwap pool, a pump.fun curve, a stake account, a Streamflow or Jupiter lock, or a Squads multisig.
-- **Seeker Genesis Token.** After signing in, the app checks the signed-in wallet for a Seeker Genesis Token with Solana Mobile's `@solana-mobile/skr-genesis-token` (on-chain group membership, read from the phone on a public RPC) and shows a "Seeker investigator" badge with the token's number on the profile.
-- **Seeker.** Built from the Solana Mobile template (`npx solana-mobile@latest create`), Expo + React Native + `@solana/kit` + `@wallet-ui/react-native-kit`.
+- **Mobile Wallet Adapter: connect and sign.** Sign In With Solana (`authorize` with `sign_in_payload`): the wallet connects and signs in one screen. The Worker issues a single-use nonce, checks the domain, the nonce and its age, verifies the Ed25519 signature against the address, and only then opens a session. The session stays in the Android Keystore, so the app opens signed in; signing out also drops the wallet's stored authorization.
+- **Transactions.** "Sell in parts" builds a Jupiter swap for the exact token and amount, checks the quote (token, amount, output SOL, slippage ≤ 3%) and that the fee payer is the connected wallet, then the wallet signs and sends it (`signAndSendTransaction`).
+- **Seeker Genesis Token.** After sign-in, the app checks the wallet for a Seeker Genesis Token with Solana Mobile's `@solana-mobile/skr-genesis-token` (on-chain group membership, read from the phone) and shows a "Seeker investigator" badge with its number. The server checks it again before giving that wallet's community tags more weight.
+- **On-chain data.** Wallets, tokens, pools, trades and holders through CoinGecko's on-chain API; account owner programs and first entries read from a Solana RPC; every step links to its transaction.
+- **Phone-native.** The Android share sheet sends proof images straight to X or WhatsApp, charts save to the gallery, and the session token lives in the Android Keystore.
+- **Template.** Scaffolded with `npx solana-mobile@latest create` (Expo + React Native + `@solana/kit` + `@wallet-ui/react-native-kit`).
 
-## Install
-
-**Judges / users:** download the APK from [Releases](https://github.com/powerdeblack/paper-trail/releases/latest), allow installs from your browser, open it, and tap **Profile → Connect and sign** (Phantom, Solflare or the Seeker wallet). Mainnet; signing in costs nothing.
-
-**Build it yourself**
+## Build it yourself
 
 ```bash
 # 1. Proxy (Cloudflare Worker): holds the CoinGecko key
 cd proxy
 npm install
-cp .dev.vars.example .dev.vars              # put your COINGECKO_API_KEY here for local dev
+cp .dev.vars.example .dev.vars              # your COINGECKO_API_KEY for local dev
 npx wrangler kv namespace create PROFILES   # put the id in wrangler.toml
 npx wrangler secret put COINGECKO_API_KEY
 openssl rand -base64 48 | npx wrangler secret put SESSION_KEY
@@ -90,13 +108,23 @@ npx expo run:android                        # or: bash ../scripts/build-apk.sh f
 
 Environment files: [`env.example`](env.example) (overview), [`app/.env.example`](app/.env.example), [`proxy/.dev.vars.example`](proxy/.dev.vars.example). No secret is committed.
 
+## Quality checks
+
+[`scripts/debug/run.sh`](scripts/debug/run.sh) runs on every push and every day ([workflow](.github/workflows/debug.yml)): type check, React hooks rules, every string translated, the live proxy routes, and a web build of the screens that opens 11 routes in English, Portuguese and Spanish and fails on any error, `undefined`/`NaN` or empty screen.
+
 ## Project layout
 
 ```
-app/         Android app (Expo, React Native, Solana Kit, Mobile Wallet Adapter)
-proxy/       Cloudflare Worker: CoinGecko proxy, wallet sign-in, profiles, radar
-scripts/     APK build and translation tools
-SECURITY.md  threat model and controls
+app/            Android app (Expo, React Native, Solana Kit, Mobile Wallet Adapter)
+  src/app/        screens (expo-router)
+  src/components/ UI pieces
+  src/lib/        data layer, analysis, wallet, translations
+proxy/          Cloudflare Worker: CoinGecko proxy, wallet sign-in, profiles, radar
+scripts/        APK build, translation tools, daily checks
+sim/            usage simulation against the live proxy
+docs/           screenshots
+SECURITY.md     threat model and controls
+LICENSE         all rights reserved
 ```
 
 ## Security
@@ -109,4 +137,6 @@ Video (≤ 3 min): _link coming soon_
 
 ---
 
-Data provided by [CoinGecko](https://www.coingecko.com). Not investment advice.
+## License
+
+All rights reserved: the code is public to read and review, not to reuse (see [LICENSE](LICENSE)). The app is free to install and use. Data provided by [CoinGecko](https://www.coingecko.com). Not investment advice.

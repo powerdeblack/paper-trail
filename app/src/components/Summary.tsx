@@ -206,7 +206,11 @@ export function Summary({ r, days, trades, spanH, token, onInvestigate }: { r: T
   // Pressão do período, pelas velas: quanto do volume foi em velas de queda. Cobre o período todo,
   // mesmo quando as negociações individuais só alcançam as últimas horas.
   const pr = pressureOf(r, days)
-  if (pr && pr.down >= 0.62 && !kind)
+  // Com menos de US$ 1 mil negociado no período, a proporção das velas não diz nada: o fato é que quase ninguém negocia.
+  const thin = pr != null && pr.downVol + pr.upVol < 1000
+  if (pr && thin && !kind)
+    ev.push({ id: 'thin', pts: 1, color: C.gold, title: t('Quase ninguém negocia: {v} em {d} dias', { v: usdShort(pr.downVol + pr.upVol), d: days }), fact: t('Com tão pouco negócio, qualquer venda mexe no preço, e a leitura das velas não diz muito.') })
+  else if (pr && pr.down >= 0.62 && !kind)
     ev.push({ id: 'pressure', pts: tier(pr.down, 0.62, 0.72, 0.85), color: C.red, title: (ageDaysOf(r) ?? 99) < days ? t('{p} do volume da vida do token foi em queda', { p: pct(pr.down, 0) }) : t('{p} do volume dos {d} dias foi em queda', { p: pct(pr.down, 0), d: days }), fact: t('Velas {u} da maior pool: {a} na queda contra {b} na alta.', { u: pr.hourly ? t('de 1 hora') : t('diárias'), a: usdShort(pr.downVol), b: usdShort(pr.upVol) }) })
 
   const score = ev.reduce((s, x) => s + x.pts, 0)
@@ -354,18 +358,20 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
   const sell = trades.filter((x) => x[2] === 'sell').reduce((s, x) => s + x[3], 0)
   const bs = buy + sell
   const pr = pressureOf(r, days)
+  // Stablecoin: a faixa das velas da pool é ruído (1,00 × 1,01), não movimento.
+  const stable = kindOf(r) === 'stable'
   const cells = [
     ch != null ? { k: t('PREÇO'), v: `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), Math.abs(ch) < 0.1 ? 1 : 0)}`, c: ch >= 0 ? C.green : C.red } : null,
     vol ? { k: t('VOLUME NA MAIOR POOL'), v: usdShort(vol), c: C.ink } : null,
-    hi && lo ? { k: t('MÁX ÷ MÍN'), v: times(hi / lo), c: hi / lo >= 2 ? C.red : C.ink } : null,
+    hi && lo && !stable ? { k: t('DA MÍNIMA À MÁXIMA'), v: times(hi / lo), c: hi / lo >= 2 ? C.red : C.ink } : null,
   ].filter(Boolean) as { k: string; v: string; c: string }[]
   if (!cells.length && !bs) return null
   return (
     <View style={{ marginTop: S.m, paddingTop: S.s, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' }}>
       <Mono size={10} color={C.ink} bold>{age != null && age < days ? t('A VIDA INTEIRA DO TOKEN ({n})', { n: age < 1 ? t('{n} h', { n: Math.max(1, Math.round(age * 24)) }) : t('{n} dias', { n: age.toLocaleString(loc(), { maximumFractionDigits: 1 }) }) }) : t('NOS ÚLTIMOS {d} DIAS', { d: days })}</Mono>
-      <View style={{ flexDirection: 'row', marginTop: 4 }}>
+      <View style={{ flexDirection: 'row', marginTop: 4, gap: S.s }}>
         {cells.map((x) => (
-          <View key={x.k} style={{ flex: 1 }}>
+          <View key={x.k} style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontFamily: F.monoBold, fontSize: 15, color: x.c }}>{x.v}</Text>
             <Mono size={9.5}>{x.k}</Mono>
           </View>
@@ -395,14 +401,14 @@ function PeriodStrip({ r, days, trades, spanH }: { r: TokenReport; days: number;
 }
 
 /** De onde vem o risco: cada evidência soma pontos num eixo; os eixos mais fortes escrevem o título do quadro. */
-const AXES = ['dev', 'launch', 'conc', 'flow', 'market', 'contract'] as const
+const AXES = ['dev', 'launch', 'conc', 'flow', 'market', 'thin', 'contract'] as const
 type Axis = (typeof AXES)[number]
 const AXIS_OF: Record<string, Axis> = {
   devgrad: 'dev', devexit: 'dev', devsold: 'dev', devhold: 'dev',
   block0: 'launch', exit: 'launch',
   top10: 'conc', supply: 'conc',
   fewsell: 'flow', outflow: 'flow', pressure: 'flow',
-  turnover: 'market', lev: 'market', price: 'market', peg: 'market', pegwobble: 'market',
+  turnover: 'market', thin: 'thin', lev: 'market', price: 'market', peg: 'market', pegwobble: 'market',
   honeypot: 'contract', mint: 'contract', freeze: 'contract', issue: 'contract', nocap: 'contract', kind: 'contract',
 }
 /** O que o eixo quer dizer, numa frase curta, para o título do quadro. */
@@ -412,6 +418,7 @@ const AXIS_SAYS = (): Record<Axis, string> => ({
   conc: t('poucas carteiras mandam no token'),
   flow: t('a pressão maior é de venda'),
   market: t('o mercado está distorcido'),
+  thin: t('quase ninguém negocia este token'),
   contract: t('o contrato dá poder demais ao criador'),
 })
 

@@ -31,8 +31,11 @@ export function flowOf(trades: Trade[], liquidity: number) {
   const sellers = all.filter((x) => x.sell > 0).length
   const net = buys - sells
   const netPct = liquidity ? Math.abs(net) / liquidity : 0
-  const topSell = [...all].sort((a, b) => b.sell - a.sell).filter((x) => x.sell > 0).slice(0, 5)
-  const conc = sells ? topSell.reduce((s, x) => s + x.sell, 0) / sells : 0
+  // Concentração pelo saldo (vendeu − comprou), a mesma régua da lista "mais venderam": robô que compra e vende muito não conta como quem sai.
+  const outs = all.filter((x) => x.net < 0).sort((a, b) => a.net - b.net)
+  const outTotal = outs.reduce((s, x) => s - x.net, 0)
+  const topSell = outs.slice(0, 5)
+  const conc = outTotal ? topSell.reduce((s, x) => s - x.net, 0) / outTotal : 0
   const netSellers = all.filter((x) => x.net < 0).sort((a, b) => a.net - b.net).slice(0, 3)
   const netBuyers = all.filter((x) => x.net > 0).sort((a, b) => b.net - a.net).slice(0, 3)
   const pct = (x: number) => (x * 100).toLocaleString(loc(), { maximumFractionDigits: x < 0.1 ? 1 : 0 })
@@ -82,7 +85,7 @@ export function FlowReading({ trades, liquidity, scope, spanH, onInvestigate }: 
         <View style={{ marginTop: S.s, borderLeftWidth: 3, borderLeftColor: concentrated ? C.red : C.line, paddingLeft: S.s }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 14, color: concentrated ? C.red : C.ink }}>{concentrated ? t('Venda concentrada') : t('Venda espalhada')}</Text>
           <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.body, marginTop: 2 }}>
-            {t('As {n} carteiras que mais venderam fizeram {p}% das vendas.', { n: topSell.length, p: pct(conc) })}{' '}
+            {t('Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.', { n: topSell.length, p: pct(conc) })}{' '}
             {concentrated ? t('Poucas mãos estão saindo: vale ver quem são.') : t('É muita gente vendendo um pouco, não uma baleia saindo.')}
           </Text>
           {concentrated ? <Link label={t('Investigar quem mais vendeu')} onPress={() => onInvestigate(topSell.map((x) => x.address), t('Quem mais vendeu'))} style={{ marginTop: 4 }} /> : null}

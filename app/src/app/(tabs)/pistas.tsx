@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Sankey } from '../../components/Sankey'
-import { TokenSearch } from '../../components/TokenSearch'
+import { isAddress, pasted, TokenSearch } from '../../components/TokenSearch'
 import { Sheet, Body, Card, FATO, Foot, Mono, Note, SectionHead, Tag, Tap as Pressable, Fine } from '../../components/ui'
 import { MyLabel, NoteLink, NoteText } from '../../components/WalletTags'
 import { Star } from '../../components/Star'
@@ -24,9 +24,9 @@ import { TokenNote } from '../../components/TokenNote'
 import { Converter } from '../../components/Converter'
 import { isStable, StablePage } from '../../components/StablePage'
 import { Quote } from '../../components/Quote'
-import { block0, devMoves, devSellAfterGraduation, flow, qty, short, usd, usdShort, when } from '../../lib/analysis'
+import { block0, devMoves, devSellAfterGraduation, flow, qty, short, tick, usd, usdShort, when } from '../../lib/analysis'
 import { Holders, PeriodCard, Periods, Story } from '../../components/TokenPeriod'
-import { FEATURED_TOKEN, NETWORK_NAME, loadToken, loadWalletInToken, networkOf, symbolOf, tradeWindow, useAsync, walletFeed, type FeedItem, type WalletInToken } from '../../lib/data'
+import { FEATURED_TOKEN, NETWORK_NAME, cg, loadToken, loadWalletInToken, networkOf, symbolOf, tradeWindow, useAsync, walletFeed, type FeedItem, type WalletInToken } from '../../lib/data'
 import { loc, t, tp } from '../../lib/i18n'
 import { safeOpen, txUrl } from '../../lib/links'
 import { useProfile } from '../../lib/profile'
@@ -34,7 +34,7 @@ import type { TokenReport } from '../../lib/types'
 import { C, F, S, TS } from '../../theme'
 import { dexName } from '../../components/TokenPeriod'
 
-const isWallet = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v) || /^0x[0-9a-fA-F]{40}$/.test(v)
+const isWallet = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)
 const B0 = '#B5651D'
 
 export default function Pistas() {
@@ -119,6 +119,11 @@ function TokenMode({ initial }: { initial?: string }) {
         <Loading style={{ marginTop: S.l }} lines={[t('LENDO AS NEGOCIAÇÕES DO TOKEN…'), t('Seguindo o rastro…'), t('Juntando as pistas…')]} />
       ) : null}
       {rep.error ? <Body color={C.red} style={{ marginTop: S.l }}>{rep.error}</Body> : null}
+      {rep.error && isAddress(token) ? (
+        <Pressable onPress={() => router.push({ pathname: '/pistas', params: { wallet: token } })} accessibilityRole="button" style={{ paddingVertical: S.s }}>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline' }}>{t('É uma carteira? Seguir {a} ›', { a: short(token) })}</Text>
+        </Pressable>
+      ) : null}
 
       {f && r ? (
         <>
@@ -303,12 +308,12 @@ function WalletLookup({ token, report, dev, b0 }: { token: string; report: Token
         <TextInput
           value={q}
           onChangeText={(v) => {
-            setQ(v.slice(0, 64))
+            setQ(pasted(v).slice(0, 64))
             setRes(null)
           }}
           autoCapitalize="none"
           autoCorrect={false}
-          maxLength={64}
+          maxLength={200}
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
           onSubmitEditing={go}
@@ -396,10 +401,17 @@ function WalletMode({ initial }: { initial?: string }) {
     if (initial) setSel(initial)
   }, [initial])
 
-  const add = () => {
+  const [isToken, setIsToken] = useState<{ a: string; s: string } | null>(null)
+  const router = useRouter()
+  const add = async () => {
     const a = q.trim()
-    if (!isWallet(a)) return setErr(t('Endereço inválido.'))
+    setIsToken(null)
+    if (!isWallet(a)) return setErr(t('Endereço inválido. Cole um endereço de carteira da Solana.'))
     setErr('')
+    // Quem cola o endereço de um token aqui quer, na verdade, o token: avisa em vez de seguir uma "carteira" vazia.
+    const tok = await cg<any>(`/onchain/networks/solana/tokens/${a}/info`).catch(() => null)
+    const sym = tok?.data?.attributes?.symbol
+    if (sym) return setIsToken({ a, s: String(sym) })
     follow(a)
     setSel(a)
     setQ('')
@@ -412,12 +424,12 @@ function WalletMode({ initial }: { initial?: string }) {
         <TextInput
           value={q}
           onChangeText={(v) => {
-            setQ(v.slice(0, 64))
+            setQ(pasted(v).slice(0, 64))
             setErr('')
           }}
           autoCapitalize="none"
           autoCorrect={false}
-          maxLength={64}
+          maxLength={200}
           placeholder={t('Endereço da carteira')}
           placeholderTextColor={C.mute}
           onSubmitEditing={add}
@@ -428,6 +440,12 @@ function WalletMode({ initial }: { initial?: string }) {
         </Pressable>
       </View>
       {err ? <Body color={C.red} style={{ marginTop: S.xs }}>{err}</Body> : null}
+      {isToken ? (
+        <Pressable onPress={() => router.push({ pathname: '/pistas', params: { token: isToken.a } })} accessibilityRole="button" style={{ paddingVertical: S.s }}>
+          <Body color={C.red}>{t('Este endereço é do token {s}, não de uma carteira.', { s: tick(isToken.s) })}</Body>
+          <Text style={{ fontFamily: F.sansSemi, fontSize: 13.5, color: C.ink, textDecorationLine: 'underline', marginTop: 2 }}>{t('Abrir o token ›')}</Text>
+        </Pressable>
+      ) : null}
 
       {profile.follows.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: S.m, marginHorizontal: -(S.xl - 4) }} contentContainerStyle={{ paddingHorizontal: S.xl - 4, gap: S.s }}>

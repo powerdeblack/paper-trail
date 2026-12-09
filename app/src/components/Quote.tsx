@@ -6,10 +6,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import Svg, { G as SvgG, Line, Path, Rect, Circle, Polygon } from 'react-native-svg'
-import { amountShort, pct, price, short, usdShort } from '../lib/analysis'
+import { amountShort, pct, price, short, tick, usdShort } from '../lib/analysis'
 import { cg, holderSells, type HolderSell } from '../lib/data'
 import { bollinger, ema, fibonacci, ichimoku, levels, macd, pivots, regression, rsi, vwap } from '../lib/scalp'
 import { loadKinds } from '../lib/kinds'
+import { kindOf } from './Anatomy'
 import { loc, t } from '../lib/i18n'
 import type { Candle, TokenReport } from '../lib/types'
 import { C, F, S, TS } from '../theme'
@@ -81,7 +82,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const [range, setRange] = useState<Range | null>(null)
   const cur = range && ranges.includes(range) ? range : ranges.includes('1h') ? '1h' : ranges[0]
   // Velas do tempo escolhido, buscadas quando ele é escolhido; as de minuto se renovam a cada 30 s, as outras a cada 5 min.
-  const [got, setGot] = useState<Partial<Record<Range, Candle[]>>>(() => (pool ? Object.fromEntries(TFS.filter((k) => SERIES[pool + k]).map((k) => [k, SERIES[pool + k]])) : {}))
+  const [got, setGot] = useState<Partial<Record<Range, Candle[]>>>(() => (pool ? Object.fromEntries(TFS.filter((k) => SERIES[pool + token + k]).map((k) => [k, SERIES[pool + token + k]])) : {}))
   const [loading, setLoading] = useState(false)
   const [ov, setOv] = useState<Overlay[]>([])
   useEffect(() => {
@@ -89,11 +90,11 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
     let alive = true
     const [unit, agg, lim] = TF[cur]
     const get = () => {
-      if (!SERIES[pool + cur]) setLoading(true)
-      cg<any>(`/onchain/networks/solana/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=${lim}&currency=usd`)
+      if (!SERIES[pool + token + cur]) setLoading(true)
+      cg<any>(`/onchain/networks/solana/pools/${pool}/ohlcv/${unit}?aggregate=${agg}&limit=${lim}&currency=usd&token=${token}`)
         .then((x) => {
           const c: Candle[] = (x?.data?.attributes?.ohlcv_list ?? []).map((v: number[]) => [v[0], v[1], v[2], v[3], v[4], v[5]] as Candle).sort((a: Candle, b: Candle) => a[0] - b[0])
-          if (c.length) SERIES[pool + cur] = c
+          if (c.length) SERIES[pool + token + cur] = c
           if (alive && c.length) setGot((m) => ({ ...m, [cur]: c }))
         })
         .catch(() => {})
@@ -133,12 +134,14 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const [L, setL] = useState(5)
   const m = r.market
   const co = r.coin
+  // Gestos: guardado antes do retorno abaixo, para a ordem dos hooks nunca mudar.
+  const g = useRef({ mode: '', x0: 0, d0: 0, span0: 0, pan0: 0, t0: 0, moved: false, lx: 0 }).current
   if (!m?.price) return null
   const supply = co?.circ || m.supply || 0
   const k = mode === 'mcap' && supply > 0 ? supply : 1
   const raw = cur ? seriesOf(r, cur, got) : []
   const all: Candle[] = k === 1 ? raw : raw.map((x) => [x[0], x[1] * k, x[2] * k, x[3] * k, x[4] * k, x[5]] as Candle)
-  const fmtV = (v: number) => (k === 1 ? price(v) : usdShort(v))
+  const fmtV = (v: number) => (k !== 1 ? usdShort(v) : stable ? 'US$ ' + v.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : price(v))
   const axisV = (v: number) => (k === 1 ? axis(v) : usdShort(v).replace(/^US\$\s?|^\$/, ''))
   const vis = Math.max(Math.min(10, all.length), Math.min(span, all.length))
   const panC = Math.max(0, Math.min(pan, all.length - vis))
@@ -146,12 +149,14 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const start = Math.max(0, end - vis)
   const line = all.slice(start, end)
   const cut = <T,>(a: T[]) => a.slice(start, end)
-  const now = m.price
+  // Stablecoin: o preço e a faixa de 24 h vêm da CoinGecko (média do mercado); uma pool sozinha oscila mais e confunde.
+  const stable = kindOf(r) === 'stable' && !!r.coin?.price
+  const now = stable ? r.coin!.price! : m.price
 
   // Faixa de 24 h: mínima e máxima das velas do último dia.
   const day = (r.hourly ?? []).filter((x) => x[0] >= Date.now() / 1000 - 86400)
-  const lo24 = day.length ? Math.min(...day.map((x) => x[3]), now) : null
-  const hi24 = day.length ? Math.max(...day.map((x) => x[2]), now) : null
+  const lo24 = stable && r.coin?.low24 ? Math.min(r.coin.low24, now) : day.length ? Math.min(...day.map((x) => x[3]), now) : null
+  const hi24 = stable && r.coin?.high24 ? Math.max(r.coin.high24, now) : day.length ? Math.max(...day.map((x) => x[2]), now) : null
   const ch24 = day.length && day[0][1] ? now / day[0][1] - 1 : null
 
   const H = full ? Math.max(120, hFull - 190) : 230
@@ -202,7 +207,8 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const first = line[0]?.[1] ?? 0
   const sel = pick != null && line[pick] ? line[pick] : null
   const shown = sel ? sel[4] : now * k
-  const chg = first ? (sel ? sel[4] : line[line.length - 1]?.[4] ?? now) / first - 1 : null
+  // Stablecoin: a variação das velas de uma pool é ruído; a distância do dólar fica na página da stablecoin.
+  const chg = first && !stable ? (sel ? sel[4] : line[line.length - 1]?.[4] ?? now) / first - 1 : null
   const col = (chg ?? 0) >= 0 ? C.green : C.red
   const wide0 = line.length > 1 && line[line.length - 1][0] - line[0][0] > 86400
   const when = (sec: number) =>
@@ -210,7 +216,6 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   const idxAt = (x: number) => Math.max(0, Math.min(line.length - 1, Math.round((Math.min(x, pw) / Math.max(1, pw)) * (line.length - 1))))
   const labelOf = TF_LABEL
   // Gestos: um dedo arrasta no tempo, dois dedos fazem pinça (aproximar e afastar), um toque parado lê a vela.
-  const g = useRef({ mode: '', x0: 0, d0: 0, span0: 0, pan0: 0, t0: 0, moved: false, lx: 0 }).current
   const dist = (ts: any[]) => Math.hypot(ts[0].pageX - ts[1].pageX, ts[0].pageY - ts[1].pageY)
   const zoomTo = (n: number) => { setSpan(Math.max(10, Math.min(all.length || 10, Math.round(n)))); setPick(null); setInk([]) }
   const gStart = (e: any) => {
@@ -249,7 +254,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
     ...(mcap ? [{ k: t('Valor de mercado'), v: usdShort(mcap) }] : []),
     { k: t('Volume 24 h nas pools da Solana'), v: usdShort(m.vol24) },
     ...((r.pools ?? []).length ? [{ k: t('Liquidez nas pools'), v: usdShort((r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)) }] : []),
-    ...(co?.ath ? [{ k: t('Recorde de preço'), v: price(co.ath) + (co.athChange != null ? ` · ${co.athChange >= 0 ? '+' : '−'}${pct(Math.abs(co.athChange) / 100, 0)}` : ''), hot: (co.athChange ?? 0) <= -80 }] : []),
+    ...(co?.ath && !stable ? [{ k: t('Recorde de preço'), v: price(co.ath) + (co.athChange != null ? ` · ${co.athChange >= 0 ? '+' : '−'}${pct(Math.abs(co.athChange) / 100, 0)}` : ''), hot: (co.athChange ?? 0) <= -80 }] : []),
   ]
   const wide = screen >= 720
 
@@ -466,9 +471,9 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
             <View style={{ height: 6, width: `${Math.round(((now - lo24) / (hi24 - lo24)) * 100)}%`, backgroundColor: ch24 != null && ch24 < 0 ? C.red : C.green }} />
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
-            <Mono size={10} color={C.ink} bold>{price(lo24)}</Mono>
+            <Mono size={10} color={C.ink} bold>{stable ? 'US$ ' + lo24.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : price(lo24)}</Mono>
             <Mono size={10}>{t('FAIXA DE 24 H')}</Mono>
-            <Mono size={10} color={C.ink} bold>{price(hi24)}</Mono>
+            <Mono size={10} color={C.ink} bold>{stable ? 'US$ ' + hi24.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : price(hi24)}</Mono>
           </View>
         </View>
       ) : null}
@@ -501,7 +506,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       {overlayChips(false)}
       {line.length > 2 ? (
         <View style={{ marginTop: 6, gap: 2 }}>
-          {rs != null ? (
+          {rs != null && !stable ? (
             <Mono size={10.5} bold color={rs >= 70 ? C.red : rs <= 30 ? C.green : C.ink}>
               RSI 14: {rs.toFixed(0)} · {rs >= 70 ? t('sobrecomprado: subiu rápido demais') : rs <= 30 ? t('sobrevendido: caiu rápido demais') : t('neutro')}
             </Mono>
@@ -516,7 +521,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
               {t('Pivôs')}: P {fmtV(pv.P)} · <Text style={{ color: C.red }}>R1 {fmtV(pv.R1)}</Text> · <Text style={{ color: C.green }}>S1 {fmtV(pv.S1)}</Text>
             </Mono>
           ) : null}
-          {md ? (
+          {md && !stable ? (
             <Mono size={10.5} bold color={md.hist >= 0 ? C.green : C.red}>
               MACD: {md.hist >= 0 ? t('linha acima do sinal: impulso de alta') : t('linha abaixo do sinal: impulso de baixa')}
             </Mono>
@@ -559,7 +564,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
       ) : null}
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.m }}>{t('SIMULADORES')}</Mono>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-        {([['long', t('Simular long')], ['short', t('Simular short')], ['pools', t('Ganho das pools')]] as const).map(([k, label]) => (
+        {([['long', t('Simular long')], ['short', t('Simular short')], ['pools', t('Ganho das pools')]] as const).filter(([k]) => !stable || k === 'pools').map(([k, label]) => (
           <Tap key={k} onPress={() => setTool(tool === k ? null : k)} accessibilityRole="button" accessibilityState={{ selected: tool === k }}
             style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : C.line, backgroundColor: tool === k ? (k === 'long' ? C.green : k === 'short' ? C.red : C.ink) : 'transparent' }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: 12.5, color: tool === k ? C.paper : C.ink }}>{k === 'long' ? '▲ ' : k === 'short' ? '▼ ' : '≋ '}{label}</Text>
@@ -609,7 +614,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
   return (
     <View style={{ marginTop: S.m, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: S.m }}>
       <View ref={full ? undefined : shot} collapsable={false} style={{ backgroundColor: C.card }}>
-      <Mono size={TS.label}>{r.info?.symbol ? '$' + r.info.symbol.toUpperCase() + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
+      <Mono size={TS.label}>{r.info?.symbol ? tick(r.info.symbol) + ' · ' : ''}{k === 1 ? t('COTAÇÃO') : t('MKT CAP')}{co?.rank ? ' · ' + t('Nº {n} EM VALOR DE MERCADO', { n: co.rank }) : ''}</Mono>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: S.s }}>
         <Text style={{ fontFamily: F.serif, fontSize: 32, color: C.ink, letterSpacing: -0.5 }}>{fmtV(shown)}</Text>
         {chg != null ? (
@@ -624,7 +629,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
         <Modal visible onRequestClose={closeFull} supportedOrientations={['landscape', 'portrait']} animationType="fade">
           <View ref={shot} collapsable={false} onLayout={(e) => setHFull(e.nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: C.card, paddingHorizontal: S.l, paddingTop: S.m }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s }}>
-              <Mono size={11} bold color={C.ink}>{r.info?.symbol ? '$' + r.info.symbol.toUpperCase() : ''}</Mono>
+              <Mono size={11} bold color={C.ink}>{r.info?.symbol ? tick(r.info.symbol) : ''}</Mono>
               <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink }}>{fmtV(shown)}</Text>
               {chg != null ? <Text style={{ fontFamily: F.monoBold, fontSize: 13, color: col }}>{chg >= 0 ? '▲' : '▼'} {pct(Math.abs(chg), 1)}</Text> : null}
             </View>
@@ -644,7 +649,7 @@ export function Quote({ r, token }: { r: TokenReport; token: string }) {
 
 /** Texto do post do gráfico: o token, o tempo do gráfico e a fonte. */
 function postOf(r: TokenReport, range: string) {
-  const sym = r.info?.symbol ? '$' + r.info.symbol.toUpperCase() : ''
+  const sym = r.info?.symbol ? tick(r.info.symbol) : ''
   return t('{s} no gráfico de {r} · lido no Paper Trail · dados: @coingecko_api', { s: sym, r: range })
 }
 

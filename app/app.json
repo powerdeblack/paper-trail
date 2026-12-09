@@ -21,7 +21,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1B1A16"
       },
-      "allowBackup": false
+      "allowBackup": false,
+      "versionCode": 100
     },
     "plugins": [
       [
@@ -53,6 +54,7 @@
         }
       ]
     ],
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "version": "1.0.0"
   }
 }

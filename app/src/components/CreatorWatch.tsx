@@ -72,7 +72,7 @@ export function CreatorWatch() {
 
   return (
     <View style={{ marginTop: S.l }}>
-      <SectionHead title={t('VIGIA DO CRIADOR')} right={`$COINGECKO`} />
+      <SectionHead title={t('VIGIA DO CRIADOR')} right="COINGECKO" />
       {!rows ? <Mono size={TS.label}>{t('CONFERINDO AS CARTEIRAS DOS CRIADORES DOS SEUS TOKENS SALVOS…')}</Mono> : null}
       {moved.map((r) => (
         <View key={r.token} style={{ flexDirection: 'row', alignItems: 'center', gap: S.s, paddingVertical: S.s, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
@@ -94,7 +94,7 @@ export function CreatorWatch() {
       {rows && !moved.length ? (
         <Body size={TS.small} color={C.mute}>{quiet ? t('Nenhum criador dos seus {n} tokens salvos comprou ou vendeu desde a última olhada.', { n: quiet }) : t('A CoinGecko não identifica o criador dos seus tokens salvos (comum em tokens antigos ou fora da pump.fun).')}</Body>
       ) : null}
-      <Fine>{t('SÓ TOKENS SALVOS (★), ATÉ 10. CONFERE AO ABRIR O APP; AVISO NO CELULAR VEM NUMA PRÓXIMA VERSÃO.')}</Fine>
+      <Fine>{t('SÓ TOKENS SALVOS (★), ATÉ 10. CONFERE CADA VEZ QUE VOCÊ ABRE O APP.')}</Fine>
     </View>
   )
 }

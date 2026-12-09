@@ -34,7 +34,7 @@ export type WalletData = {
   wallet_address: string
   total_value_usd: number | string
   balances: Balance[]
-  pnl?: { total_realized_pnl_usd: string; total_unrealized_pnl_usd: string; token_stats: PnlStat[] }
+  pnl?: { total_realized_pnl_usd: string; total_unrealized_pnl_usd: string; total_tokens?: number; token_stats: PnlStat[] }
 }
 // [block, timestamp, kind, usd, wallet]
 export type Trade = [number, string, 'buy' | 'sell', number, string]
@@ -87,7 +87,7 @@ export type TokenReport = {
   coin?: CoinFacts | null
 }
 export type Candle = [number, number, number, number, number, number]
-export type CoinFacts = { id: string; rank: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null; maxInfinite?: boolean; circAgo?: { d30: number; d90: number | null; days: number } | null; links?: CoinLinks; desc?: string | null }
+export type CoinFacts = { id: string; rank: number | null; high24?: number | null; low24?: number | null; ath: number | null; athDate: string | null; athChange: number | null; atl: number | null; atlDate: string | null; price: number | null; mcap: number | null; categories: string[]; circ?: number | null; total?: number | null; max?: number | null; maxInfinite?: boolean; circAgo?: { d30: number; d90: number | null; days: number } | null; links?: CoinLinks; desc?: string | null }
 export type CoinLinks = { home: string[]; whitepaper: string | null; x: string | null; telegram: string | null; chat: string[]; github: string[] }
 export type Snapshot = {
   capturedAt: string

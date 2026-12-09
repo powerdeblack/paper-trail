@@ -8,8 +8,8 @@ import { Loading } from './Loading'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { short, usdShort } from '../lib/analysis'
-import { loadBook, symbolOf, useAsync, type BookEvent } from '../lib/data'
+import { short, tick, usdShort } from '../lib/analysis'
+import { loadBook, rawSymbolOf, symbolOf, useAsync, type BookEvent } from '../lib/data'
 import { loc, shortDate, t, tp } from '../lib/i18n'
 import { C, F, S } from '../theme'
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg'
@@ -25,10 +25,10 @@ const srcName = (s: string) => SOURCE[s] ?? (s.startsWith('RAYDIUM') ? 'Raydium'
 /** Nomes que golpistas copiam, com o endereço verdadeiro de cada um. */
 const REAL: Record<string, string> = { USDC, USDT, SOL: WSOL, WSOL, JUP: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' }
 const isFake = (m: string) => {
-  const sym = symbolOf('solana', m).toUpperCase()
+  const sym = rawSymbolOf('solana', m).toUpperCase()
   return !!REAL[sym] && REAL[sym] !== m
 }
-const nameOf = (m: string) => symbolOf('solana', m) + (isFake(m) ? ' ' + t('(falso)') : '')
+const nameOf = (m: string) => rawSymbolOf('solana', m) + (isFake(m) ? ' ' + t('(falso)') : '')
 
 type Line = { mark: string; text: string }
 type Ch = { at: number; title: string; lines: Line[]; color?: string; token?: string }
@@ -182,7 +182,7 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
       title: t('Nomes copiados'),
       color: C.red,
       token: m0,
-      lines: [...fakes.keys()].slice(0, 3).map((m) => ({ mark: FATO, text: t('O token {a} se chama {s}, mas não é o {s} verdadeiro: o endereço é outro. Confira antes de trocar.', { a: short(m), s: symbolOf('solana', m) }) })),
+      lines: [...fakes.keys()].slice(0, 3).map((m) => ({ mark: FATO, text: t('O token {a} se chama {s}, mas não é o {s} verdadeiro: o endereço é outro. Confira antes de trocar.', { a: short(m), s: rawSymbolOf('solana', m) }) })),
     })
   }
 
@@ -207,10 +207,15 @@ export function bookChapters(ev: BookEvent[], more: boolean, solAt: (ms: number)
   }
   const verdict = results.length
     ? {
-        text:
-          total >= 0
-            ? t('Nas vendas destes {d} dias, ganhou ≈ {v} em {n} tokens.', { d: days, v: usdShort(total), n: results.length })
-            : t('Nas vendas destes {d} dias, perdeu ≈ {v} em {n} tokens.', { d: days, v: usdShort(-total), n: results.length }),
+        // Recorte do livro (só os tokens que ele viu comprar e vender na blockchain), dito como recorte:
+        // o resultado geral da carteira, da CoinGecko, fica no topo da tela.
+        text: t('Nos {n} tokens que o livro viu comprar e vender em {d} dias: {w} com lucro, {l} com prejuízo, saldo ≈ {v}.', {
+          n: results.length,
+          d: days,
+          w: results.filter((p) => p.r > 0).length,
+          l: results.filter((p) => p.r < 0).length,
+          v: (total >= 0 ? '+' : '−') + usdShort(Math.abs(total)),
+        }),
         color: total >= 0 ? C.green : C.red,
       }
     : { text: swaps ? t('Ainda não vendeu nada com dinheiro do outro lado nestes {d} dias.', { d: days }) : t('Nenhuma troca nestes {d} dias.', { d: days }), color: C.ink }
@@ -247,7 +252,7 @@ export function WalletBook({ address }: { address: string }) {
         <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 23, color: C.ink }}>{verdict.text}</Text>
         {stats && stats.n ? (
           <Tap onPress={() => setSharing(true)} accessibilityRole="button" hitSlop={8} style={{ marginTop: 4, alignSelf: 'flex-start' }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>𝕏 {stats.total >= 0 ? t('Postar meu ganho') : t('Postar meu resultado')} ↗</Text>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: 13, color: C.ink, textDecorationLine: 'underline' }}>𝕏 {stats.total >= 0 ? t('Postar o ganho') : t('Postar o resultado')} ↗</Text>
           </Tap>
         ) : null}
       </View>
@@ -292,7 +297,7 @@ const signedUsd = (v: number) => (v >= 0 ? '+' : '−') + usdShort(Math.abs(v))
 function gainPost(s: GainStats) {
   const lines = [
     t('📈 {v} nas vendas dos últimos {d} dias na Solana', { v: signedUsd(s.total), d: s.days }),
-    s.best ? t('Melhor tacada: {v} em ${s}{m}', { v: signedUsd(s.best.r), s: s.best.sym.toUpperCase(), m: s.best.mult >= 1.5 ? ` (${s.best.mult.toLocaleString(loc(), { maximumFractionDigits: 1 })}×)` : '' }) : '',
+    s.best ? t('Melhor tacada: {v} em {s}{m}', { v: signedUsd(s.best.r), s: tick(s.best.sym), m: s.best.mult >= 1.5 ? ` (${s.best.mult.toLocaleString(loc(), { maximumFractionDigits: 1 })}×)` : '' }) : '',
     t('{w} acertos · {l} erros', { w: s.wins, l: s.losses }),
     '',
     t('Lido pelo Paper Trail · dados: @coingecko_api'),
@@ -322,7 +327,7 @@ function GainCard({ s }: { s: GainStats }) {
           <View style={{ marginTop: 14, borderLeftWidth: 4, borderLeftColor: C.green, paddingLeft: 10 }}>
             <Mono size={9} bold>{t('MELHOR TACADA')}</Mono>
             <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink }} numberOfLines={1} adjustsFontSizeToFit>
-              {signedUsd(s.best.r)} <Text style={{ fontFamily: F.sansSemi, fontSize: 18 }}>{t('em')} ${s.best.sym.toUpperCase()}</Text>
+              {signedUsd(s.best.r)} <Text style={{ fontFamily: F.sansSemi, fontSize: 18 }}>{t('em')} {tick(s.best.sym)}</Text>
               {s.best.mult >= 1.5 ? <Text style={{ fontFamily: F.monoBold, fontSize: 16, color: C.green }}>  {s.best.mult.toLocaleString(loc(), { maximumFractionDigits: 1 })}×</Text> : null}
             </Text>
           </View>

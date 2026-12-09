@@ -7,9 +7,10 @@ import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { ActivityIndicator, Image, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { pasted } from '../../components/TokenSearch'
 import { Body, Button, Card, Foot, Mono, SectionHead, Stamp, Tap } from '../../components/ui'
-import { short } from '../../lib/analysis'
-import { NETWORK_NAME } from '../../lib/data'
+import { short, tick } from '../../lib/analysis'
+import { NETWORK_NAME, cg } from '../../lib/data'
 import { LANGS, loc, t } from '../../lib/i18n'
 import * as cloud from '../../lib/cloud'
 import { useProfile } from '../../lib/profile'
@@ -26,7 +27,7 @@ const RULES = [
   { id: 'whale', t: 'Uma das 10 maiores carteiras vender', s: 'mais de 5% do total do token', on: true },
   { id: 'exit', t: 'Meu valor de saída cair', s: 'mais de 20% contra ontem', on: false },
 ]
-const isAddr = (a: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) || /^0x[0-9a-fA-F]{40}$/.test(a)
+const isAddr = (a: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)
 
 /** Texto no formato do "Entrar com Solana" (SIWS), igual ao que a carteira monta. */
 function siwsText(f: cloud.SignInFields, address: string) {
@@ -92,6 +93,8 @@ async function smallPhoto(uri: string) {
   const out = await img.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true })
   return out.base64 ? `data:image/jpeg;base64,${out.base64}` : out.uri
 }
+
+const ALERTS_READY = false
 
 export default function Perfil() {
   const insets = useSafeAreaInsets()
@@ -262,7 +265,7 @@ export default function Perfil() {
         <Body size={TS.small} color={C.mute} style={{ marginTop: S.m }}>{t('Juntar outra carteira (só leitura)')}</Body>
         <TextInput
           value={addr}
-          onChangeText={setAddr}
+          onChangeText={(v) => setAddr(pasted(v))}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder={t('Endereço da carteira')}
@@ -280,10 +283,15 @@ export default function Perfil() {
           <Button
             dark={false}
             label={t('Juntar ao dossiê')}
-            onPress={() => {
-              if (!isAddr(addr.trim())) return setErr(t('Endereço inválido.'))
+            onPress={async () => {
+              const a = addr.trim()
+              if (!isAddr(a)) return setErr(t('Endereço inválido. Cole um endereço de carteira da Solana.'))
               setErr('')
-              addWallet(addr.trim(), label.trim())
+              // Endereço de token não é carteira: avisa em vez de juntar ao dossiê uma carteira vazia.
+              const tok = await cg<any>(`/onchain/networks/solana/tokens/${a}/info`).catch(() => null)
+              const sym = tok?.data?.attributes?.symbol
+              if (sym) return setErr(t('Este endereço é do token {s}, não de uma carteira.', { s: tick(String(sym)) }))
+              addWallet(a, label.trim())
               setAddr('')
               setLabel('')
             }}
@@ -310,7 +318,8 @@ export default function Perfil() {
           })}
         </View>
 
-        {/* Alertas */}
+        {/* Alertas: escondidos até os avisos no celular existirem de verdade. */}
+        {ALERTS_READY ? (<>
         <SectionHead title={t('ALERTAS')} />
         {RULES.map((r) => (
           <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: S.m, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
@@ -329,6 +338,7 @@ export default function Perfil() {
         <Body size={TS.small} color={C.mute} style={{ marginTop: S.s }}>
           {t('Os avisos no celular chegam na próxima versão. As regras já ficam salvas.')}
         </Body>
+        </>) : null}
         <SectionHead title={t('HISTÓRICO GUARDADO')} />
         <Body size={TS.small}>{t('O livro de cada carteira fica neste celular e cresce a cada visita, mesmo quando a rede esquece as transações antigas.')}</Body>
         <Tap

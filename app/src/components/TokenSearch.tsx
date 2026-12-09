@@ -2,13 +2,32 @@ import { useEffect, useState } from 'react'
 import { Loading } from './Loading'
 import { Image, Text, TextInput, View } from 'react-native'
 import { Chevron, Tap as Pressable, TapCard, Fine } from './ui'
-import { short, usd, usdShort } from '../lib/analysis'
-import { searchTokens, type Origin, type SearchHit } from '../lib/data'
+import { pct, short, usd, usdShort } from '../lib/analysis'
+import { REAL_MINT, searchTokens, type Origin, type SearchHit } from '../lib/data'
 import { C, F, S, TS } from '../theme'
 import { Body, Card, Mono } from './ui'
 import { t } from '../lib/i18n'
 
 export const isAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)
+
+/**
+ * O que a pessoa digitou ou colou, pronto para buscar: tira espaços e o "$" do ticker ($WIF → WIF)
+ * e, num link (pump.fun, Solscan, Birdeye, Jupiter…), pega o endereço de dentro dele.
+ */
+export function readQuery(raw: string): { text: string; link: boolean } {
+  const v = raw.trim()
+  if (/^https?:\/\/|^[\w-]+\.[a-z]{2,}\//i.test(v)) {
+    const found = v.split(/[/?#&=]/).find((p) => isAddress(p))
+    return { text: found ?? '', link: true }
+  }
+  return { text: v.replace(/^\$+/, '').trim(), link: false }
+}
+
+/** Campo de endereço: se a pessoa colou um link (Solscan, pump.fun…), fica só o endereço de dentro dele. */
+export const pasted = (v: string) => {
+  const r = readQuery(v)
+  return r.link && r.text ? r.text : v
+}
 
 /** Busca por nome (tokens listados na CoinGecko, na Solana) ou endereço de contrato (tokens novos). */
 export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address: string) => void; autoFocus?: boolean; children?: React.ReactNode }) {
@@ -17,12 +36,13 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
   const [origin, setOrigin] = useState<Origin | undefined>()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const text = q.trim()
+  const { text, link } = readQuery(q)
   const addr = isAddress(text)
+  const badLink = link && !addr
 
   useEffect(() => {
     setErr('')
-    if (addr || text.length < 2) {
+    if (addr || badLink || text.length < 2) {
       setHits(null)
       setOrigin(undefined)
       setBusy(false)
@@ -44,7 +64,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
       live = false
       clearTimeout(timer)
     }
-  }, [text, addr])
+  }, [text, addr, badLink])
 
   return (
     <View>
@@ -80,6 +100,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
         </TapCard>
       ) : null}
 
+      {badLink ? <Body style={{ marginTop: S.m }}>{t('Não achamos o endereço do token neste link (o DexScreener, por exemplo, guarda o da pool em letras minúsculas). Cole o endereço do contrato (CA).')}</Body> : null}
       {busy ? <Loading size={48} /> : null}
       {err ? <Body color={C.red} style={{ marginTop: S.m }}>{err}</Body> : null}
 
@@ -98,6 +119,7 @@ export function TokenSearch({ onPick, autoFocus, children }: { onPick: (address:
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>{h.name}</Text>
                     <Mono size={TS.label}>{h.symbol} · {short(h.address)}</Mono>
+                    {REAL_MINT[h.symbol.toUpperCase()] && REAL_MINT[h.symbol.toUpperCase()] !== h.address ? <Mono size={TS.label} color={C.red}>{t('NÃO É O {s} VERDADEIRO: OUTRO ENDEREÇO', { s: h.symbol.toUpperCase() })}</Mono> : null}
                     {h.via ? <Mono size={TS.label} color={C.red}>{t('{c} NA SOLANA', { c: h.via.toUpperCase() })}</Mono> : null}
                   </View>
                   {h.rank ? <Mono size={TS.label} color={C.ink}>#{h.rank}</Mono> : null}
@@ -129,7 +151,7 @@ function OriginCard({ o }: { o: Origin }) {
       {o.price != null ? (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.s, marginTop: S.xs }}>
           <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink, letterSpacing: -0.5 }}>{usd(o.price, o.price < 10 ? 4 : 0)}</Text>
-          {o.change24 != null ? <Mono size={12} bold color={up ? C.green : C.red}>{up ? '▲' : '▼'} {Math.abs(o.change24).toFixed(1)}% 24h</Mono> : null}
+          {o.change24 != null ? <Mono size={12} bold color={up ? C.green : C.red}>{up ? '▲' : '▼'} {pct(Math.abs(o.change24) / 100, 1)} 24h</Mono> : null}
         </View>
       ) : null}
       {o.mcap ? <Mono size={TS.label}>{t('valor de mercado')} {usdShort(o.mcap)}</Mono> : null}

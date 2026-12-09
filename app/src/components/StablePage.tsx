@@ -9,9 +9,9 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import Svg, { Line, Path, Rect } from 'react-native-svg'
-import { exitValueUsd, pct, usdShort } from '../lib/analysis'
+import { pct, usdShort } from '../lib/analysis'
 import { cg } from '../lib/data'
-import { loc, t } from '../lib/i18n'
+import { loc, t, tp } from '../lib/i18n'
 import type { TokenReport } from '../lib/types'
 import { C, F, S } from '../theme'
 import { kindOf, power } from './Anatomy'
@@ -32,7 +32,7 @@ const PEERS: { id: string; sym: string; mint: string; peg: 'usd' | 'eur' }[] = [
 
 /** Pontos-base: 1 pb = 0,01%. Um dólar digital saudável fica a poucos pb de 1. */
 const bps = (p: number) => Math.round((p - 1) * 10000)
-const bpsTxt = (b: number) => `${b > 0 ? '+' : b < 0 ? '−' : ''}${Math.abs(b)} ${t('pb')}`
+const bpsTxt = (b: number) => `${b > 0 ? '+' : b < 0 ? '−' : ''}${(Math.abs(b) / 100).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 
 type Peer = { id: string; sym: string; mint: string; price: number; mcap: number; vol: number; peg: 'usd' | 'eur' }
 
@@ -82,10 +82,10 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
   const d30 = circ && co?.circAgo?.d30 ? circ - co.circAgo.d30 : null
   const d90 = circ && co?.circAgo?.d90 ? circ - co.circAgo.d90 : null
 
-  // Saída na Solana: custo de vender pela maior pool (modelo simples de pool; pools de stablecoin costumam ser mais fundas).
-  const best = [...(r.pools ?? [])].sort((a, b) => b.reserveUsd - a.reserveUsd)[0]
+  // Saída na Solana: liquidez e giro das pools lidas. Pools de stablecoin usam curvas feitas para trocar dólar por dólar,
+  // então o modelo simples de pool exagera o custo; o custo real aparece na cotação da carteira, na hora da troca.
+  const nPools = (r.pools ?? []).length
   const liq = (r.pools ?? []).reduce((s, p) => s + p.reserveUsd, 0)
-  const cost = (v: number) => (best ? 1 - exitValueUsd(v, best.reserveUsd) / v : null)
 
   // Concentração: quanto as 10 maiores carteiras seguram.
   const top10 = (r.holders ?? []).slice(0, 10).reduce((s, h) => s + (parseFloat(h.percentage) || 0), 0)
@@ -146,12 +146,14 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
         {turn != null ? ' ' + t('Gira {p} da oferta por dia.', { p: pct(turn, turn < 0.1 ? 1 : 0) }) : ''}
       </Text>
 
-      <SectionHead title={t('SAIR NA SOLANA')} right={`${t('MAIOR POOL')}`} />
+      <SectionHead title={t('SAIR NA SOLANA')} right={nPools ? tp(nPools, '{n} POOL LIDA', '{n} POOLS LIDAS') : undefined} />
       <View style={{ flexDirection: 'row' }}>
         <Cell label={t('LIQUIDEZ NAS POOLS')} v={liq ? usdShort(liq) : '—'} />
-        <Cell label={t('VENDER US$ 100 MIL')} v={costTxt(cost(1e5))} border color={(cost(1e5) ?? 0) >= 0.01 ? C.red : C.ink} />
-        <Cell label={t('VENDER US$ 1 MI')} v={costTxt(cost(1e6))} border color={(cost(1e6) ?? 0) >= 0.01 ? C.red : C.ink} />
+        <Cell label={t('GIRO EM 24 H')} v={r.market?.vol24 ? usdShort(r.market.vol24) : '—'} border />
       </View>
+      <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: C.body, marginTop: 4 }}>
+        {t('Pools de stablecoin são feitas para trocar dólar por dólar com perda mínima. O custo exato de uma troca aparece na cotação da carteira, antes de assinar.')}
+      </Text>
 
       <SectionHead title={t('QUEM SEGURA E O QUE O EMISSOR PODE')} />
       <Line2 k={t('10 maiores carteiras')} v={top10 ? pct(top10 / 100, 0) + ' ' + t('da oferta') : '—'} />
@@ -160,7 +162,7 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
 
       {peers && peers.length ? (
         <>
-          <SectionHead title={t('AS STABLECOINS DA SOLANA')} right={`$COINGECKO`} />
+          <SectionHead title={t('AS STABLECOINS DA SOLANA')} right="COINGECKO" />
           {peers.map((p) => {
             const rp = p.peg === 'eur' ? (eurUsd ? p.price / eurUsd : null) : p.price
             const pb = rp != null && p.peg === 'usd' ? bps(rp) : null
@@ -178,13 +180,10 @@ export function StablePage({ r, token }: { r: TokenReport; token: string }) {
         </>
       ) : null}
 
-      <Fine>{t('PB = PONTO-BASE (0,01%). OFERTA DE 30 E 90 DIAS: VALOR DE MERCADO ÷ PREÇO DA COINGECKO. CUSTO DE SAÍDA: MODELO SIMPLES DE POOL NA MAIOR POOL; POOLS DE STABLECOIN COSTUMAM SER MAIS FUNDAS, ENTÃO É O PIOR CASO.')}</Fine>
+      <Fine>{t('DISTÂNCIA DO DÓLAR EM %. OFERTA DE 30 E 90 DIAS: VALOR DE MERCADO ÷ PREÇO DA COINGECKO. LIQUIDEZ E GIRO: POOLS DA SOLANA NA COINGECKO.')}</Fine>
     </View>
   )
 }
-
-/** Custo de saída: abaixo de 0,01% vira "<0,01%" em vez de "−0%". */
-const costTxt = (c: number | null) => (c == null ? '—' : c < 0.0001 ? '<' + pct(0.0001, 2) : '−' + pct(c, c < 0.01 ? 2 : 1))
 
 function Cell({ label, v, color, border }: { label: string; v: string; color?: string; border?: boolean }) {
   return (

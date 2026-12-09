@@ -14,7 +14,7 @@ T = [
 ("CALCULADO PELO PAPER TRAIL","CALCULATED BY PAPER TRAIL","CALCULADO POR PAPER TRAIL"),
 ("Voltar","Back","Volver"),
 ("SIGA O DINHEIRO","FOLLOW THE MONEY","SIGUE EL DINERO"),
-("Operações","Positions","Operaciones"),
+("Operações","Token by token","Token por token"),
 ("Escolha um token e veja quando o dinheiro entrou, quando saiu e onde está agora.","Pick a token and see when the money went in, when it came out and where it is now.","Elige un token y mira cuándo entró el dinero, cuándo salió y dónde está ahora."),
 ("Esta carteira ainda não tem compras e vendas para mostrar.","This wallet has no buys or sells to show yet.","Esta billetera aún no tiene compras ni ventas para mostrar."),
 ("DADOS: COINGECKO · DATAS EXATAS SÓ DOS ÚLTIMOS 7 DIAS · RESULTADO POR VENDA É ESTIMADO PELO PREÇO MÉDIO DE COMPRA","DATA: COINGECKO · EXACT DATES ONLY FOR THE LAST 7 DAYS · PER-SALE RESULT IS ESTIMATED FROM THE AVERAGE BUY PRICE","DATOS: COINGECKO · FECHAS EXACTAS SOLO DE LOS ÚLTIMOS 7 DÍAS · EL RESULTADO POR VENTA SE ESTIMA CON EL PRECIO MEDIO DE COMPRA"),

@@ -90,7 +90,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       />
       {middle}
       <Anchor id="cats" label={t('Categorias')} sub={t('Tokens da Solana por setor: memes, IA, jogos…')} />
-      <SectionHead title={t('CATEGORIAS NA SOLANA')} right={`$COINGECKO`} />
+      <SectionHead title={t('CATEGORIAS NA SOLANA')} right="COINGECKO" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
         {CATS().map(([id, label]) => (
           <Tap key={id} onPress={() => setCat(cat === id ? null : id)} accessibilityRole="button" accessibilityState={{ selected: cat === id }}

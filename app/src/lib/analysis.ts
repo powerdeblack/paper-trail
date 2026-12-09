@@ -186,6 +186,9 @@ export type Operation = {
   events: OpEvent[]
   undatedBuys: number
   undatedSells: number
+  /** quantidades compradas e vendidas no total (CoinGecko) */
+  boughtQty: number
+  soldQty: number
 }
 
 /** bal: saldo real do token na carteira (amount e valor em US$), quando a rede informa saldos. */
@@ -229,12 +232,16 @@ export function operation(s: PnlStat, trades: any[] = [], bal?: { amount: number
     events: groups,
     undatedBuys: Math.max(0, s.total_buy_count - events.filter((e) => e.kind === 'buy').length),
     undatedSells: Math.max(0, s.total_sell_count - events.filter((e) => e.kind === 'sell').length),
+    boughtQty: num(s.total_buy_token_amount),
+    soldQty: num(s.total_sell_token_amount),
   }
 }
 
 /** Valor com sinal: +US$ 12,30 / −US$ 4,10 */
 export function signedUsd(v: number) {
   const a = Math.abs(v)
+  // Menos de meio centavo é zero: sem sinal, para não aparecer "+$0.00".
+  if (a < 0.005) return usdShort(0)
   return (v < 0 ? '−' : '+') + usdShort(a)
 }
 /** Quantidade de token legível: 1.234,5 / 0,0012 */
@@ -299,3 +306,12 @@ export function reactionAfter(at: number, hourly: [number, number, number, numbe
   const b = pick(useH ? hourly : daily, end)
   return a && b ? b / a - 1 : null
 }
+
+/** Ticker com um único "$" (alguns tokens já trazem o "$" no símbolo, como $WIF). */
+export const tick = (s: string) => '$' + s.replace(/^\$+/, '').toUpperCase()
+
+/**
+ * Resultado em aberto: comprou, nunca vendeu e os tokens já não estão na carteira (foram para outra carteira ou
+ * queimados). Sem venda não há resultado para contar; mostrar "ganhou $0" seria inventar.
+ */
+export const unknownResult = (o: Operation) => o.verified && o.sellUsd < 0.01 && o.held <= 0 && o.movedOut * o.avgBuy >= 1

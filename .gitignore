@@ -4,3 +4,6 @@
 *.apk
 *.aab
 __pycache__/
+*.jks
+*.keystore
+*.idsig

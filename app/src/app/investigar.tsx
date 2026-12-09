@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Body, CALC, Card, FATO, Foot, Link, Mono, SectionHead, Tag, Tap } from '../components/ui'
-import { block0, pct, short, usd, usdShort, when } from '../lib/analysis'
+import { block0, pct, short, tick, usd, usdShort, when } from '../lib/analysis'
 import { loadToken, loadWalletInToken, useAsync, type WalletInToken } from '../lib/data'
 import { loc, t, tp } from '../lib/i18n'
 import { safeOpen, walletUrl } from '../lib/links'
@@ -75,9 +75,9 @@ export default function Investigar() {
         <Tap onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Voltar')} style={{ height: 40, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={{ fontFamily: F.sansSemi, fontSize: 15, color: C.ink }}>‹ {t('Voltar')}</Text>
         </Tap>
-        <Mono size={TS.label} color={C.red} bold style={{ letterSpacing: 1 }}>{t('INVESTIGAÇÃO')} · {r?.info?.symbol ?? '…'}</Mono>
+        <Mono size={TS.label} color={C.red} bold style={{ letterSpacing: 1 }}>{t('INVESTIGAÇÃO')} · {r?.info?.symbol ? tick(r.info.symbol) : '…'}</Mono>
         <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink, letterSpacing: -0.4, marginTop: 2 }}>{p.title ? String(p.title).slice(0, 120) : t('As carteiras por trás da pista')}</Text>
-        <Body style={{ marginTop: S.xs }}>{tp(list.length, '{n} carteira investigada.', '{n} carteiras investigadas.')}</Body>
+        <Body style={{ marginTop: S.xs }}>{list.length ? tp(list.length, '{n} carteira investigada.', '{n} carteiras investigadas.') : t('Nenhuma carteira nesta pista. Volte ao token e toque em "Investigar" numa evidência.')}</Body>
 
         {rep.loading ? <Loading style={{ marginTop: S.l }} /> : null}
         {rep.error ? <Body color={C.red} style={{ marginTop: S.l }}>{rep.error}</Body> : null}

@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
-import { exitValueUsd } from '../lib/analysis'
+import { exitValueUsd, tick } from '../lib/analysis'
 import { cg } from '../lib/data'
 import { getLang, loc, t } from '../lib/i18n'
 import { C, F, S } from '../theme'
@@ -51,7 +51,8 @@ const shortcuts = (rate: number) => {
 /** Atalho curto: 100, 1 mil, 10 mil, 0,001. */
 const compact = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString(loc(), { maximumFractionDigits: 0 })} ${t('mi')}` : v >= 1000 ? `${(v / 1000).toLocaleString(loc(), { maximumFractionDigits: 0 })} ${t('mil')}` : v.toLocaleString(loc(), { maximumFractionDigits: 8 }))
 
-export function Converter({ symbol, price, reserveUsd }: { symbol: string; price: number; reserveUsd: number }) {
+export function Converter({ symbol: raw, price, reserveUsd }: { symbol: string; price: number; reserveUsd: number }) {
+  const symbol = raw ? tick(raw) : ''
   const [cur, setCur] = useState(saved ?? (getLang() === 'pt' ? 'brl' : 'usd'))
   const [r, setR] = useState(rates)
   const [picking, setPicking] = useState(false)

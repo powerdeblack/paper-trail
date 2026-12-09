@@ -85,6 +85,7 @@
     "react-native-share": "^12.3.1",
     "react-native-svg": "^15.16.2",
     "react-native-view-shot": "^6.4.0",
+    "react-native-web": "~0.21.0",
     "tailwindcss": "~4.1.16",
     "uniwind": "~1.13.0"
   },

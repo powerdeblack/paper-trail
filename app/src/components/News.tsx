@@ -33,7 +33,7 @@ export function News({ r, days }: { r: TokenReport; days: number }) {
   const oldest = all?.length ? all[all.length - 1].at : null
   return (
     <View style={{ marginTop: S.l }}>
-      <SectionHead title={t('NOTÍCIAS EM {d} DIAS', { d: days })} right={`$COINGECKO`} />
+      <SectionHead title={t('NOTÍCIAS EM {d} DIAS', { d: days })} right="COINGECKO" />
       {all && !list.length ? (
         <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.mute }}>
           {all.length ? t('Nenhuma notícia neste período. A mais recente é de {d}.', { d: new Date(all[0].at).toLocaleDateString(loc()) }) : t('A CoinGecko não tem notícias sobre este token.')}

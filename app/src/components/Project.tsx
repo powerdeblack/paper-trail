@@ -52,7 +52,7 @@ export function Project({ r, n }: { r: TokenReport; n?: number }) {
   const noWp = !r.coin?.links?.whitepaper
   return (
     <View style={{ marginBottom: S.l }}>
-      <SectionHead title={`${n ? `${n}. ` : ''}${t('O PROJETO')}`} right={hasCg ? `$COINGECKO` : t('DECLARADO PELO CRIADOR')} />
+      <SectionHead title={`${n ? `${n}. ` : ''}${t('O PROJETO')}`} right={hasCg ? "COINGECKO" : t('DECLARADO PELO CRIADOR')} />
       {!links.length && !desc ? (
         <Body size={TS.small} color={C.mute}>{t('Nenhum site, whitepaper ou rede social cadastrado. Comum em memecoins; num projeto que promete produto, é um sinal ruim.')}</Body>
       ) : null}

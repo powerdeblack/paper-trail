@@ -157,7 +157,7 @@ export function Anatomy({ r }: { r: TokenReport }) {
 
   return (
     <>
-      <SectionHead title={t('ANATOMIA DO TOKEN')} right={`$COINGECKO`} />
+      <SectionHead title={t('ANATOMIA DO TOKEN')} right="COINGECKO" />
 
       <Mono size={TS.label} color={C.ink} bold style={{ marginTop: S.xs }}>1 · {t('QUEM MANDA NO TOKEN')}</Mono>
       <Power q={t('O criador pode fabricar mais tokens?')} a={mint} bad={t('Sim: pode aumentar a oferta e diluir quem tem.')} good={t('Não: ninguém pode criar mais.')} />

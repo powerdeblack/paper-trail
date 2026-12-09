@@ -246,15 +246,15 @@ async function loadTokenLive(address: string): Promise<TokenReport> {
   const coinId: string | undefined = COIN_OF[address] ?? (typeof attrs.coingecko_coin_id === 'string' && /^[a-z0-9-]{1,80}$/.test(attrs.coingecko_coin_id) ? attrs.coingecko_coin_id : undefined)
   const young = main && Date.now() - Date.parse(main.createdAt) < 4 * 86400_000
   const [ohlcv, coin, hourRaw, multi, chart, lev] = await Promise.all([
-    main ? cg<any>(`/onchain/networks/solana/pools/${main.address}/ohlcv/day?limit=31&currency=usd`).catch(() => null) : Promise.resolve(null),
+    main ? cg<any>(`/onchain/networks/solana/pools/${main.address}/ohlcv/day?limit=31&currency=usd&token=${address}`).catch(() => null) : Promise.resolve(null),
     coinId ? cg<any>(`/coins/${coinId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`).catch(() => null) : Promise.resolve(null),
     // Pool com poucos dias: uma vela por dia não mostra nada, então lê velas de 15 min (até 2 dias) ou de 1 hora.
     // Também alimenta o gráfico de cotação (24 h e 7 dias).
     main
       ? cg<any>(
           young && Date.now() - Date.parse(main.createdAt) < 2 * 86400_000
-            ? `/onchain/networks/solana/pools/${main.address}/ohlcv/minute?aggregate=15&limit=192&currency=usd`
-            : `/onchain/networks/solana/pools/${main.address}/ohlcv/hour?limit=168&currency=usd`,
+            ? `/onchain/networks/solana/pools/${main.address}/ohlcv/minute?aggregate=15&limit=192&currency=usd&token=${address}`
+            : `/onchain/networks/solana/pools/${main.address}/ohlcv/hour?limit=168&currency=usd&token=${address}`,
         ).catch(() => null)
       : Promise.resolve(null),
     cg<any>(`/onchain/networks/solana/tokens/multi/${address}`).catch(() => null),
@@ -284,7 +284,7 @@ async function loadTokenLive(address: string): Promise<TokenReport> {
     return { d30: circ[circ.length - 31], d90: circ.length >= 85 ? circ[0] : null, days: circ.length - 1 }
   }
   const coinFacts: CoinFacts | null = coin
-    ? { id: coinId, rank: coin.market_cap_rank ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null, maxInfinite: md?.max_supply_infinite === true, circAgo: circAgo(chart), links: linksOf(coin.links), desc: typeof coin.description?.en === 'string' ? coin.description.en.slice(0, 2000) : null }
+    ? { id: coinId, rank: coin.market_cap_rank ?? null, high24: md?.high_24h?.usd ?? null, low24: md?.low_24h?.usd ?? null, ath: md?.ath?.usd ?? null, athDate: md?.ath_date?.usd ?? null, athChange: md?.ath_change_percentage?.usd ?? null, atl: md?.atl?.usd ?? null, atlDate: md?.atl_date?.usd ?? null, price: md?.current_price?.usd ?? null, mcap: md?.market_cap?.usd ?? null, categories: (coin.categories ?? []).filter(Boolean).slice(0, 3), circ: md?.circulating_supply ?? null, total: md?.total_supply ?? null, max: md?.max_supply ?? null, maxInfinite: md?.max_supply_infinite === true, circAgo: circAgo(chart), links: linksOf(coin.links), desc: typeof coin.description?.en === 'string' ? coin.description.en.slice(0, 2000) : null }
     : null
   const [curveTrades, recent, devRaw] = await Promise.all([
     curve ? pagedTrades(`/onchain/networks/solana/pools/${curve.address}/trades`, 20) : Promise.resolve([] as Trade[] & { complete?: boolean }),
@@ -328,7 +328,24 @@ export async function resolveSymbols(net: string, addrs: string[]) {
   const r: any = await cg<any>(`/onchain/networks/${net}/tokens/multi/${miss.join(',')}`).catch(() => null)
   for (const x of r?.data ?? []) symbols.set(`${net}:${x.attributes.address}`, x.attributes.symbol)
 }
-export const symbolOf = (net: string, a: string) => symbols.get(`${net}:${a}`) ?? a.slice(0, 4) + '…'
+/** Endereços verdadeiros dos nomes que golpistas mais copiam. */
+export const REAL_MINT: Record<string, string> = {
+  USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  SOL: 'So11111111111111111111111111111111111111112',
+  WSOL: 'So11111111111111111111111111111111111111112',
+  USD1: 'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB',
+  JUP: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+  BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+}
+/** Símbolo como veio da CoinGecko. */
+export const rawSymbolOf = (net: string, a: string) => symbols.get(`${net}:${a}`) ?? a.slice(0, 4) + '…'
+/** Símbolo para mostrar: um "USDC" que não é o USDC verdadeiro ganha o endereço ao lado, para não enganar. */
+export const symbolOf = (net: string, a: string) => {
+  const s = rawSymbolOf(net, a)
+  const real = REAL_MINT[s.toUpperCase()]
+  return real && real !== a && a !== '11111111111111111111111111111111' ? `${s} (${a.slice(0, 4)}…${a.slice(-4)})` : s
+}
 
 /** Negociações mais recentes de uma carteira (primeira página, as mais novas primeiro). */
 export async function walletFeed(address: string): Promise<FeedItem[]> {

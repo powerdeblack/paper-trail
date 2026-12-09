@@ -67,7 +67,7 @@ export default function RadarScreen() {
 
         {tab === 'hot' ? (
           <>
-            <SectionHead title={t('TOKENS QUENTES DO DIA')} right={`$COINGECKO · 24 H`} />
+            <SectionHead title={t('TOKENS QUENTES DO DIA')} right="COINGECKO · 24 H" />
             <Body size={13}>{t('Os tokens em alta nas últimas 24 h na Solana, na ordem da CoinGecko. Os selos são contas do Paper Trail sobre esses números. Toque para abrir o caso.')}</Body>
             {r && !(r.hot ?? []).length ? <Body color={C.mute}>{t('O ranking do dia aparece na próxima leitura do radar.')}</Body> : null}
             {(r?.hot ?? []).map((h, i) => <HotRow key={h.token} h={h} rank={i + 1} />)}

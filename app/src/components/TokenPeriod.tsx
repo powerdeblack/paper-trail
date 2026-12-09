@@ -375,7 +375,7 @@ export function Story({ r }: { r: TokenReport }) {
   if (!facts.length) return null
   return (
     <>
-      <SectionHead title={t('HISTÓRIA DO TOKEN')} right={`$COINGECKO`} />
+      <SectionHead title={t('HISTÓRIA DO TOKEN')} right="COINGECKO" />
       {facts.map((f) => (
         <View key={f.k} style={{ flexDirection: 'row', gap: S.m, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, borderStyle: 'dashed' }}>
           <Mono size={TS.label} color={C.ink} style={{ width: 92 }}>{f.k}</Mono>

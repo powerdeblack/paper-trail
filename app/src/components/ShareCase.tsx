@@ -8,6 +8,7 @@ import { Lockup } from './Logo'
 import { useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Platform, ScrollView, Text, View } from 'react-native'
 import { shareOnX } from '../lib/links'
+import { tick } from '../lib/analysis'
 import { noteShare } from '../lib/stats'
 import { loc, t } from '../lib/i18n'
 import { C, F, S } from '../theme'
@@ -107,7 +108,7 @@ function Card({ c: c0 }: { c: CaseCard }) {
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink, letterSpacing: -1 }} numberOfLines={1} adjustsFontSizeToFit>${c.symbol.toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 30, color: C.ink, letterSpacing: -1 }} numberOfLines={1} adjustsFontSizeToFit>{tick(c.symbol)}</Text>
           <Mono size={8.5}>{c.name ? c.name + ' · ' : ''}{c.token.slice(0, 6)}…{c.token.slice(-6)}</Mono>
         </View>
         <Stamp text={c.level.text} color={c.level.color} rotate={-5} />

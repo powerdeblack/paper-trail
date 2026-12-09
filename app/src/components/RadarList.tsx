@@ -45,6 +45,7 @@ export function ClueRow({ c, rank }: { c: Clue; rank: number }) {
           <Text style={{ color: C.green }}></Text>
           {d.fact}
         </Text>
+        {c.twins ? <Mono size={9.5} color={C.red} bold style={{ marginTop: 2 }}>{t('{n} TOKENS DIFERENTES COM ESTE NOME NO RADAR: CONFIRA O ENDEREÇO', { n: c.twins })}</Mono> : null}
         <Mono size={9.5} style={{ marginTop: 2 }}>{t('RADAR DO PAPER TRAIL · CALOR {n}', { n: c.score })}</Mono>
       </View>
       <View style={{ justifyContent: 'center' }}>
@@ -78,7 +79,7 @@ export function HotRow({ h, rank }: { h: Hot; rank: number }) {
             <TokenIcon uri={h.img} label={sym} size={24} />
             <Text style={{ fontFamily: F.sansSemi, fontSize: 16, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{sym}</Text>
           </View>
-          <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: up ? C.green : C.red }}>{up ? '▲' : '▼'} {Math.abs(h.price24).toLocaleString(loc(), { maximumFractionDigits: 0 })}%</Text>
+          <Text style={{ fontFamily: F.monoBold, fontSize: 14, color: up ? C.green : C.red }}>{up ? '▲' : '▼'} {h.price24 >= 900 ? (1 + h.price24 / 100).toLocaleString(loc(), { maximumFractionDigits: 0 }) + '×' : Math.abs(h.price24).toLocaleString(loc(), { maximumFractionDigits: 0 }) + '%'}</Text>
         </View>
         <Mono size={10.5} style={{ marginTop: 2 }}>
           {t('valor {c} · giro 24 h {v} · liquidez {l}', { c: h.cap ? usdShort(h.cap) : '—', v: usdShort(h.vol24), l: usdShort(h.reserveUsd) })}

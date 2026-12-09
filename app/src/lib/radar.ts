@@ -30,6 +30,8 @@ export type Clue = {
   firstSeen: string
   seenAt: string
   also?: ClueKind[]
+  /** Quantos tokens diferentes no radar têm este mesmo nome (cópias são comuns na pump.fun). */
+  twins?: number
 }
 /** Retrato atual das pools da Solana (quantis a cada 5%), para comparar um token com os outros. */
 export type Baseline = { n: number; at: string; ratio: number[]; perTrader: number[]; tradesPer: number[] }
@@ -46,8 +48,19 @@ export async function fetchRadar(): Promise<Radar> {
   const r = await fetch(`${PROXY}/radar`, { signal: ctl.signal }).finally(() => clearTimeout(timer))
   if (!r.ok) throw new Error(t('O radar não respondeu ({s}).', { s: r.status }))
   const j = (await r.json()) as Radar
-  // Só passa adiante pistas com endereços válidos.
-  return { ...j, clues: (j.clues ?? []).filter((c) => SAFE.test(c.token) && SAFE.test(c.pool)) }
+  // Só passa adiante pistas com endereços válidos, e uma por token (a de maior nota).
+  const best = new Map<string, Clue>()
+  for (const c of j.clues ?? []) if (SAFE.test(c.token) && SAFE.test(c.pool) && (!best.has(c.token) || best.get(c.token)!.score < c.score)) best.set(c.token, c)
+  // Tokens diferentes com o mesmo nome: o endereço curto separa um do outro.
+  const count = new Map<string, number>()
+  for (const c of best.values()) count.set(c.name, (count.get(c.name) ?? 0) + 1)
+  const clues = [...best.values()].map((c) => {
+    const n = count.get(c.name) ?? 1
+    if (n < 2) return c
+    const [base, ...quote] = c.name.split(' / ')
+    return { ...c, twins: n, name: [`${base} (${c.token.slice(0, 4)}…${c.token.slice(-4)})`, ...quote].join(' / ') }
+  })
+  return { ...j, clues: clues.sort((a, b) => b.score - a.score) }
 }
 
 const TAGS: Record<ClueKind, string> = { liq_in: 'ENTRANDO', liq_out: 'SAINDO', new_money: 'NOVA', dump: 'QUEDA', spike: 'ALTA', churn: 'GIRO' }
@@ -67,7 +80,7 @@ export function describe(c: Clue): { tag: string; color: 'green' | 'red' | 'purp
     case 'dump':
       return { tag: t('QUEDA'), color: 'red', title: t('Vendedores em fila em {n}', { n: c.name }), fact: t('caiu {p}% em 1 hora · {s} vendedores contra {b} compradores', { p: num(Math.abs(c.priceH1)), s: num(c.sellersH1), b: num(c.buyersH1) }) }
     case 'spike':
-      return { tag: t('ALTA'), color: 'green', title: t('Disparada em {n}', { n: c.name }), fact: t('subiu {p}% em 1 hora com {b} compradores', { p: num(c.priceH1), b: num(c.buyersH1) }) }
+      return { tag: t('ALTA'), color: 'green', title: t('Disparada em {n}', { n: c.name }), fact: c.priceH1 >= 100000 ? t('o preço saiu de quase zero: mais de 1.000× em 1 hora, com {b} compradores', { b: num(c.buyersH1) }) : c.priceH1 >= 900 ? t('o preço se multiplicou por {x} em 1 hora, com {b} compradores', { x: num(1 + c.priceH1 / 100), b: num(c.buyersH1) }) : t('subiu {p}% em 1 hora com {b} compradores', { p: num(c.priceH1), b: num(c.buyersH1) }) }
     case 'churn':
       return { tag: t('GIRO'), color: 'orange', title: t('Giro acima do tamanho em {n}', { n: c.name }), fact: t('girou {v} em 1 hora com só {r} de liquidez ({x}× o tamanho da pool)', { v: usdShort(c.volH1), r: usdShort(c.reserveUsd), x: Math.round(c.volH1 / Math.max(1, c.reserveUsd)) }) }
   }
