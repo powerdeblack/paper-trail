@@ -105,7 +105,7 @@ const es: Record<string, string> = {
   "Enviada · ~{q} SOL · ver na Solscan": "Enviada · ~{q} SOL · ver en Solscan",
   "pronta para assinar": "lista para firmar",
   "depois da anterior": "después de la anterior",
-  "Tentar de novo": "Reintentar",
+  "Tentar de novo": "Intentar de nuevo",
   "Assinar": "Firmar",
   "Cada parte abre a sua carteira para você conferir e assinar. Espere alguns minutos entre as partes para o pool se recompor.": "Cada parte abre tu billetera para que revises y firmes. Espera unos minutos entre partes para que el pool se recupere.",
   "Prefere vender no site da Jupiter? Abrir": "¿Prefieres vender en el sitio de Jupiter? Abrir",
@@ -1606,6 +1606,8 @@ const es: Record<string, string> = {
   "o preço saiu de quase zero: mais de 1.000× em 1 hora, com {b} compradores": "el precio salió de casi cero: más de 1.000× en 1 hora, con {b} compradores",
   "{n} TOKENS DIFERENTES COM ESTE NOME NO RADAR: CONFIRA O ENDEREÇO": "{n} TOKENS DISTINTOS CON ESTE NOMBRE EN EL RADAR: REVISA LA DIRECCIÓN",
   "quase ninguém negocia este token": "casi nadie negocia este token",
-  "Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.": "Descontando lo que cada una compró, las {n} billeteras que más vendieron hicieron el {p}% de la venta."
+  "Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.": "Descontando lo que cada una compró, las {n} billeteras que más vendieron hicieron el {p}% de la venta.",
+  "a carteira não respondeu; abra a carteira, desbloqueie e tente de novo": "la billetera no respondió; abre la billetera, desbloquéala e intenta de nuevo",
+  "Se o celular estiver em economia de bateria, desligue e tente de novo: ela corta a ligação com a carteira.": "Si el teléfono está en ahorro de batería, desactívalo e intenta de nuevo: corta la conexión con la billetera."
 }
 export default es

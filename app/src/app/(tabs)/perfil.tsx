@@ -4,8 +4,8 @@ import { forgetBooks } from '../../lib/data'
 import { Anchor, SectionScroll } from '../../components/Sections'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { useState } from 'react'
-import { ActivityIndicator, Image, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { ActivityIndicator, AppState, Image, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { pasted } from '../../components/TokenSearch'
 import { Body, Button, Card, Foot, Mono, SectionHead, Stamp, Tap } from '../../components/ui'
@@ -34,6 +34,37 @@ function siwsText(f: cloud.SignInFields, address: string) {
   return `${f.domain} wants you to sign in with your Solana account:\n${address}\n\n${f.statement}\n\nURI: ${f.uri}\nVersion: ${f.version}\nChain ID: mainnet\nNonce: ${f.nonce}\nIssued At: ${f.issuedAt}`
 }
 
+/**
+ * A assinatura de 64 bytes dentro do que a carteira devolve. O padrão manda a mensagem com a assinatura
+ * no fim, mas há carteiras que põem a assinatura no começo, e outras que devolvem só a assinatura.
+ */
+/** Espera o app estar na frente (até 10 s). */
+function untilActive(): Promise<void> {
+  if (AppState.currentState === 'active') return new Promise((ok) => setTimeout(ok, 400))
+  return new Promise((ok) => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') {
+        sub.remove()
+        setTimeout(ok, 400)
+      }
+    })
+    setTimeout(() => {
+      sub.remove()
+      ok()
+    }, 10_000)
+  })
+}
+
+function signatureOf(raw: Uint8Array, msg: Uint8Array): Uint8Array {
+  if (raw.length === 64) return raw
+  const has = (at: number) => msg.every((x, i) => raw[at + i] === x)
+  if (raw.length === msg.length + 64) {
+    if (has(0)) return raw.slice(msg.length)
+    if (has(64)) return raw.slice(0, 64)
+  }
+  return raw.slice(-64)
+}
+
 /** Campos locais, para entrar só neste aparelho quando o servidor não responde. */
 function localFields(): cloud.SignInFields {
   const n = Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
@@ -41,45 +72,46 @@ function localFields(): cloud.SignInFields {
 }
 
 /**
- * Conecta e assina numa tela só da carteira ("Entrar com Solana", padrão do Mobile Wallet Adapter).
- * Não é transação: não custa nada e não move fundos. Se a carteira não tiver esse recurso,
- * faz o mesmo numa única sessão: autoriza e assina a mensagem no mesmo formato.
- * Devolve endereço, assinatura (base58) e se a nuvem aceitou.
+ * Entrar com a carteira: conecta e assina a frase do "Entrar com Solana" (SIWS) como mensagem comum.
+ * Não é transação: não custa nada e não move fundos. A especificação do Mobile Wallet Adapter prevê este
+ * caminho para carteiras que não atendem o pedido de uma tela só. Devolve endereço, assinatura (base58)
+ * e se a nuvem aceitou.
  */
 export function useWalletSignIn() {
-  const { signIn, connect, signMessages } = useMobileWallet() as any
+  const mw = useMobileWallet() as any
+  const latest = useRef(mw)
+  latest.current = mw
   return async () => {
     let fields: cloud.SignInFields | null = null
     if (cloud.cloudOn) fields = await cloud.challenge().catch(() => null)
     const f = fields ?? localFields()
-    let address: string
-    let bytes: Uint8Array
-    let sig: Uint8Array
-    try {
-      const r = await signIn({ domain: f.domain, uri: f.uri, statement: f.statement, version: f.version, chainId: f.chainId, nonce: f.nonce, issuedAt: f.issuedAt })
-      address = String(r.account.address)
-      bytes = r.signedMessage
-      sig = r.signature
-    } catch (e: any) {
-      if (/declin|cancel|reject|denied/i.test(String(e?.message))) throw e
-      // Carteira sem "Entrar com Solana": conecta pela biblioteca (que guarda a autorização e a reaproveita
-      // nas próximas vezes, sem pedir de novo) e assina a mesma frase como mensagem.
-      const acc = await connect()
-      const addr = String(acc.address)
-      const msg = new TextEncoder().encode(siwsText(f, addr))
-      const [signed] = await signMessages([msg])
-      const raw: Uint8Array = typeof signed === 'string' ? (getBase64Encoder().encode(signed) as Uint8Array) : signed
-      address = addr
-      bytes = msg
-      sig = raw.slice(-64)
-    }
+    // O jeito que sempre abriu a Phantom: conectar (se ainda não estiver) e depois assinar a frase do
+    // "Entrar com Solana" como mensagem, reaproveitando a autorização que a carteira acabou de dar.
+    // Se a carteira não responder em 2 minutos, solta a tela com uma mensagem em vez de carregar para sempre.
+    const slow = <T,>(p: Promise<T>) =>
+      Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new Error(t('a carteira não respondeu; abra a carteira, desbloqueie e tente de novo'))), 120_000))])
+    const acc = latest.current.account ?? (await slow(latest.current.connect()))
+    const address = String((acc as any).address)
+    const bytes = new TextEncoder().encode(siwsText(f, address))
+    await new Promise((ok) => setTimeout(ok, 300)) // a tela pega a autorização recém-guardada
+    const [signed] = await slow<any[]>(latest.current.signMessages([bytes]))
+    const raw: Uint8Array = typeof signed === 'string' ? (getBase64Encoder().encode(signed) as Uint8Array) : signed
+    const sig = signatureOf(raw, bytes)
     const signature = getBase58Decoder().decode(sig)
     let synced = false
     if (fields) {
-      try {
-        await cloud.verify(address, getBase64Decoder().decode(bytes), signature)
-        synced = true
-      } catch {}
+      // A carteira devolve a assinatura com o app ainda em segundo plano; com economia de bateria o Android
+      // corta a internet nesse momento. Espera o app voltar para a frente e tenta até 4 vezes.
+      await untilActive()
+      for (let i = 0; i < 4 && !synced; i++) {
+        try {
+          await cloud.verify(address, getBase64Decoder().decode(bytes), signature)
+          synced = true
+        } catch (e: any) {
+          if (String(e?.message) === '401') break // o servidor recusou: tentar de novo não muda
+          await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)))
+        }
+      }
     }
     return { address, signature, synced }
   }
@@ -117,7 +149,7 @@ export default function Perfil() {
       const r = await walletSignIn()
       await signIn(r.address, r.signature, r.synced)
     } catch (e: any) {
-      setErr(t('A carteira não assinou. Tente de novo.') + (e?.message ? ` (${e.message})` : ''))
+      setErr(t('A carteira não assinou. Tente de novo.') + (e?.message ? ` (${e.message})` : '') + ' ' + t('Se o celular estiver em economia de bateria, desligue e tente de novo: ela corta a ligação com a carteira.'))
     } finally {
       setBusy(false)
     }

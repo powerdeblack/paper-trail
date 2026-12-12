@@ -16,9 +16,9 @@ Built for the **Long Tail hackathon (CoinGecko API × Superteam), Seeker Mobile 
 
 ## Try it (judges)
 
-1. Install the APK from [Releases](https://github.com/powerdeblack/paper-trail/releases/latest) (allow installs from your browser). Android may say it could not verify the developer, which it does for any APK installed outside Google Play: tap **Install anyway**.
+1. Install the APK from [Releases](https://github.com/powerdeblack/paper-trail/releases/latest) (allow installs from your browser). Android may say it could not verify the developer, which it does for any APK installed outside Google Play: tap **Install anyway**. If v1.0.0 is installed, uninstall it first: v1.0.1 is signed with a new key.
 2. On an emulator or a phone without a wallet, install Solana Mobile's [Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/tree/main/android/fakewallet) first. On a Seeker the built-in wallet works; so do Phantom and Solflare.
-3. Open Paper Trail and tap **Open your wallet's dossier** (or **Profile → Connect and sign**). The wallet asks once to connect and sign a message. It is Sign In With Solana: no transaction, no fee, no funds move.
+3. Open Paper Trail and tap **Open your wallet's dossier** (or **Profile → Connect and sign**). The wallet asks you to connect, then to sign a Sign In With Solana message: no transaction, no fee, no funds move. Turn off battery saver first: Android cuts the link between the app and the wallet while it is on.
 4. No funds needed to look around: the home screen starts with a sample dossier of three real mainnet wallets. Tap a wallet, then **See it token by token** for the money flow and the proof image. The **Market** tab searches any Solana token by name, `$TICKER`, contract address or a pasted pump.fun / Solscan link.
 
 Mainnet. Sign-in costs nothing.
@@ -80,7 +80,7 @@ CoinGecko is attributed on every screen and in every shared image ("Data provide
 
 ## How Solana Mobile is used
 
-- **Mobile Wallet Adapter: connect and sign.** Sign In With Solana (`authorize` with `sign_in_payload`): the wallet connects and signs in one screen. The Worker issues a single-use nonce, checks the domain, the nonce and its age, verifies the Ed25519 signature against the address, and only then opens a session. The session stays in the Android Keystore, so the app opens signed in; signing out also drops the wallet's stored authorization.
+- **Mobile Wallet Adapter: connect and sign.** `authorize`, then `sign_messages` with the Sign In With Solana text, the route the MWA spec gives for wallets that don't answer `sign_in_payload` (Phantom on Android may leave that request unanswered). The signature reuses the authorization the wallet just gave, so it opens straight to the message. The Worker issues a single-use nonce, checks the domain, the nonce and its age, verifies the Ed25519 signature against the address, and only then opens a session. The session stays in the Android Keystore, so the app opens signed in; signing out also drops the wallet's stored authorization.
 - **Transactions.** "Sell in parts" builds a Jupiter swap for the exact token and amount, checks the quote (token, amount, output SOL, slippage ≤ 3%) and that the fee payer is the connected wallet, then the wallet signs and sends it (`signAndSendTransaction`).
 - **Seeker Genesis Token.** After sign-in, the app checks the wallet for a Seeker Genesis Token with Solana Mobile's `@solana-mobile/skr-genesis-token` (on-chain group membership, read from the phone) and shows a "Seeker investigator" badge with its number. The server checks it again before giving that wallet's community tags more weight.
 - **On-chain data.** Wallets, tokens, pools, trades and holders through CoinGecko's on-chain API; account owner programs and first entries read from a Solana RPC; every step links to its transaction.
@@ -126,6 +126,10 @@ docs/           screenshots
 SECURITY.md     threat model and controls
 LICENSE         all rights reserved
 ```
+
+## Troubleshooting
+
+**The wallet opens and comes back without asking you to sign** (Phantom shows its home screen, or the app says "Local association cancelled by user"). Turn off Android battery saver and try again. With battery saver on, Android cuts the local connection between a dApp and the wallet while the app is in the background, so the signing request never arrives. Solflare says this out loud and refuses to sign; Phantom fails silently. Tested on Android with Phantom and Solflare: with battery saver off, connect and sign work every time.
 
 ## Security
 

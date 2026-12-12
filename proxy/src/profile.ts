@@ -68,47 +68,74 @@ export const URI = `https://${DOMAIN}`
 const STATEMENT = 'Sign in to Paper Trail to sync your profile. This is not a transaction and costs nothing.'
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 
-/** Nonce = 16 random hex + 16 hex of HMAC(random|issued). Nothing stored until it is used. */
+/**
+ * Nonce = 8 random hex + 12 hex of the issue time (ms) + 12 hex of HMAC(random|time): 32 hex, the length wallets accept
+ * (Phantom drops a sign-in request with a longer nonce without a word). Nothing stored until it is used.
+ * The time lives in the nonce, so the check does not depend on how the wallet rewrites the "Issued At" line.
+ */
 export async function challenge(env: ProfileEnv) {
-  const issuedAt = new Date().toISOString()
-  const r = hex(crypto.getRandomValues(new Uint8Array(8)))
-  const mac = hex(unb64u(await hmac(env.SESSION_KEY, `n|${r}|${issuedAt}`))).slice(0, 16)
-  return { domain: DOMAIN, uri: URI, statement: STATEMENT, version: '1', chainId: 'solana:mainnet', nonce: r + mac, issuedAt }
+  const now = Date.now()
+  const r = hex(crypto.getRandomValues(new Uint8Array(4)))
+  const ts = now.toString(16).padStart(12, '0')
+  const mac = hex(unb64u(await hmac(env.SESSION_KEY, `n|${r}|${ts}`))).slice(0, 12)
+  return { domain: DOMAIN, uri: URI, statement: STATEMENT, version: '1', chainId: 'solana:mainnet', nonce: r + ts + mac, issuedAt: new Date(now).toISOString() }
+}
+
+/** Why a sign-in was refused, for the Worker log (no address, no signature). */
+let lastRefusal = ''
+const refuse = (why: string) => (console.log(`siws refused: ${why}`), (lastRefusal = why), null)
+/** Keeps the last few refusal reasons for a day, so a failed phone sign-in can be diagnosed. */
+async function noteRefusal(env: ProfileEnv) {
+  if (!lastRefusal) return
+  const old = (await env.PROFILES.get('log:siws')) ?? ''
+  await env.PROFILES.put('log:siws', [`${new Date().toISOString()} ${lastRefusal}`, ...old.split('\n')].slice(0, 20).join('\n'), { expirationTtl: 86400 })
+  lastRefusal = ''
 }
 
 /** message: the exact signed bytes, base64. signature: base58, 64 bytes. */
 export async function verify(env: ProfileEnv, address: string, messageB64: string, signature: string) {
-  if (!SOL.test(address) || !/^[A-Za-z0-9+/]{20,2000}={0,2}$/.test(messageB64)) return null
+  const r = await check(env, address, messageB64, signature)
+  if (!r) await noteRefusal(env)
+  return r
+}
+
+async function check(env: ProfileEnv, address: string, messageB64: string, signature: string) {
+  if (!SOL.test(address) || !/^[A-Za-z0-9+/]{20,2000}={0,2}$/.test(messageB64)) return refuse('bad address or message encoding')
   const bytes = Uint8Array.from(atob(messageB64), (c) => c.charCodeAt(0))
   let text: string
   try {
     text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes)
   } catch {
-    return null
+    return refuse('message is not utf-8')
   }
-  const lines = text.split('\n')
-  if (lines[0] !== `${DOMAIN} wants you to sign in with your Solana account:` || lines[1] !== address) return null
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  if (lines[0] !== `${DOMAIN} wants you to sign in with your Solana account:`) return refuse(`first line: ${lines[0]?.slice(0, 90)}`)
+  if (lines[1] !== address) return refuse('address line differs')
   const field = (k: string) => {
     const hits = lines.filter((l) => l.startsWith(`${k}: `))
     return hits.length === 1 ? hits[0].slice(k.length + 2) : null
   }
   const nonce = field('Nonce')
-  const issued = field('Issued At')
-  if (!nonce || !issued || !/^[0-9a-f]{32}$/.test(nonce)) return null
-  const age = Date.now() - Date.parse(issued)
-  if (!(age >= -30_000 && age <= CHALLENGE_TTL)) return null
-  const mac = hex(unb64u(await hmac(env.SESSION_KEY, `n|${nonce.slice(0, 16)}|${issued}`))).slice(0, 16)
-  if (!same(mac, nonce.slice(16))) return null
+  if (!nonce || !/^[0-9a-f]{32}$/.test(nonce)) return refuse(`nonce missing or malformed (${lines.length} lines)`)
+  const age = Date.now() - parseInt(nonce.slice(8, 20), 16)
+  if (!(age >= -30_000 && age <= CHALLENGE_TTL)) return refuse(`nonce age ${Math.round(age / 1000)} s`)
+  const mac = hex(unb64u(await hmac(env.SESSION_KEY, `n|${nonce.slice(0, 8)}|${nonce.slice(8, 20)}`))).slice(0, 12)
+  if (!same(mac, nonce.slice(20))) return refuse('nonce not issued by this server')
 
   const pub = b58decode(address)
   const sig = /^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature) ? b58decode(signature) : null
-  if (!pub || pub.length !== 32 || !sig || sig.length !== 64) return null
+  if (!pub || pub.length !== 32 || !sig || sig.length !== 64) return refuse(`signature length ${sig?.length ?? 'invalid'}`)
   const key = await crypto.subtle.importKey('raw', pub, { name: 'Ed25519' }, false, ['verify'])
-  if (!(await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, bytes))) return null
+  if (!(await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, bytes))) return refuse('signature does not match')
 
-  // Each nonce works once.
-  if (await env.PROFILES.get(`n:${nonce}`)) return null
-  await env.PROFILES.put(`n:${nonce}`, '1', { expirationTtl: 900 })
+  // Each nonce works once. The same signed message may be sent again for 2 minutes:
+  // phones often lose the answer to the first try when the wallet hands control back.
+  const sigHash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', sig)))
+  const seen = await env.PROFILES.get(`n:${nonce}`)
+  if (seen) {
+    const [h, at] = seen.split('|')
+    if (!(h === sigHash && Date.now() - Number(at) <= 120_000)) return refuse('nonce already used')
+  } else await env.PROFILES.put(`n:${nonce}`, `${sigHash}|${Date.now()}`, { expirationTtl: 900 })
 
   const payload = b64u(enc.encode(JSON.stringify({ a: address, e: Date.now() + SESSION_TTL })))
   return { token: `${payload}.${await hmac(env.SESSION_KEY, `s|${payload}`)}` }

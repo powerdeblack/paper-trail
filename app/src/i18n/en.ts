@@ -1606,6 +1606,8 @@ const en: Record<string, string> = {
   "o preço saiu de quase zero: mais de 1.000× em 1 hora, com {b} compradores": "the price started near zero: over 1,000× in 1 hour, with {b} buyers",
   "{n} TOKENS DIFERENTES COM ESTE NOME NO RADAR: CONFIRA O ENDEREÇO": "{n} DIFFERENT TOKENS WITH THIS NAME ON THE RADAR: CHECK THE ADDRESS",
   "quase ninguém negocia este token": "almost no one trades this token",
-  "Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.": "Net of what each one bought, the {n} wallets that sold the most made {p}% of the selling."
+  "Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.": "Net of what each one bought, the {n} wallets that sold the most made {p}% of the selling.",
+  "a carteira não respondeu; abra a carteira, desbloqueie e tente de novo": "the wallet did not answer; open the wallet, unlock it and try again",
+  "Se o celular estiver em economia de bateria, desligue e tente de novo: ela corta a ligação com a carteira.": "If the phone is in battery saver mode, turn it off and try again: it cuts the link to the wallet."
 }
 export default en

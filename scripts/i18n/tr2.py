@@ -1513,4 +1513,7 @@ T2 = [
 ('{n} TOKENS DIFERENTES COM ESTE NOME NO RADAR: CONFIRA O ENDEREÇO', '{n} DIFFERENT TOKENS WITH THIS NAME ON THE RADAR: CHECK THE ADDRESS', '{n} TOKENS DISTINTOS CON ESTE NOMBRE EN EL RADAR: REVISA LA DIRECCIÓN'),
 ('quase ninguém negocia este token', 'almost no one trades this token', 'casi nadie negocia este token'),
 ('Descontando o que cada uma comprou, as {n} carteiras que mais venderam fizeram {p}% da venda.', 'Net of what each one bought, the {n} wallets that sold the most made {p}% of the selling.', 'Descontando lo que cada una compró, las {n} billeteras que más vendieron hicieron el {p}% de la venta.'),
+('Tentar de novo', 'Try again', 'Intentar de nuevo'),
+('a carteira não respondeu; abra a carteira, desbloqueie e tente de novo', 'the wallet did not answer; open the wallet, unlock it and try again', 'la billetera no respondió; abre la billetera, desbloquéala e intenta de nuevo'),
+('Se o celular estiver em economia de bateria, desligue e tente de novo: ela corta a ligação com a carteira.', 'If the phone is in battery saver mode, turn it off and try again: it cuts the link to the wallet.', 'Si el teléfono está en ahorro de batería, desactívalo e intenta de nuevo: corta la conexión con la billetera.'),
 ]

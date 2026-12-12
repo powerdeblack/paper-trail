@@ -22,7 +22,7 @@
         "backgroundColor": "#1B1A16"
       },
       "allowBackup": false,
-      "versionCode": 100
+      "versionCode": 101
     },
     "plugins": [
       [
@@ -55,6 +55,6 @@
       ]
     ],
     "icon": "./assets/icon.png",
-    "version": "1.0.0"
+    "version": "1.0.1"
   }
 }

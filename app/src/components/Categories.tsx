@@ -46,6 +46,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
   const [list, setList] = useState<CatToken[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('vol')
+  const [retry, setRetry] = useState(0)
   const jump = useJump()
 
   useEffect(() => {
@@ -62,9 +63,14 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
       setErr(t('As categorias precisam do servidor do Paper Trail.'))
       return
     }
-    fetch(`${PROXY}/cat?id=${cat}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { tokens: CatToken[] }) => {
+    // Internet fraca ou limite momentâneo: tenta mais duas vezes, com uma pausa, antes de mostrar o erro.
+    const once = () => fetch(`${PROXY}/cat?id=${cat}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+    once()
+      .catch(() => wait(1500).then(() => live && once()))
+      .catch(() => wait(3000).then(() => live && once()))
+      .then((d: { tokens: CatToken[] } | false) => {
+        if (!d) return
         cache.set(cat, d.tokens ?? [])
         if (live) setList(d.tokens ?? [])
       })
@@ -72,7 +78,7 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
     return () => {
       live = false
     }
-  }, [cat])
+  }, [cat, retry])
 
   // Mesmo símbolo em mais de um token da lista: pode ser imitação. Vale conferir o endereço.
   const symCount = new Map<string, number>()
@@ -111,7 +117,13 @@ export function Categories({ onPick, middle }: { onPick: (address: string) => vo
               </Tap>
             ))}
           </View>
-          {err ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.red, marginTop: S.s }}>{err}</Text> : null}
+          {err ? (
+            <Tap onPress={() => setRetry((n) => n + 1)} accessibilityRole="button">
+              <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.red, marginTop: S.s }}>
+                {err} <Text style={{ fontFamily: F.sansSemi, textDecorationLine: 'underline' }}>{t('Tentar de novo')} ›</Text>
+              </Text>
+            </Tap>
+          ) : null}
           {!err && !list ? (
             <View style={{ paddingVertical: S.l, alignItems: 'center' }}>
               <Loading size={44} />

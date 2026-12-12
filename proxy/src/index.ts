@@ -88,6 +88,9 @@ export default {
     if (url.pathname === '/health') return json(req, 200, { ok: true })
     if (url.pathname === '/icon.png' && req.method === 'GET')
       return new Response(Uint8Array.from(atob(ICON_PNG_B64), (c) => c.charCodeAt(0)), { headers: { ...BASE_HEADERS, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
+    // Lets wallets check that the Paper Trail app (release key) belongs to this domain.
+    if (url.pathname === '/.well-known/assetlinks.json' && req.method === 'GET')
+      return new Response(JSON.stringify([{ relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], target: { namespace: 'android_app', package_name: 'fun.papertrail.app', sha256_cert_fingerprints: ['DB:69:27:FD:D8:C2:B8:43:95:94:57:B8:4D:02:5E:7E:BE:A8:0A:7E:A6:B4:7D:34:5F:BD:E4:57:0A:E6:13:46', '95:CF:5D:CD:69:F9:58:9F:82:7F:89:F0:83:0D:F3:3B:98:30:3B:A8:29:C5:36:06:7F:69:54:EB:30:14:75:3D', '7F:6F:69:5A:A9:7E:96:A0:74:4A:44:9A:A0:89:E6:26:F6:9D:3E:F5:D7:8F:2D:3C:5E:09:FE:F2:2E:B2:7A:13'] } }]), { headers: { ...BASE_HEADERS, 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } })
     const isAccount = url.pathname.startsWith('/auth/') || url.pathname === '/profile' || url.pathname === '/community/vote'
     if (!isAccount && req.method !== 'GET') return json(req, 405, { error: 'method not allowed' })
     if (!isAccount && url.pathname !== '/radar' && url.pathname !== '/book' && url.pathname !== '/kinds' && url.pathname !== '/community' && url.pathname !== '/leverage' && url.pathname !== '/cat' && url.pathname !== '/narratives' && url.pathname !== '/spark' && url.pathname !== '/entry' && (!url.pathname.startsWith('/cg/') || url.pathname.length > 1500)) return json(req, 404, { error: 'not found' })
@@ -95,7 +98,8 @@ export default {
 
     if (env.LIMITER) {
       const ip = req.headers.get('cf-connecting-ip') ?? 'unknown'
-      const { success } = await env.LIMITER.limit({ key: ip })
+      // Sign-in and profile calls get their own budget, so loading market data never blocks a sign-in.
+      const { success } = await env.LIMITER.limit({ key: isAccount ? `acct:${ip}` : ip })
       if (!success) return json(req, 429, { error: 'too many requests' })
     }
     if (env.LIMITER_ALL && !(await env.LIMITER_ALL.limit({ key: 'all' })).success) return json(req, 429, { error: 'busy, try again soon' })
