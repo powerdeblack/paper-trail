@@ -137,7 +137,9 @@ See [SECURITY.md](SECURITY.md). In short: the API key lives only on the server; 
 
 ## Demo
 
-Video (≤ 3 min): _link coming soon_
+[![Paper Trail demo video](https://img.youtube.com/vi/SmXaYiajOn4/hqdefault.jpg)](https://youtu.be/SmXaYiajOn4)
+
+**[Watch the demo on YouTube](https://youtu.be/SmXaYiajOn4)** (2 min 22 s): the problem, the seven features, and sign-in with a Solana Mobile wallet.
 
 ---
 
